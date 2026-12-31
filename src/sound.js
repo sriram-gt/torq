@@ -1,0 +1,140 @@
+import {vehicle} from './catalog.js'
+// All sources run in the Web Audio graph. The game loop only sets targets.
+const unit=x=>Math.min(1,Math.max(0,x))
+const surface={
+  // Tire noise centre frequency and relative level
+  dirt:[490,.72], gravel:[950,1], sand:[315,.60], rock:[670,.82]
+}
+function build(ctx){
+  const master=ctx.createGain()
+  master.gain.value=0
+  master.connect(ctx.destination)
+  function layer(source,type,hz,q){
+    const filter=ctx.createBiquadFilter(),amp=ctx.createGain()
+    filter.type=type;filter.frequency.value=hz;filter.Q.value=q
+    amp.gain.value=0
+    source.connect(filter);filter.connect(amp);amp.connect(master)
+    return {hz:filter.frequency,gain:amp.gain}
+  }
+
+  // A two-revolution firing cycle. Uneven bank pulses give the exhaust
+  // a lower burble underneath the dominant eight combustion events.
+  const real=new Float32Array(65),imag=new Float32Array(65)
+  const pulses=[1,.53,.86,.60,.49,.95,.62,.91]
+  for(let k=2;k<real.length;k++){
+    for(let i=0;i<pulses.length;i++){
+      const phase=2*Math.PI*k*(i+.024*(i%3))/8
+      const strength=pulses[i]/(1+.005*k*k)
+      real[k]+=strength*Math.cos(phase)
+      imag[k]+=strength*Math.sin(phase)
+    }
+  }
+  const motor=ctx.createOscillator()
+  motor.setPeriodicWave(ctx.createPeriodicWave(real,imag))
+  motor.frequency.value=820/120
+  const exhaust=layer(motor,'lowpass',245,-1)
+  motor.start()
+
+  // Share one short stereo loop across the combustion, tire and impact bands.
+  const buffer=ctx.createBuffer(2,Math.floor(ctx.sampleRate*2.7),ctx.sampleRate)
+  for(let c=0;c<2;c++){
+    const data=buffer.getChannelData(c)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  }
+  const noise=ctx.createBufferSource()
+  noise.buffer=buffer;noise.loop=true
+  const intake=ctx.createGain()
+  intake.gain.value=1
+  motor.connect(intake.gain)
+  noise.connect(intake)
+  const combustion=layer(intake,'bandpass',160,1.4)
+  const road=layer(noise,'bandpass',490,.85)
+  const scrub=layer(noise,'bandpass',1350,1.5)
+  const thump=layer(noise,'bandpass',95,1.1)
+  noise.start()
+  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump}
+}
+
+export function makeSound(){
+  let ctx,mix,enabled=false,audible=false,sleepTimer
+  let lastContacts,lastSpeed,lastPeak,lastRange,lastLock,impact=0
+  function mute(){
+    if(!audible&&sleepTimer)return
+    audible=false;lastContacts=null;impact=0
+    mix.master.setTargetAtTime(0,ctx.currentTime,.012)
+    // Let the fade finish before handing back the audio hardware.
+    sleepTimer=setTimeout(()=>{if(!audible)ctx.suspend().catch(()=>{})},150)
+  }
+  function toggle(){
+    if(enabled){enabled=false;mute();return false}
+    if(!ctx){
+      const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
+      if(!Audio)return false
+      try{
+        ctx=new Audio()
+        mix=build(ctx)
+      }catch{
+        ctx?.close();ctx=null
+        return false
+      }
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()})
+    }
+    clearTimeout(sleepTimer);sleepTimer=null
+    ctx.resume().catch(()=>{})
+    enabled=true
+    return true
+  }
+  function update(car,input,dt,paused,mode){
+    if(!enabled)return
+    if(paused||document.hidden){mute();return}
+    const now=ctx.currentTime
+    if(!audible){
+      clearTimeout(sleepTimer);sleepTimer=null
+      if(ctx.state!=='running')ctx.resume().catch(()=>{})
+      audible=true
+      mix.master.setTargetAtTime(.68,now,.04)
+    }
+    const hood=mode===2
+    const speed=Math.hypot(car.speed,car.slide),travel=unit(speed/19)
+    const revs=unit((car.rpm-820)/3780)
+    const load=input.brake?0:unit(car.engineLoad??0)
+    const flutter=Math.sin(15*now)*.007+Math.sin(27*now)*.004
+    mix.rpm.setTargetAtTime(car.rpm/120*vehicle.pitch*(1+flutter*(1-revs)),now,.023)
+    mix.exhaust.hz.setTargetAtTime(225+435*revs+310*load,now,.07)
+    mix.exhaust.gain.setTargetAtTime((.102+.086*load+.025*revs)*(hood?.84:1),now,.05)
+    mix.combustion.hz.setTargetAtTime(158+275*revs+load*90,now,.043)
+    mix.combustion.gain.setTargetAtTime((.14+.29*load)*(hood?1.35:1),now,.05)
+
+    let contact=0,hz=0,level=0,slip=0,peak=0
+    for(const w of car.contacts){
+      if(!w.grounded)continue
+      const weight=unit(w.load/5900)*.25
+      const material=surface[w.surface]
+      contact+=weight
+      hz+=weight*material[0]
+      level+=weight*material[1]
+      slip+=weight*unit((w.slip-.06)*2.8)
+      peak=Math.max(peak,(w.load-9900)/14500,(w.velocity-car.vertical-1.4)/4)
+    }
+    const tone=contact?hz/contact:490
+    const scrape=unit(car.skid/16000)*unit(speed/4)
+    mix.road.hz.setTargetAtTime(tone*(.72+.65*travel),now,.08)
+    mix.road.gain.setTargetAtTime(.29*level*Math.sqrt(travel),now,.05)
+    mix.scrub.hz.setTargetAtTime(580+tone+440*travel,now,.045)
+    mix.scrub.gain.setTargetAtTime(.33*unit(slip+scrape),now,.035)
+
+    // Trigger on rising suspension loads, hard decelerations and transfer
+    // case changes. Replaced contacts mark a recovery, not a collision.
+    impact*=Math.exp(-dt*15)
+    if(lastContacts===car.contacts){
+      const hit=(lastSpeed-speed-13*dt)/6
+      const clunk=car.lowRange!==lastRange||car.locked!==lastLock
+      impact=Math.max(impact,unit(peak-lastPeak),unit(hit),clunk?.36:0)
+    }else impact=0
+    lastContacts=car.contacts;lastSpeed=speed;lastPeak=peak
+    lastRange=car.lowRange;lastLock=car.locked
+    mix.thump.gain.setTargetAtTime(1.85*impact,now,.009)
+    mix.thump.hz.setTargetAtTime(85+90*impact,now,.012)
+  }
+  return {toggle,update}
+}

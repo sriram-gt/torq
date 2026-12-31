@@ -1,0 +1,76 @@
+// World space is in metres. s increases along the valley, towards world -Z.
+import {surfaceAt,ground} from './surfaces.js'
+import {makeContact, updateVehicle} from './dynamics.js'
+import {clamp,dir,checkpoints,road} from './world.js'
+import {coast} from './catalog.js'
+export * from './world.js'
+export {ground} from './surfaces.js'
+export const wheelPositions=[[-1.017,1.5],[1.017,1.5],[-1.017,-1.5],[1.017,-1.5]]
+export class Car{
+  constructor(obstacles=[]){
+    this.obstacles=obstacles;this.restart()
+  }
+  restart(){
+    this.gate=0;this.time=0;this.finished=false;this.running=false
+    this.lowRange=false;this.locked=false
+    this.recover()
+  }
+  recover(){
+    this.place(checkpoints[this.gate-1]||0)
+  }
+  // Set the pose without changing the timer, progress or transfer case.
+  place(s,lateral=0){
+    this.s=s;this.angle=dir(s);this.x=road(s)+lateral/Math.cos(this.angle)
+    this.speed=this.steer=this.slide=this.vertical=this.accel=this.yaw=0
+    this.pitchVelocity=this.rollVelocity=this.pitch=this.roll=this.spin=0
+    this.gear=this.shiftTime=this.engineLoad=0;this.rpm=820;this.rolled=false
+    this.wheels=[0,0,0,0]
+    this.contacts=wheelPositions.map(([u,v])=>makeContact(u,v))
+    this.normal=this.contacts[0].load*4;this.skid=0
+    this.sample()
+    this.pitch=this.incline;this.roll=this.bank
+    this.sample()
+    this.y=this.target
+    for(const w of this.contacts){
+      w.height=w.terrain
+      w.compression=clamp(w.height-this.y-w.rise,-.25,.19)
+    }
+  }
+  sample(){
+    const a=Math.sin(this.angle),b=Math.cos(this.angle)
+    const sp=Math.sin(this.pitch),cp=Math.cos(this.pitch),sr=Math.sin(this.roll),cr=Math.cos(this.roll)
+    for(let i=0;i<4;i++){
+      const w=this.contacts[i]
+      // ZXY body rotation about the hub-height pivot used by the model.
+      w.right=cr*w.u-sr*sp*w.v
+      w.forward=cp*w.v
+      w.rise=sr*w.u+cr*sp*w.v
+      const x=this.x+b*w.right+a*w.forward,s=this.s+b*w.forward-a*w.right
+      this.wheels[i]=w.terrain=ground(x,s)
+      w.surface=surfaceAt(x,s)
+    }
+    const [fl,fr,rl,rr]=this.wheels
+    this.target=(fl+fr+rl+rr)/4
+    this.incline=Math.atan((fl+fr-rl-rr)/6)
+    this.bank=Math.atan((fr+rr-fl-rl)/4.068)
+  }
+  step(input,dt){
+    if(this.finished)return
+    if(input.gas)this.running=true
+    // The normal game loop supplies 120 Hz ticks. Split larger caller steps
+    // so they never violate the tire and damper stability limit.
+    const steps=Math.ceil(dt*120)
+    for(let i=0;i<steps&&!this.finished;i++){
+      const tick=dt/steps
+      if(this.running)this.time+=tick
+      updateVehicle(this,input,tick)
+      if(this.s< -25||this.s>480||Math.abs(this.x-road(this.s))>65||coast&&this.y<.12)this.recover()
+      this.sample()
+      const goal=checkpoints[this.gate]
+      if(Math.hypot(this.s-goal,this.x-road(goal))<4.6){
+        this.gate++
+        this.finished=this.gate===checkpoints.length
+      }
+    }
+  }
+}

@@ -1,0 +1,264 @@
+import {clamp, mix, smooth} from './world.js'
+import {ground} from './surfaces.js'
+import {vehicle} from './catalog.js'
+
+// SI units. Each corner carries its own hub mass, vertical speed and wheel
+// inertia. The body has separate heave, pitch, roll and planar yaw dynamics.
+const G=9.81, BODY=vehicle.body, HUB=64, MASS=BODY+4*HUB
+const R=.521, INERTIA=9.5, CG=vehicle.cg
+const scale=BODY/2160,ROLL=1830*scale, PITCH=4380*scale, YAW=4680*scale
+const PRELOAD=BODY*G/4, STATIC=PRELOAD+HUB*G
+const surfaces={
+  // Longitudinal grip, cornering grip, rolling resistance, slip stiffness
+  dirt:   {drive:1.04, side:1.04, drag:.034, stiffness:12},
+  gravel: {drive:.90, side:.94, drag:.052, stiffness:9},
+  sand:   {drive:.78, side:.84, drag:.108, stiffness:6},
+  rock:   {drive:1.17, side:1.16, drag:.027, stiffness:15}
+}
+export function makeContact(u,v){
+  return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
+    steer:0,slip:0,height:0,velocity:0,surface:'dirt'}
+}
+
+// A compliant tire pushes the unsprung mass up. The opposing force goes
+// through the damper, coil, progressive bump stop and rebound strap.
+// Solve the velocity-dependent forces implicitly to avoid damper chatter.
+function spring(w,mount,mountSpeed,dt){
+  if(w.height<mount-.25){
+    w.height=mount-.25
+    w.velocity=Math.max(w.velocity,mountSpeed)
+  }
+  const travel=w.height-mount
+  const coil=PRELOAD+travel*32500*vehicle.spring+Math.max(0,travel-.12)*158000+Math.min(0,travel+.2)*130000
+  const damping=(w.velocity>mountSpeed?3650:4950)*Math.sqrt(scale*vehicle.spring)
+  const tire=STATIC+(w.terrain-w.height)*183000
+  const momentum=HUB/dt
+  const free=momentum*w.velocity+damping*mountSpeed-coil-HUB*G
+  const speed=(free+tire)/(momentum+damping+1400)
+  w.load=tire>0?clamp(tire-speed*1400,0,STATIC*8):0
+  w.velocity=(free+w.load)/(momentum+damping)
+  w.height+=w.velocity*dt
+  w.compression=clamp(w.height-mount-mountSpeed*dt,-.25,.19)
+  return clamp(coil+damping*(w.velocity-mountSpeed),-18000,52000)
+}
+
+// Probe the two side rails, roof rack, hood and wheel shoulders when the
+// suspension can no longer hold the vehicle upright. Heights are relative
+// to the model's axle-height pivot.
+const shell=[]
+for(const side of [-1,1]){
+  for(const end of [-1,1]){
+    shell.push([side*1.22,end*1.5,0],[side*1.04,end*2.26,.72])
+  }
+  shell.push([side*.91,vehicle.rear,vehicle.roof],[side*.91,.63,vehicle.roof],[side*.99,2.21,1.05])
+}
+function suspension(c,dt){
+  const sp=Math.sin(c.pitch),cp=Math.cos(c.pitch),sr=Math.sin(c.roll),cr=Math.cos(c.roll)
+  const up=cp*cr, support=smooth(.32,.63,up)
+  const cgRight=-sr*cp*(CG-R),cgForward=-sp*(CG-R)
+  let lift=0,roll=0,pitch=0,normal=0,skid=0
+  for(const w of c.contacts){
+    const mount=c.y+w.rise
+    const rate=c.vertical+c.rollVelocity*w.right+c.pitchVelocity*cr*w.forward
+    if(support===0){
+      w.height=mount;w.velocity=rate;w.load=0;w.grounded=false;w.compression=-.12
+      continue
+    }
+    const force=spring(w,mount,rate,dt)*support
+    w.load*=support
+    w.grounded=w.load>10
+    normal+=w.load
+    lift+=force
+    roll+=force*(w.right-cgRight)
+    pitch+=force*cr*(w.forward-cgForward)
+  }
+  if(up<.78){
+    const a=Math.sin(c.angle),b=Math.cos(c.angle)
+    // Project deep penetrations out before applying any impulses. This
+    // avoids adding launch energy when a fast roll buries several points.
+    let correction=0
+    for(const point of shell){
+      const [u,v,h]=point
+      const right=cr*u-sr*(sp*v+cp*h),forward=cp*v-sp*h
+      const height=c.y+R+sr*u+cr*(sp*v+cp*h)
+      const gap=height-ground(c.x+b*right+a*forward,c.s+b*forward-a*right)
+      correction=Math.max(correction,-gap-.14)
+      point.right=right;point.forward=forward;point.gap=gap
+    }
+    c.y+=correction
+    for(const point of shell){
+      const {right,forward}=point,gap=point.gap+correction
+      if(gap>0)continue
+      const rate=c.vertical+c.rollVelocity*right+c.pitchVelocity*cr*forward
+      const force=clamp(-gap*158000-rate*10800,0,50000)
+      lift+=force;skid+=force
+      roll+=force*(right-cgRight)
+      pitch+=force*cr*(forward-cgForward)
+    }
+  }
+  c.rolled=up<.34
+  c.vertical+=dt*(lift/BODY-G)
+  c.y+=c.vertical*dt
+  // Cross-linked damping resists rapid axle articulation on a landing.
+  // It falls away when the wheels leave the surface.
+  const linked=clamp(normal/(BODY*G),0,1.5)
+  c.rollVelocity+=dt*(roll-6400*linked*c.rollVelocity)/ROLL
+  c.pitchVelocity+=dt*(pitch-9000*linked*c.pitchVelocity)/PITCH
+  c.normal=normal
+  c.skid=skid
+}
+
+const ratios=[0,19.3,12.5,8.7,6.4,4.9]
+function transmission(c,gas,braking,dt){
+  const speed=Math.abs(c.speed), low=c.lowRange
+  const range=low?2.42:1
+  const reverse=c.speed<-.12||(speed<=.12&&gas<0)
+  const old=c.gear
+  c.shiftTime=Math.max(0,c.shiftTime-dt)
+  if(speed<.12&&(!gas||braking))c.gear=0
+  else if(reverse)c.gear=-1
+  else{
+    const top=low?2:5
+    c.gear=clamp(c.gear,1,top)
+    const rpm=speed/R*9.55*ratios[c.gear]*range
+    if(!c.shiftTime){
+      if(rpm>3780&&c.gear<top)c.gear++
+      else if(rpm<1860&&c.gear>1)c.gear--
+    }
+    if(old>0&&old!==c.gear)c.shiftTime=.24
+  }
+  const ratio=(reverse?20.5:ratios[c.gear])*range
+  let shaft=0
+  for(const w of c.contacts)shaft+=w.omega/4
+  const turns=Math.abs(shaft)*ratio*9.55
+  const idle=820+(!braking&&c.gear?Math.abs(gas)*710:0)
+  c.rpm=mix(c.rpm,clamp(Math.max(idle,turns),820,4600),1-Math.exp(-12*dt))
+  c.engineLoad=0
+  if(!c.gear||braking)return 0
+  const curve=405+36*smooth(850,2100,c.rpm)-105*smooth(2950,4460,c.rpm)
+  const limit=reverse?(low?3.8:7.7):(low?5.8:26)
+  const power=(1-smooth(limit*.9,limit,speed))*(1-smooth(4130,4550,turns))
+  const shift=1-.65*Math.sin(c.shiftTime*Math.PI/.24)
+  const engine=gas*curve*power*shift*(vehicle.torque/441)
+  c.engineLoad=clamp(Math.abs(engine)/vehicle.torque)
+  const drag=(1-Math.abs(gas)*power)*(54+c.rpm*.012)*clamp(shaft*R/1.4,-1,1)
+  return (engine-drag)*ratio*.91
+}
+
+// The axle model uses equal drive torque through open differentials. Locking
+// shares the shaft speed, so a lifted wheel cannot consume all the power.
+function tires(c,gas,handbrake,dt){
+  const speed=c.speed,slide=c.slide,yaw=c.yaw
+  const brake=handbrake||gas*speed<-.12
+  const torque=transmission(c,gas,brake,dt)
+  const hold=(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.6:.29)&&
+    c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58
+  let drive=0,side=0,turn=0,shaft=0
+  const curvature=Math.tan(c.steer)/3
+  for(const w of c.contacts){
+    w.steer=w.v>0?Math.atan(3*curvature/(1-w.u*curvature)):0
+    const sn=Math.sin(w.steer),cs=Math.cos(w.steer)
+    const x=slide+yaw*w.v,y=speed-yaw*w.u
+    const along=cs*y+sn*x,cross=cs*x-sn*y
+    const surface=surfaces[w.surface]
+    // Contact patches saturate under peak landing loads. The excess load
+    // still supports the chassis but doesn't yield proportionate tire grip.
+    const load=w.grounded?w.load/(1+.18*Math.max(0,w.load/STATIC-1)):0
+    const capacity=load*surface.drive
+    const stopped=handbrake&&w.v<0
+    const braking=brake?(stopped?6100:4200):0
+    const free=w.omega+torque*.25*dt/INERTIA
+    const omega=Math.sign(free)*Math.max(0,Math.abs(free)-braking*dt/INERTIA)
+    const reference=Math.max(2.6,Math.abs(along))
+    // Implicit longitudinal slip: tire reaction slows the wheel within this
+    // tick. A friction ellipse shares contact grip with cornering forces.
+    const slipSpeed=omega*R-along
+    // Once the brake holds a wheel still, its rotational compliance drops
+    // out of the slip solve until the contact overcomes the brake torque.
+    const held=brake&&omega===0
+    const mobility=held?0:R*R/INERTIA
+    let fx=load?slipSpeed/(reference/(surface.stiffness*load)+dt*(mobility+1/MASS)):0
+    let fy=-load*15*Math.atan2(cross,reference)
+    if(load){
+      const corner=load*surface.side*(stopped?.31:1)
+      const scale=Math.max(1,Math.hypot(fx/capacity,fy/corner))
+      fx/=scale;fy/=scale
+    }
+    const reaction=-fx*R
+    const torqueLeft=held?Math.sign(reaction)*Math.max(0,Math.abs(reaction)-braking):reaction
+    w.omega=hold||stopped?0:clamp(omega+torqueLeft*dt/INERTIA,-66,66)
+    shaft+=w.omega/4
+    w.slip=mix(w.slip,hold?0:clamp(Math.hypot(w.omega*R-along,cross)/reference,0,3),dt*19)
+    fx-=load*surface.drag*clamp(along*2,-1,1)
+    const longitudinal=fx*cs-fy*sn,lateral=fx*sn+fy*cs
+    side+=lateral;drive+=longitudinal;turn+=lateral*w.v-longitudinal*w.u
+  }
+  c.spin=0
+  for(const w of c.contacts){
+    if(c.locked&&!handbrake)w.omega=shaft
+    w.spin-=w.omega*dt;c.spin+=w.spin/4
+  }
+  const weight=clamp((c.normal+c.skid)/(MASS*G),0,1.5)
+  const friction=Math.min(MASS*.88/dt,c.skid*.66/Math.max(.16,Math.hypot(speed,slide)))
+  const forward=drive/MASS-G*Math.sin(c.incline)*weight
+  const across=side/MASS-G*Math.sin(c.bank)*weight
+  // Approximate axle roll and pitch centers above ground. Friction at the
+  // roof dissipates angular motion as well as the velocity of the slide.
+  const skidHold=c.rolled&&c.skid>BODY*G*.3&&Math.hypot(speed,slide)<.22&&
+    Math.hypot(c.incline,c.bank)<.5
+  if(!hold&&!skidHold){
+    const support=clamp(c.normal/(MASS*G))
+    c.pitchVelocity+=dt*forward*BODY*(CG-.29)*support/PITCH
+    c.rollVelocity+=dt*across*BODY*(CG-.42)*support/ROLL
+    c.speed+=dt*(forward+slide*yaw-.0055*speed*Math.abs(speed)-speed*friction/MASS)
+    c.slide+=dt*(across-speed*yaw-slide*friction/MASS)
+    c.yaw+=dt*(turn/YAW-yaw*(.23+friction/MASS))
+  }else c.speed=c.slide=c.yaw=0
+}
+
+// Rounded footprint against the terrain's circular rock colliders. Resolve
+// the closing velocity at the point of impact, preserving tangential travel.
+function collide(c,a,b){
+  for(const o of c.obstacles){
+    const dx=c.x-o.x,ds=c.s-o.s
+    if(Math.abs(dx)>o.r+2.7||Math.abs(ds)>o.r+2.7)continue
+    const x=b*dx-a*ds,y=a*dx+b*ds
+    const arm=clamp(-y,-1.36,1.36)
+    const dist=Math.hypot(x,y+arm),depth=o.r+1.13-dist
+    if(depth<=0)continue
+    const nx=dist?x/dist:1,ny=dist?(y+arm)/dist:0
+    c.x+=depth*(b*nx+a*ny);c.s+=depth*(b*ny-a*nx)
+    const closing=(c.slide+c.yaw*arm)*nx+c.speed*ny
+    if(closing>=0)continue
+    const impulse=-1.14*closing/(1/MASS+(nx*arm)**2/YAW)
+    c.speed+=ny*impulse/MASS;c.slide+=nx*impulse/MASS
+    c.yaw+=arm*nx*impulse/YAW
+    c.rollVelocity+=clamp(nx*impulse*.37/ROLL,-3.8,3.8)
+    c.pitchVelocity+=clamp(ny*impulse*.36/PITCH,-2,2)
+  }
+}
+
+export function updateVehicle(c,input,dt){
+  const v=c.speed
+  const steer=clamp(input.turn||0,-1,1)*vehicle.steer/(1+.003*v*v)
+  c.steer=mix(c.steer,steer,1-Math.exp(-9*dt))
+  suspension(c,dt)
+  tires(c,clamp(input.gas||0,-1,1),!!input.brake,dt)
+  c.yaw=clamp(c.yaw,-3.2,3.2)
+  c.angle+=c.yaw*dt
+  const a=Math.sin(c.angle),b=Math.cos(c.angle)
+  c.x+=dt*(a*c.speed+b*c.slide)
+  c.s+=dt*(b*c.speed-a*c.slide)
+  collide(c,a,b)
+  c.accel=mix(c.accel,(c.speed-v)/dt,dt*7)
+  const rubbing=clamp(c.skid/(BODY*G))
+  c.rollVelocity=clamp(c.rollVelocity*(1-dt*(.46+3*rubbing)),-5,5)
+  c.pitchVelocity=clamp(c.pitchVelocity*(1-dt*(.58+7*rubbing)),-3.4,3.4)
+  if(c.rolled&&rubbing>.25&&Math.hypot(c.speed,c.slide)<.25){
+    const resistance=dt*rubbing*4
+    c.pitchVelocity-=clamp(c.pitchVelocity,-resistance,resistance)
+    c.rollVelocity-=clamp(c.rollVelocity,-resistance,resistance)
+  }
+  c.roll+=c.rollVelocity*dt
+  c.pitch+=c.pitchVelocity*dt
+}

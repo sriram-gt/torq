@@ -1,0 +1,16 @@
+@echo off
+cd /d "%~dp0"
+where node >nul 2>&1 || (
+  echo Install Node.js 24 and try again.
+  pause
+  exit /b 1
+)
+if not exist "node_modules\three\build\three.module.js" (
+  call npm.cmd ci --ignore-scripts --no-audit --no-fund
+  if errorlevel 1 (
+    pause
+    exit /b 1
+  )
+)
+node launch.js
+if errorlevel 1 pause

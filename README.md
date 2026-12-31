@@ -1,0 +1,95 @@
+<div align="center">
+
+# TORQ
+
+**Three rigs · Three trails · Six gates before the clock stops**
+
+[Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md)
+
+![Viper at the start of Basalt Coast under moonlight](docs/coast-night.jpg)
+
+</div>
+
+Pick a line over sandstone shelves, carry momentum through wet ruts or brake before the gravel drops away into the sea. **Torq** is a single-player off-road time trial built with Three.js and Blender. Each vehicle can tackle every route by day or at night.
+
+## Play locally
+
+Use **Node.js 24** and a browser with WebGL 2. Download the repository or clone it with Git.
+
+```sh
+git clone https://github.com/sriram-gt/torq.git
+cd torq
+```
+
+**Windows** — Double-click **[Play Torq.cmd](Play%20Torq.cmd)**. The launcher installs Three.js on first use, starts a local server and opens a separate Chrome window with the high-performance GPU requested.
+
+**Terminal** — From the project folder, run the following commands and open [Torq on localhost](http://127.0.0.1:43184/).
+
+```sh
+npm ci --ignore-scripts
+npm start
+```
+
+The exported vehicles are included. Once Three.js is installed, you can play offline. Press **G** to choose a vehicle, route and time of day. **Start drive** begins a fresh run. The clock starts when you first press forward or reverse.
+
+## Garage
+
+| Kestrel | Gannet | Viper |
+| :--- | :--- | :--- |
+| ![Yellow Kestrel 4×4](assets/kestrel.jpg) | ![Teal Gannet pickup](assets/gannet.jpg) | ![Red Viper rock racer](assets/viper.jpg) |
+| **Expedition 4×4** · The heaviest rig, with a roof rack and rear-mounted spare. Ease it over ledges in low range. | **Trail pickup** · A single cab, open bed and the most engine torque in the lineup. Feed in throttle gently on loose climbs. | **Rock racer** · A low, light tubular cage with exposed suspension. The tightest steering makes quick line changes possible. |
+
+[View the vehicle and trail selector](docs/garage.jpg)
+
+## Trails
+
+| Route | Day | Night |
+| :--- | :---: | :---: |
+| **Red Mesa**<br>Dry washes, sandstone steps and loose shoulders. | [![Red Mesa by day](docs/mesa.jpg)](docs/mesa.jpg) | [![Red Mesa at night](docs/mesa-night.jpg)](docs/mesa-night.jpg) |
+| **Pine Divide**<br>A forest climb through damp ruts and granite outcrops. | [![Pine Divide by day](docs/pine.jpg)](docs/pine.jpg) | [![Pine Divide at night](docs/pine-night.jpg)](docs/pine-night.jpg) |
+| **Basalt Coast**<br>Cliffside gravel, washboards and sea stacks above moving water. | [![Basalt Coast by day](docs/coast.jpg)](docs/coast.jpg) | [![Basalt Coast at night](docs/coast-night.jpg)](docs/coast-night.jpg) |
+
+Follow the yellow line on the rotating map. The flag gives the straight-line distance to the next gate. If a ridge hides the trail, switch to the spotter camera. Recovering returns you to the last cleared gate and keeps the clock running.
+
+## Controls
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
+| **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
+| **Space** | Handbrake | **C** | Cycle chase, wide, hood and spotter views |
+| **L** | Change transfer range at walking speed | **Drag** | Orbit the camera |
+| **X** | Toggle differential locks | **U** | Inspect the underbody |
+| **R** | Recover to the last gate | **M** | Toggle engine audio |
+| **Arrow keys** | Drive and steer | **Esc / P** | Pause, restart or change graphics |
+
+## Underbody
+
+![Kestrel chassis in the underbody inspector](docs/underbody.jpg)
+
+Press **U** with a wheel on a rock to freeze the suspension under load. Select either axle, drag to rotate and scroll to zoom. Look for the driveshafts, coil springs, differential housings, skid plates, exhaust and vented brake rotors. Press **U** again to return to the same spot.
+
+## Graphics and performance
+
+**Auto** targets 60 FPS with a 1080p pixel budget and adaptive resolution. Use **Esc → Graphics** to switch to **Quality** for close inspection or **Performance** for a lighter render load. On a laptop with two GPUs, use the Windows launcher to request the discrete GPU.
+
+The renderer pairs physically based paint, rubber and metal finishes with day and night HDR environment captures filtered through PMREM. Three cascaded shadow maps, SSAO, selective lamp bloom and ACES filmic tone mapping complete the frame.
+
+[Live frame counter](http://127.0.0.1:43184/?profile=live) · [Full 1080p drive](http://127.0.0.1:43184/?profile=run&full=1&trail=pine&vehicle=gannet&time=night) · [Benchmark results and render settings](TECH_STACK.md)
+
+## Development
+
+```sh
+npm test
+npm run bench
+```
+
+Tests cover all nine vehicle and route pairings, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
+
+Editable Blender sources are included for [Kestrel](blender/Kestrel.blend), [Gannet](blender/Gannet.blend) and [Viper](blender/Viper.blend). To regenerate a model with Blender 4.5 LTS on your PATH, pass `kestrel`, `gannet` or `viper` to [build.py](blender/build.py).
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P blender/build.py -- gannet
+```
+
+**Regeneration replaces both the selected .blend and .glb files.** Save manual edits separately.

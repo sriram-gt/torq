@@ -1,0 +1,4 @@
+node_modules/
+.tools/
+*.blend1
+*.blend2
