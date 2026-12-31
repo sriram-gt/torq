@@ -1,9 +1,17 @@
 import * as T from 'three'
 import {clamp,ground,mix} from './sim.js'
 import {vehicle} from './catalog.js'
-const thar=vehicle.id==='thar'
+const closeups={
+  scorpio:[.39,1.371,-.224,-.417,32],fortuner:[.365,1.34,-.204,-.34,27],
+  hilux:[.375,1.391,-.373,-.31,25],lc300:[-.435,1.38,-.163,-.267,33],
+  wrangler:[-.38,1.392,.258,-.242,32],xuv:[.395,1.37,.054,-.25,33],
+  polaris:[0,1.455,.016,-.635,29],roxx:[.411,1.52,.166,-.31,46],
+  jay:[-.215,1.103,.05,-.43,36],willys:[-.159,1.095,.052,-.59,38],
+  buggy:[0,1.551,.457,-.39,39]
+}
+export const closeup=closeups[vehicle.id]
 export const views=['Chase','Wide','Hood','Spotter','Cabin']
-if(thar)views.push('Showcase','Dashboard')
+if(vehicle.imported)views.push('Showcase','Dashboard')
 // Orbit in the chassis frame so the underside stays accessible after a roll.
 export function inspectionCamera(camera,truck,body){
   const aim=new T.Vector3(),base=new T.Quaternion(),up=new T.Vector3(0,1,0)
@@ -63,11 +71,12 @@ export function followCamera(camera,obstacles,start=0){
     const v=Math.abs(car.speed),cinematic=!car.running&&mode===0
     if(!dragging&&car.running&&mode<5)orbit*=Math.exp(-dt*2.65)
     if(mode===5){
-      const a=-.531+orbit,d=11.2
+      const a=-.531+orbit,d=vehicle.id==='polaris'?5.7:vehicle.base<2.3?8.2:11.2
+      const center=vehicle.id==='polaris'?.65:vehicle.base<2.3?.894:1.06
       const height=.102+tilt
       body.updateWorldMatrix(true,false)
-      aim.set(0,1.165,-.203).applyMatrix4(body.matrixWorld)
-      camera.position.set(d*Math.sin(a)*Math.cos(height),1.165+d*Math.sin(height),
+      aim.set(0,center,-.203).applyMatrix4(body.matrixWorld)
+      camera.position.set(d*Math.sin(a)*Math.cos(height),center+d*Math.sin(height),
         -.203-d*Math.cos(a)*Math.cos(height)).applyMatrix4(body.matrixWorld)
       // Stop a downward drag at the hillside and clear crests between the
       // lens and the truck when looking uphill from the front.
@@ -89,14 +98,14 @@ export function followCamera(camera,obstacles,start=0){
       if(!dragging&&!detail)tilt*=Math.exp(-dt*3)
       const rock=clamp(car.accel*.0018,-.026,.026)
       // On narrow phones bias the overview toward the steering wheel.
-      if(detail)eye.set(.012+clamp((.7-camera.aspect)*.81,0,.24),2.16,.676)
-      else eye.set(thar ? .402 : -.427,(thar?1.975:1.906)+clamp(car.vertical*.004,-.014,.014),(thar ? .343 : .255)+rock)
+      const seat=detail&&closeup?closeup:vehicle.eye??[-.427,1.906,.255,-.231]
+      eye.set(seat[0],seat[1]+clamp(car.vertical*.004,-.014,.014),seat[2]+rock)
       eye.applyQuaternion(body.quaternion).add(body.position)
         .applyAxisAngle(normal.set(0,1,0),-car.angle)
       camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
       camera.quaternion.setFromAxisAngle(normal,-car.angle).multiply(body.quaternion)
-      camera.rotateY(-orbit-car.steer*.15)
-      camera.rotateX((detail?-.585:thar?-.222:-.231)+tilt+rock)
+      camera.rotateY(-orbit-(detail?0:car.steer*.15))
+      camera.rotateX(seat[3]+tilt+(detail?0:rock))
       camera.updateMatrixWorld()
       cut=false
       return
@@ -109,18 +118,19 @@ export function followCamera(camera,obstacles,start=0){
     const pitch=grade.move(clamp((ground(car.x+4*a,car.s+4*b)-ground(car.x-3*a,car.s-3*b))/7,-.36,.39),6.5,dt,cut)
     const wide=mode===1,spot=mode===3
     if(mode===2&&!car.rolled){
-      eye.set(thar ? .41 : 0,thar?2.139:2.025,-1.21).applyQuaternion(body.quaternion).add(body.position)
+      eye.set(0,vehicle.hood??2.025,vehicle.imported?-vehicle.base*.43:-1.21).applyQuaternion(body.quaternion).add(body.position)
       eye.applyAxisAngle(normal.set(0,1,0),-car.angle)
       camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
       camera.rotation.set(car.pitch-.14,-car.angle,car.roll*.8,'YXZ')
     }else{
-      const desiredBack=(wide?11.45:spot?5.05:7.92+clamp(v/22)*.95)*(camera.aspect<1?1.28:1)
+      const zoom=vehicle.id==='polaris'?.63:vehicle.base<2.3?.83:1
+      const desiredBack=zoom*(wide?11.45:spot?5.05:7.92+clamp(v/22)*.95)*(camera.aspect<1?1.28:1)
       const extra=spot?.82:wide?2.95:2.44
-      const rise=spot?1.14:wide?5.55:3.27
+      const rise=zoom*(spot?1.14:wide?5.55:3.27)
       const compensation=cinematic?0:spot?.2:.62
       let height=y+rise-pitch*desiredBack*compensation
       let distance=desiredBack
-      aim.set(car.x+a*extra,y+(spot?.71:1.61)+pitch*extra*compensation,-car.s-b*extra)
+      aim.set(car.x+a*extra,y+zoom*(spot?.71:1.61)+pitch*extra*compensation,-car.s-b*extra)
       // Shorten the boom for towers, lift it above close rocks and terrain ridges.
       for(const o of obstacles){
         const dx=o.x-car.x,ds=o.s-car.s

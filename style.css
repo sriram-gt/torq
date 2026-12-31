@@ -212,3 +212,20 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 .showroom :is(#map,#terrain,#gauge,#keys,#marker,.stage,#progress,#mileage,#recovery){display:none!important}
 #photoHint{position:absolute;bottom:3%;left:50%;width:max-content;max-width:95vw;transform:translateX(-50%);text-align:center;padding:.65em 1em;border-radius:7px;font-size:clamp(11px,1vw,15px);white-space:pre-wrap;background:#10171ecc;pointer-events:none}
 @media(pointer:coarse){#photoHint{bottom:17%}}
+
+#fleetTabs{display:flex;align-items:center;gap:5px;margin:12px 0 9px}
+#selection #fleetTabs h2{margin:0 auto 0 0}
+#selection #fleetTabs button{font-size:13px;padding:6px 12px;border:0}
+#fleetTabs [aria-pressed=true]{background:#394146;color:var(--gold)}
+#selection #vehicles span{font-size:clamp(16px,1.46vw,21px);text-align:left}
+#selection #vehicles button[hidden]{display:none!important}
+@media(min-width:681px){#selection #vehicles[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){
+ #selection #fleetTabs button{font-size:12px;padding:6px 7px}
+ #fleetTabs{gap:2px}
+ #selection #vehicles span{font-size:15px}
+}
+@media(max-width:400px){#selection #fleetTabs h2{display:none}}
+
+#recovery [data-code]{touch-action:none;user-select:none}
+#recovery #reel{white-space:nowrap;font-variant-numeric:tabular-nums}

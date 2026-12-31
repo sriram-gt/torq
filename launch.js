@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url'
 
 const env=process.env
 const port=Number(env.PORT||43184)
-const url='http://127.0.0.1:'+port+'/'+(process.argv[2]==='thar'?'?vehicle=thar&trail=kiln&view=front':'')
+const url='http://127.0.0.1:'+port+'/'+(process.argv[2]==='thar'?'?vehicle=roxx&trail=kiln&view=front':'')
 async function ready(){
   try{
     const page=await fetch(url,{signal:AbortSignal.timeout(800)})

@@ -22,13 +22,14 @@ export function controls(canvas,actions){
   const touches=new Set()
   const held=(a,b=a)=>keys.has(a)||keys.has(b)||touches.has(a)
   const state={turn:0,gas:0,brake:false}
-  const bindings={KeyT:'rain',KeyV:'cabin',KeyF:'winch',KeyB:'cycleAnchor',KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
+  const bindings={KeyT:'rain',KeyV:'cabin',KeyQ:'unhook',KeyB:'cycleAnchor',KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
     if(document.querySelector?.('dialog[open]'))return
     if(e.code==='KeyG'&&!e.repeat)return actions.garage()
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
+    if(e.code==='KeyF')actions.winch()
     if(bindings[e.code])actions[bindings[e.code]]()
     else keys.add(e.code)
   })
@@ -48,7 +49,7 @@ export function controls(canvas,actions){
   canvas.onlostpointercapture=()=>{dragging=null;if(!looking)actions.release()}
   for(const button of document.querySelectorAll('[data-code]')){
     const key=button.dataset.code
-    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);touches.add(key)}
+    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);touches.add(key);if(key==='KeyF')actions.winch()}
     button.onlostpointercapture=()=>touches.delete(key)
   }
   let index=-1,previous=0,lastTime=0
@@ -70,7 +71,7 @@ export function controls(canvas,actions){
     state.turn=+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
     state.gas=+held('KeyW','ArrowUp')-held('KeyS','ArrowDown')
     state.brake=held('Space')
-    if(held('KeyE'))state.reel=true
+    if(held('KeyF')||held('KeyE'))state.reel=true
     else if(state.reel)delete state.reel
     const pad=focused&&!document.hidden&&gamepad()
     if(!pad){

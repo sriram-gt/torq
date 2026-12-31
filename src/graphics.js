@@ -1,3 +1,4 @@
+import {closeup} from './camera.js'
 import * as T from 'three'
 import {CSM} from 'three/addons/csm/CSM.js'
 import {postPipeline} from './post.js'
@@ -88,9 +89,10 @@ export function graphics(canvas,gpu){
     // from the vehicle in portrait would take the lens behind the trees.
     if(cameraMode===5)return T.MathUtils.radToDeg(2*Math.atan(Math.max(.166,.27/camera.aspect)))
     if(!inside)return tall?66:53
+    if(cameraMode===6&&closeup)return Math.min(92,closeup[4]*Math.max(1,1.6/camera.aspect))
     if(cameraMode===6)return T.MathUtils.clamp(T.MathUtils.radToDeg(2*Math.atan(.74/camera.aspect)),62,92)
     if(tall)return 87
-    return vehicle.id==='thar'?77:72
+    return vehicle.imported?75:72
   }
   function resize(){
     camera.aspect=benchmarking?16/9:innerWidth/innerHeight

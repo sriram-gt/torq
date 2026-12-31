@@ -18,9 +18,10 @@
 <div id="progress"></div><div id="mileage" hidden></div>
 <button id="garage" title="Choose vehicle and trail (G)"><kbd>G</kbd> Vehicles &amp; trails</button>
 <div id="recovery" hidden>
-<button id="hook" title="Connect or release winch (F)"><kbd>F</kbd><span>Winch</span></button>
+<button id="hook" data-code="KeyF" title="Hold F to connect and pull"><kbd>F</kbd><span>Hold to winch</span></button>
+<button id="unhook" title="Unhook cable (Q)" hidden>Q · Unhook</button>
 <button id="anchor" title="Next tree (B)" hidden>B · Next</button>
-<button data-code="KeyE" id="reel" hidden>E · Hold to pull</button>
+<button data-code="KeyF" id="reel" hidden>F · Hold to pull</button>
 </div>
 </header>
 <nav>
@@ -64,7 +65,7 @@
 </section>
 <dialog id="selection" aria-labelledby="pickerTitle">
   <div class="pickerTop"><div><small>Torq &nbsp; / &nbsp; New drive</small><h1 id="pickerTitle">Vehicles &amp; trails</h1></div><button id="cancelDrive">Back</button></div>
-  <h2>Vehicle</h2><div class="cards" id="vehicles"></div>
+  <div id="fleetTabs"><h2>Vehicle</h2></div><div class="cards" id="vehicles"></div>
   <div id="routes"><h2>Trail</h2><button id="trials">New trials</button><button id="classic">Originals</button></div><div class="cards" id="trails"></div>
   <div class="pickerBottom"><div id="periods"><button id="day">Day</button><button id="night">Night</button></div><button id="rainChoice" aria-pressed="false">Rain · Off</button><span id="driveNote" aria-live="polite"></span><button id="startDrive">Start drive &nbsp; →</button></div>
 </dialog>

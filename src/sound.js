@@ -53,8 +53,9 @@ function build(ctx){
   const rain=layer(noise,'bandpass',3800,.57)
   const splatter=layer(noise,'lowpass',510,.78)
   const thump=layer(noise,'bandpass',95,1.1)
+  const winch=layer(noise,'bandpass',680,5)
   noise.start()
-  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,splatter}
+  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,splatter,winch}
 }
 
 export function makeSound(onState=()=>{}){
@@ -145,6 +146,9 @@ export function makeSound(onState=()=>{}){
     }
     const dampness=car.contacts.reduce((n,w)=>n+w.wet*.25,0)
     const mud=car.contacts.reduce((n,w)=>n+w.mud*.25,0)
+    const reeling=car.line?.rate||0
+    mix.winch.gain.setTargetAtTime(reeling?.19+.15*unit(car.line.load/26000):0,now,.045)
+    mix.winch.hz.setTargetAtTime(330+reeling*294,now,.042)
     mix.rain.gain.setTargetAtTime(car.weather.rain*(cabin?.037:.079),now,.12)
     mix.splatter.gain.setTargetAtTime((.21*dampness+.34*mud)*Math.sqrt(travel),now,.065)
     mix.splatter.hz.setTargetAtTime(1210-800*mud,now,.06)

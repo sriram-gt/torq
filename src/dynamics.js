@@ -5,9 +5,12 @@ import {vehicle} from './catalog.js'
 
 // SI units. Each corner carries its own hub mass, vertical speed and wheel
 // inertia. The body has separate heave, pitch, roll and planar yaw dynamics.
-const G=9.81, BODY=vehicle.body, HUB=64, MASS=BODY+4*HUB
-const R=.521, INERTIA=9.5, CG=vehicle.cg
-const scale=BODY/2160,ROLL=1830*scale, PITCH=4380*scale, YAW=4680*scale
+const G=9.81, BODY=vehicle.body, HUB=vehicle.id==='polaris'?21:vehicle.body<1300?43:64, MASS=BODY+4*HUB
+const R=vehicle.radius, INERTIA=9.5*(R/.521)**2*HUB/64, CG=vehicle.cg
+const scale=BODY/2160,atv=vehicle.id==='polaris'
+const ROLL=atv?98:1830*scale,PITCH=atv?226:4380*scale,YAW=atv?240:4680*scale
+const tyreRate=atv?49500:183000,tyreDamper=atv?490:1400
+const crosslink=atv?.095:1
 const PRELOAD=BODY*G/4, STATIC=PRELOAD+HUB*G
 const surfaces={
   // Longitudinal grip, cornering grip, rolling resistance, slip stiffness
@@ -34,11 +37,11 @@ function spring(w,mount,mountSpeed,dt){
   const travel=w.height-mount
   const coil=PRELOAD+travel*32500*vehicle.spring+Math.max(0,travel-.12)*158000+Math.min(0,travel+.2)*130000
   const damping=(w.velocity>mountSpeed?3650:4950)*Math.sqrt(scale*vehicle.spring)
-  const tire=STATIC+(w.terrain-w.height)*183000
+  const tire=STATIC+(w.terrain-w.height)*tyreRate
   const momentum=HUB/dt
   const free=momentum*w.velocity+damping*mountSpeed-coil-HUB*G
-  const speed=(free+tire)/(momentum+damping+1400)
-  w.load=tire>0?clamp(tire-speed*1400,0,STATIC*8):0
+  const speed=(free+tire)/(momentum+damping+tyreDamper)
+  w.load=tire>0?clamp(tire-speed*tyreDamper,0,STATIC*8):0
   w.velocity=(free+w.load)/(momentum+damping)
   w.height+=w.velocity*dt
   w.compression=clamp(w.height-mount-mountSpeed*dt,-.25,.19)
@@ -49,11 +52,12 @@ function spring(w,mount,mountSpeed,dt){
 // suspension can no longer hold the vehicle upright. Heights are relative
 // to the model's axle-height pivot.
 const shell=[]
+const width=vehicle.track+(vehicle.imported?.124:.203),reach=vehicle.front?vehicle.front-.14:2.26
 for(const side of [-1,1]){
   for(const end of [-1,1]){
-    shell.push([side*1.22,end*1.5,0],[side*1.04,end*2.26,.72])
+    shell.push([side*width,end*vehicle.base/2,0],[side*(width-.18),end*reach,.72])
   }
-  shell.push([side*.91,vehicle.rear,vehicle.roof],[side*.91,.63,vehicle.roof],[side*.99,2.21,1.05])
+  shell.push([side*(width-.31),vehicle.rear,vehicle.roof],[side*(width-.31),.63,vehicle.roof],[side*(width-.23),reach-.05,1.05])
 }
 function suspension(c,dt){
   const sp=Math.sin(c.pitch),cp=Math.cos(c.pitch),sr=Math.sin(c.roll),cr=Math.cos(c.roll)
@@ -104,7 +108,7 @@ function suspension(c,dt){
   c.y+=c.vertical*dt
   // Cross-linked damping resists rapid axle articulation on a landing.
   // It falls away when the wheels leave the surface.
-  const linked=clamp(normal/(BODY*G),0,1.5)
+  const linked=crosslink*clamp(normal/(BODY*G),0,1.5)
   c.rollVelocity+=dt*(roll-6400*linked*c.rollVelocity)/ROLL
   c.pitchVelocity+=dt*(pitch-9000*linked*c.pitchVelocity)/PITCH
   c.normal=normal
@@ -151,7 +155,7 @@ function transmission(c,gas,braking,dt){
   const shift=1-.65*Math.sin(c.shiftTime*Math.PI/.32)
   const engine=gas*curve*power*shift*(vehicle.torque/441)
   c.engineLoad=clamp(Math.abs(engine)/vehicle.torque)
-  const drag=(1-Math.abs(gas)*power)*(54+c.rpm*.012)*clamp(shaft*R/1.4,-1,1)
+  const drag=Math.min(1,vehicle.torque/340)*(1-Math.abs(gas)*power)*(54+c.rpm*.012)*clamp(shaft*R/1.4,-1,1)
   return (engine-drag)*ratio*.91
 }
 
@@ -159,14 +163,14 @@ function transmission(c,gas,braking,dt){
 // shares the shaft speed, so a lifted wheel cannot consume all the power.
 function tires(c,gas,handbrake,dt,pull){
   const speed=c.speed,slide=c.slide,yaw=c.yaw
-  const brake=handbrake||gas*speed<-.12
+  const brake=handbrake||c.recoveryBrake>0||gas*speed<-.12
   const torque=transmission(c,gas,brake,dt)
   const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.66:.29)&&
     c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58
   let drive=0,side=0,turn=0,shaft=0
-  const curvature=Math.tan(c.steer)/3
+  const curvature=Math.tan(c.steer)/vehicle.base
   for(const w of c.contacts){
-    w.steer=w.v>0?Math.atan(3*curvature/(1-w.u*curvature)):0
+    w.steer=w.v>0?Math.atan(vehicle.base*curvature/(1-w.u*curvature)):0
     const sn=Math.sin(w.steer),cs=Math.cos(w.steer)
     const x=slide+yaw*w.v,y=speed-yaw*w.u
     const along=cs*y+sn*x,cross=cs*x-sn*y
@@ -243,8 +247,8 @@ function collide(c,a,b){
     const dx=c.x-o.x,ds=c.s-o.s
     if(Math.abs(dx)>o.r+2.7||Math.abs(ds)>o.r+2.7)continue
     const x=b*dx-a*ds,y=a*dx+b*ds
-    const arm=clamp(-y,-1.36,1.36)
-    const dist=Math.hypot(x,y+arm),depth=o.r+1.13-dist
+    const arm=clamp(-y,-vehicle.base*.4533333333333333,vehicle.base*.4533333333333333)
+    const dist=Math.hypot(x,y+arm),depth=o.r+vehicle.track+.113-dist
     if(depth<=0)continue
     const nx=dist?x/dist:1,ny=dist?(y+arm)/dist:0
     c.x+=depth*(b*nx+a*ny);c.s+=depth*(b*ny-a*nx)
@@ -263,7 +267,11 @@ export function updateVehicle(c,input,dt){
   const steer=clamp(input.turn||0,-1,1)*vehicle.steer/(1+.003*v*v)
   c.steer=mix(c.steer,steer,1-Math.exp(-9*dt))
   suspension(c,dt)
-  tires(c,clamp(input.gas||0,-1,1),!!input.brake,dt,winchForce(c,input.reel,dt))
+  const pull=winchForce(c,input.reel,dt)
+  // Apply the service brakes as the line drops, letting the tyres and slope
+  // determine the stopping distance. A pedal input immediately overrides it.
+  if(c.recoveryBrake)c.recoveryBrake=input.gas?0:Math.max(0,c.recoveryBrake-dt)
+  tires(c,clamp(input.gas||0,-1,1),!!input.brake,dt,pull)
   c.yaw=clamp(c.yaw,-3.2,3.2)
   c.angle+=c.yaw*dt
   const a=Math.sin(c.angle),b=Math.cos(c.angle)

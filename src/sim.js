@@ -3,10 +3,11 @@ import {Weather} from './moisture.js'
 import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
 import {clamp,dir,checkpoints,road,end,offset} from './world.js'
-import {coast} from './catalog.js'
+import {coast,vehicle} from './catalog.js'
 export * from './world.js'
 export {ground} from './surfaces.js'
-export const wheelPositions=[[-1.017,1.5],[1.017,1.5],[-1.017,-1.5],[1.017,-1.5]]
+const track=vehicle.track,axle=vehicle.base/2
+export const wheelPositions=[[-track,axle],[track,axle],[-track,-axle],[track,-axle]]
 export class Car{
   constructor(obstacles=[]){
     this.weather=new Weather()
@@ -40,7 +41,7 @@ export class Car{
   }
   // Set the pose without changing the timer, progress or transfer case.
   place(s,lateral=0){
-    this.line=null
+    this.line=null;this.recoveryBrake=0
     this.s=s;this.angle=dir(s);this.x=road(s)+lateral/Math.cos(this.angle)
     this.speed=this.steer=this.slide=this.vertical=this.accel=this.yaw=0
     this.pitchVelocity=this.rollVelocity=this.pitch=this.roll=this.spin=0
@@ -73,8 +74,8 @@ export class Car{
     }
     const [fl,fr,rl,rr]=this.wheels
     this.target=(fl+fr+rl+rr)/4
-    this.incline=Math.atan((fl+fr-rl-rr)/6)
-    this.bank=Math.atan((fr+rr-fl-rl)/4.068)
+    this.incline=Math.atan((fl+fr-rl-rr)/(4*axle))
+    this.bank=Math.atan((fr+rr-fl-rl)/(4*track))
   }
   step(input,dt){
     if(this.finished)return

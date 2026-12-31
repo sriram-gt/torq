@@ -1,4 +1,5 @@
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {loadTruck} from './imported-rig.js'
+import {nativeCabin} from './cluster.js'
 import {Car,checkpoints} from './sim.js'
 import {landscape} from './land.js'
 import {graphics} from './graphics.js'
@@ -32,7 +33,7 @@ let canvas=$('view')
 document.title='Torq — '+trail.name+' / '+vehicle.name
 $('trailName').textContent=trail.name.toUpperCase()
 $('runName').textContent=trail.name+'  /  '+vehicle.name
-$('modelName').textContent=vehicle.name+'  /  4×4'
+$('modelName').textContent=vehicle.name+'  /  '+vehicle.type
 canvas.setAttribute('aria-label',vehicle.name+' on '+trail.name)
 let gpu
 if(navigator.gpu&&new URLSearchParams(location.search).get('renderer')!=='webgl'){
@@ -50,7 +51,7 @@ if(navigator.gpu&&new URLSearchParams(location.search).get('renderer')!=='webgl'
 canvas.dataset.backend=gpu?'WebGPU':'WebGL 2'
 const gfx=graphics(canvas,gpu)
 const {scene,camera,renderer}=gfx
-const asset=new GLTFLoader().loadAsync('./assets/'+vehicle.id+'.glb')
+const asset=loadTruck(vehicle).catch(error=>({error}))
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
 function useFlags(active){
@@ -105,19 +106,26 @@ async function loading(message){
 await loading('Capturing day and night lighting…')
 const tracks=gpu?makeTracks(scene):undefined
 const light=gfx.prepare(car)
-const {scene:truck}=await asset
+const {scene:truck,error}=await asset
+if(error){
+  $('load').textContent='Could not load '+vehicle.name+'. '
+  const retry=document.createElement('button')
+  retry.textContent='Retry';retry.onclick=()=>location.reload()
+  $('load').append(retry)
+  throw error
+}
 const rig=createVehicle(truck)
 scene.add(truck)
 const effects=makeEffects(scene,truck,tracks)
 const wetFinish=applyFinishes(truck)
-const cabin=buildCabin(rig.body)
+const cabin=vehicle.imported&&vehicle.id!=='roxx'?nativeCabin(rig,vehicle):buildCabin(rig.body)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
-const wipe=vehicle.id==='viper'?null:windshield(rig.body,vehicle.id)
+const wipe=vehicle.open||vehicle.imported?null:windshield(rig.body,vehicle.id)
 const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
-const refreshMirrors=mirrors(renderer,scene,rig.body)
+const refreshMirrors=vehicle.imported?()=>{}:mirrors(renderer,scene,rig.body)
 const inspection=inspectionCamera(camera,truck,rig.body)
-const startView=vehicle.id==='thar'?{cabin:4,front:5,dash:6}:{cabin:4}
+const startView=vehicle.imported?{cabin:4,front:5,dash:6}:{cabin:4,dash:4}
 const selectedView=params.get('view')
 const view=followCamera(camera,obstacles,Object.hasOwn(startView,selectedView)?startView[selectedView]:0)
 function setCabin(){
@@ -126,8 +134,8 @@ function setCabin(){
   document.body.classList.toggle('showroom',!inspecting&&view.mode>=5)
   $('photoHint').hidden=inspecting||view.mode<5
   if(view.mode>=5){
-    const name=view.mode===5?'Thar 126 · Open top':'Thar 126 · Dashboard'
-    const guide=matchMedia('(pointer:coarse)').matches?'Drag to look · Tap camera to switch':'Drag to look · C to switch · W to drive'
+    const name=vehicle.name+(view.mode===5?' · Exterior':' · Instruments')
+    const guide=view.mode===6?'V for cabin · C for chase':matchMedia('(pointer:coarse)').matches?'Drag to look · Tap camera to switch':'Drag to look · C to switch · W to drive'
     $('photoHint').textContent=name+'    /    '+guide
   }
   gfx.cabin(inside,inspecting?0:view.mode)
@@ -201,7 +209,21 @@ function selectCards(group,items,active){
     $('classic').onclick=()=>show(false)
     return ()=>show(!!active.biome,active)
   }
-  return ()=>select(active)
+  const tabs=[]
+  function show(series,choice){
+    for(const tab of tabs)tab.setAttribute('aria-pressed',tab.textContent===series)
+    buttons.forEach((b,i)=>b.hidden=items[i].series!==series)
+    parent.dataset.count=buttons.filter(b=>!b.hidden).length
+    select(choice??items.find(v=>v.series===series))
+  }
+  for(const series of ['SUVs','Trail','Open','Originals']){
+    const button=document.createElement('button')
+    button.textContent=series
+    button.onclick=()=>show(series)
+    $('fleetTabs').append(button)
+    tabs.push(button)
+  }
+  return ()=>show(active.series,active)
 }
 const selectVehicle=selectCards('vehicles',vehicles,vehicle)
 const selectTrail=selectCards('trails',trails,trail)
@@ -237,7 +259,7 @@ $('startDrive').onclick=()=>{
   options.set('markers',scene.userData.flags?'flags':'posts')
   if(params.get('profile')==='live')options.set('profile','live')
   if(view.mode===4)options.set('view','cabin')
-  else if(options.get('vehicle')==='thar')options.set('view',view.mode===6?'dash':'front')
+  else if(view.mode>=5)options.set('view',view.mode===6?'dash':'front')
   location.search=options.toString()
 }
 function notice(message){
@@ -304,8 +326,9 @@ const actions={
   recover(){if(!paused&&!inspecting)reset(false)},
   camera(){changeView()},
   cabin(){changeView(view.mode===4?0:4)},
-  winch(){if(!paused&&!inspecting&&recovery){recovery.toggle();idle=0}},
-  cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.toggle(true);idle=0}},
+  winch(){if(!paused&&!inspecting&&recovery){recovery.connect();idle=0}},
+  unhook(){if(!paused&&!inspecting)recovery.release()},
+  cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.connect(true);idle=0}},
   sound(){sound.toggle()},
   range(){
     if(paused||inspecting)return
@@ -330,7 +353,7 @@ function changeView(mode){
   notice(view.change(mode)+' camera')
   setCabin()
 }
-$('hook').onclick=actions.winch
+$('unhook').onclick=actions.unhook
 $('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
 for(const [id,action] of Object.entries({rain:'rain',time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
@@ -368,7 +391,7 @@ function frame(now){
   then=now
   const cmd=profile?.run?profile.drive(car):input.read()
   if(!inspecting)advanceLight(dt)
-  if(view.mode>=5&&cmd.gas&&!paused&&!inspecting)changeView(view.mode===6?4:0)
+  if(view.mode===5&&cmd.gas&&!paused&&!inspecting)changeView(0)
   sound.update(car,cmd,dt,view.mode)
   if(inspecting||paused){
     if(!idle){

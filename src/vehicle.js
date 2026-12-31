@@ -1,4 +1,5 @@
 import {Vector3, Quaternion, MeshDepthMaterial, RGBADepthPacking, SpotLight} from 'three'
+import {importedRig} from './imported-rig.js'
 import {vehicle} from './catalog.js'
 
 const X=new Vector3(1,0,0), Y=new Vector3(0,1,0), Z=new Vector3(0,0,1)
@@ -58,7 +59,7 @@ function link(part,start,end){
 }
 
 export function createVehicle(truck){
-  const thar=vehicle.id==='thar'
+  if(vehicle.imported)return importedRig(truck,vehicle)
   const get=name=>truck.getObjectByName(name)
   const body=get('Body'), wheels=ids.map(get)
   const axles=[get('FAxle'),get('RAxle')]
@@ -92,8 +93,7 @@ export function createVehicle(truck){
     const m=obj.material
     if(m.name==='Tint'){
       obj.castShadow=false
-      m.transparent=true;m.opacity=thar ? .34 : .21;m.depthWrite=false;m.metalness=.12
-      if(thar)m.color.set(0x77949e)
+      m.transparent=true;m.opacity=.21;m.depthWrite=false;m.metalness=.12
     }
     if(['Brake','Lamp','Indicator','Reverse','Stop strip'].includes(m.name)){
       lenses[m.name]=m
@@ -119,7 +119,7 @@ export function createVehicle(truck){
     body.add(light,light.target)
     return light
   }
-  const beams=[-1,1].map(s=>beam(s*(thar ? .494 : .753),thar?1.435:1.26,-2.46,[s*1.32,.12,-17],0xffebc8,.49,49))
+  const beams=[-1,1].map(s=>beam(s*.753,1.26,-2.46,[s*1.32,.12,-17],0xffebc8,.49,49))
   const tail=beam(0,1.06,2.55,[0,.03,5.1],0xff1203,1.07,6.4)
   let night=false,stopping=false,reversing=false
   function signals(){

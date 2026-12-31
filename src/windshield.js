@@ -25,16 +25,16 @@ function bead(){
 // Glazing dimensions and rakes match the Blender bodies.
 // Drops live in pane coordinates so the blade can physically clear its arc.
 export function windshield(body,id){
-  const pickup=id==='gannet',thar=id==='thar'
+  const pickup=id==='gannet'
   const pane=new T.Group()
   pane.name='Windshield weather'
-  pane.rotation.x=(thar?10:pickup?29:25)*Math.PI/180
-  pane.position.set(0,thar?1.968:pickup?1.83:1.858,thar?-.772:pickup?-1.006:-.959)
-  pane.translateZ(thar?-.029:pickup?-.031:-.016)
+  pane.rotation.x=(pickup?29:25)*Math.PI/180
+  pane.position.set(0,pickup?1.83:1.858,pickup?-1.006:-.959)
+  pane.translateZ(pickup?-.031:-.016)
   body.add(pane)
-  const width=thar?1.65:pickup?1.85:1.75,height=thar?.545:pickup?.70:.59,radius=height*.96
-  const park=thar ? .244 : .105, sweep=thar ? .739 : .81
-  const pivots=thar?[-.681,.126]:pickup?[-.73,.115]:[-.665,.12]
+  const width=pickup?1.85:1.75,height=pickup?.70:.59,radius=height*.96
+  const park=.105, sweep=.81
+  const pivots=pickup?[-.73,.115]:[-.665,.12]
   const metal=new T.MeshStandardMaterial({color:0x242933,metalness:.65,roughness:.36})
   const rubber=new T.MeshStandardMaterial({color:0x10141b,roughness:.8})
   const arms=pivots.map(x=>{

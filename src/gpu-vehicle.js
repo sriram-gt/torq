@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {attribute,positionGeometry,normalGeometry,normalViewGeometry,positionView,materialColor,materialMetalness,
-  materialRoughness,modelWorldMatrixInverse,cameraProjectionMatrix,cameraViewMatrix,texture,uv,uniform,
+  materialRoughness,materialEmissive,modelWorldMatrixInverse,cameraProjectionMatrix,cameraViewMatrix,texture,uv,uniform,
   vec2,vec3,vec4,mix,smoothstep} from 'three/tsl'
 
 function rubber(m,load){
@@ -61,6 +61,20 @@ function finishMaterial(m,source){
   m.metalnessNode=metal
 }
 
+function instrumentMaterial(m,{texture:map,n,round}){
+  const coords=attribute('display','vec3')
+  const page=coords.z.mul(.1).add(.5).floor().clamp(0,n-1)
+  const relative=coords.xy.sub(.5).abs()
+  let extent=relative.x.max(relative.y)
+  round.forEach((circle,i)=>{if(circle)extent=page.equal(i).select(relative.length(),extent)})
+  const inside=extent.lessThan(.5).and(coords.z.sub(page.mul(10)).abs().lessThan(1))
+  const readout=texture(map,vec2(coords.x,coords.y.add(n-1).sub(page).div(n)))
+  m.colorNode=inside.select(vec4(.001,.001,.001,1),materialColor)
+  m.roughnessNode=inside.select(.92,materialRoughness)
+  m.metalnessNode=inside.select(0,materialMetalness)
+  m.emissiveNode=inside.select(readout.rgb.mul(1.28),materialEmissive)
+}
+
 function dustMaterial(u){
   const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:false})
   m.uniforms=u
@@ -83,6 +97,7 @@ export function gpuVehicle(scene,truck,renderer){
     const source=o.material
     if(cache.has(source)){o.material=cache.get(source);return}
     const m=renderer.library.fromMaterial(source)
+    if(source.dashboard)instrumentMaterial(m,source.dashboard)
     if(source.tireLoad)rubber(m,source.tireLoad)
     if(source.panelCoating||source.surfaceDetail)finishMaterial(m,source)
     if(['Lamp','Brake','Stop strip','Indicator','Reverse'].includes(source.name)){

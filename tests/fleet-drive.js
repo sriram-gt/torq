@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {Scene} from 'three'
 import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+globalThis.self=globalThis
+globalThis.createImageBitmap=async()=>({width:1,height:1})
 const [model,route]=process.argv.slice(2)
 globalThis.location={search:'?vehicle='+model+'&trail='+route}
 const {vehicle,trail,winter}=await import('../src/catalog.js')
@@ -14,7 +17,7 @@ const {createVehicle}=await import('../src/vehicle.js')
 assert.equal(vehicle.id,model)
 assert.equal(trail.id,route)
 const bytes=await readFile('assets/'+model+'.glb')
-const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
+const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
 const rig=createVehicle(scene)
 const c=new Car(landscape(new Scene()))
 if(winter){

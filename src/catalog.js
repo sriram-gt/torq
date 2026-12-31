@@ -1,9 +1,10 @@
+import {imports} from './fleet.js'
 // One immutable selection per drive. Reloading releases the previous GPU resources.
 export const vehicles=[
   {id:'kestrel',fairlead:.813,name:'Kestrel',type:'Expedition 4×4',body:2160,cg:1.04,torque:441,steer:.60,spring:1,pitch:1,roof:1.99,rear:-2.15},
   {id:'gannet',name:'Gannet',type:'Trail pickup',body:2030,cg:.97,torque:490,steer:.56,spring:1.09,pitch:.86,roof:1.74,rear:-.83},
   {id:'viper',open:true,name:'Viper',type:'Rock racer',body:1660,cg:.88,torque:472,steer:.68,spring:.81,pitch:1.24,roof:1.73,rear:-.81},
-  {id:'thar',name:'Thar 126',type:'Open-top trial 4×4',fairlead:1.092,open:true,body:1840,cg:1.01,torque:465,steer:.64,spring:.97,pitch:.78,roof:1.866,rear:-.694}
+  ...imports
 ]
 export const trails=[
   {id:'mesa',name:'Red Mesa',type:'Sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},
@@ -63,8 +64,15 @@ function survey(t){
   t.path={road:s=>read(x,s),base:s=>read(y,s),distance:s=>read(distance,s)}
 }
 for(const t of trails)if(t.km)survey(t)
+for(const v of vehicles){
+  v.series??='Originals'
+  v.fairlead??=v.id==='gannet'?.81:.74
+  v.radius??=.521
+  v.track??=1.017
+  v.base??=3
+}
 const query=new URLSearchParams(globalThis.location?.search)
-export const vehicle=vehicles.find(v=>v.id===query.get('vehicle'))||vehicles[0]
+export const vehicle=vehicles.find(v=>v.id===(query.get('vehicle')==='thar'?'roxx':query.get('vehicle')))||vehicles[0]
 export const trail=trails.find(t=>t.id===query.get('trail'))||trails[0]
 const biome=trail.biome??trail.id
 export const isWinter=t=>t.id==='summit'||t.id==='cedar'

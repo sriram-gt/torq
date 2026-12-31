@@ -6,17 +6,17 @@
 
 The six extra trials use their own centerlines, elevations, ground features and checkpoint lists across the three existing environments. The selection screen separates them from the original routes. The HUD checks the projected flag against visible controls and uses the actual gate count throughout.
 
-Blender exports the open shells and winch hardware. The runtime adds controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The side mirrors alternate low-resolution rear renders. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
+For the original three vehicles, Blender exports the open shells and winch hardware. The runtime adds controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The side mirrors alternate low-resolution rear renders. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
 
-The [Thar generator](blender/thar.py) builds the open body, cage, front hoop, recovery equipment, wheels and suspension details from the supplied reference views. The rear storage layout and vehicle dimensions are approximations. [Livery](src/thar-livery.js) and the [right-hand-drive cabin](src/thar-cabin.js) are fitted at runtime. The Thar adds two views, `view=front` for orbiting the truck and `view=dash` for inspecting the controls.
+The [imported fleet](docs/fleet.md) uses Meshopt-compressed geometry and WebP textures. The rig binds the original steering, wheels and instrument parts at load. The dashboard maps live values onto the existing material surfaces in both renderers. Use `view=front` for orbiting and `view=dash` for instrument inspection.
 
 The [sound engine](src/sound.js) creates its Web Audio graph during startup and fades in at idle on the first drive frame. The [Windows launcher](launch.js) allows autoplay in Torq’s dedicated Chrome profile. If another browser suspends the context, the speaker button offers to start it. Pausing, opening the garage or hiding the tab fades out the mix before suspending the context.
 
-The [winch](src/recovery.js) applies a damped pull at the front bumper in the physics solver. Pull speed is 1.95 m/s and the tension limit is 34 kN. The cable can go slack. The rendered rope follows the ground, while force acts along the direct line to the tree. It does not simulate wrapping around obstacles. The amber straps identify usable anchors.
+The [winch](src/recovery.js) applies a damped pull at the front bumper in the physics solver. Hold F to reel at up to 1.78 m/s. Tension slows the motor and is capped by vehicle mass and a 34 kN maximum. Release F to brake the drum. The cable can go slack. The rendered rope follows the ground, while force acts along the direct line to the tree. It does not simulate wrapping around obstacles. The amber straps identify usable anchors.
 
 The trials span 8.3–9.6 km. The catalog measures distance on the 3D road centerline at quarter-metre intervals. The surface adds local bumps and ruts. A moving ring of 34 terrain meshes covers 680 m. Fixed scenery batches and collision sectors are selected by longitudinal position. Use `practice=halfway` or `practice=final` to inspect later gates.
 
-[Moisture](src/moisture.js) tracks rainfall and ground saturation. Both renderers and the four tire contacts use the same material proportions and retention factors. Fine soil softens more than gravel, sloping ground sheds water and solid rock stays hard. A half-metre grid remembers churn, with up to 6 cm of contact sinkage. The visual impressions use a separate, rolling high-resolution atlas. The model approximates pooling and drainage without simulating water flow or remeshing terrain. [Rain](src/rain.js) renders wind-driven streaks and impact rings. [Wipers](src/windshield.js) sweep drops from the windshields of the Kestrel, Gannet and Thar.
+[Moisture](src/moisture.js) tracks rainfall and ground saturation. Both renderers and the four tire contacts use the same material proportions and retention factors. Fine soil softens more than gravel, sloping ground sheds water and solid rock stays hard. A half-metre grid remembers churn, with up to 6 cm of contact sinkage. The visual impressions use a separate, rolling high-resolution atlas. The model approximates pooling and drainage without simulating water flow or remeshing terrain. [Rain](src/rain.js) renders wind-driven streaks and impact rings. [Wipers](src/windshield.js) sweep drops from the windshields of the Kestrel and Gannet.
 
 [Wet cabin preview](docs/review-benchmark.jpg) · [Repeat this benchmark](http://127.0.0.1:43185/?trail=kiln&weather=rain&profile=run&view=cabin)
 
@@ -30,9 +30,9 @@ The [catalog](src/catalog.js) selects one vehicle and one landscape from URL par
 
 | Parameter | Values | Default |
 | --- | --- | --- |
-| `vehicle` | `kestrel`, `gannet`, `viper`, `thar` | `kestrel` |
+| `vehicle` | `kestrel`, `gannet`, `viper` or any [import ID](docs/fleet.md) | `kestrel` |
 | `trail` | `mesa`, `pine`, `coast`, `flint`, `cedar`, `cape`, `kiln`, `summit`, `ebb` | `mesa` |
-| `view` | `cabin`, `front` and `dash` (last two for the Thar) | Chase |
+| `view` | `cabin`, `front` and `dash` (last two for imports) | Chase |
 | `weather` | `rain` on snow-free trails | Dry |
 | `time` | `day`, `night` | `day` |
 | `quality` | `Auto`, `Quality`, `Performance` | `Auto` |
@@ -46,9 +46,8 @@ The [solver](src/dynamics.js) steps at **120 Hz**. Each wheel has its own suspen
 | Kestrel | 2,160 kg | 441 N·m | 1.04 m | 1.00 |
 | Gannet | 2,030 kg | 490 N·m | 0.97 m | 1.09 |
 | Viper | 1,660 kg | 472 N·m | 0.88 m | 0.81 |
-| Thar 126 | 1,840 kg | 465 N·m | 1.01 m | 0.97 |
 
-All four share the same 3 m wheelbase, four 64 kg unsprung corners and a common set of underbody attachment points. The values are gameplay tuning parameters. Shell contacts approximate rollover and chassis impact. Extreme travel can cause visual clipping, and individual components do not take damage.
+The three originals share the same 3 m wheelbase, four 64 kg unsprung corners and a common set of underbody attachment points. The values are gameplay tuning parameters. Shell contacts approximate rollover and chassis impact. Extreme travel can cause visual clipping, and individual components do not take damage.
 
 Blender uses metres, +Y forward and +Z up. The exported scene uses +Y up with the vehicle facing −Z. Keep the origins and names of Body, FL, FR, RL, RR, Spare, axles, knuckles, dampers, shafts, springs and steering links when editing. [vehicle.js](src/vehicle.js) reads link lengths from glTF extras. The road wheels share rotor geometry, while calipers follow the knuckles. The generator saves the editable scene before batching meshes for the browser.
 

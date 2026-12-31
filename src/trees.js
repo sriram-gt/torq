@@ -55,11 +55,11 @@ export function recoveryTrees(scene,obstacles,contacts){
   }
   const stands=new Map()
   let template
-  for(let i=0,s=13;s<checkpoints.at(-1)+18;s+=16+Math.floor(rand()*4),i++){
-    const side=coast?-1:i%2?1:-1
+  for(let i=0,s=13;s<checkpoints.at(-1)+18;s+=8+Math.floor(rand()*4),i++){
+    const side=i%2?1:-1
     let x
-    for(const flank of [side,-side]){
-      const test=road(s)+flank*(6.6+rand()*.75)/Math.cos(dir(s))
+    for(const spread of [6.7,8.4,10.1,-6.7]){
+      const test=road(s)+side*(spread+rand()*.55)/Math.cos(dir(s))
       if(coast&&ground(test,s)<1.4||obstacles.some(o=>Math.hypot(test-o.x,s-o.s)<o.r+.85))continue
       x=test;break
     }
