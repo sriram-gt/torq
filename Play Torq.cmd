@@ -12,5 +12,8 @@ if not exist "node_modules\three\build\three.module.js" (
     exit /b 1
   )
 )
+setlocal
+set PORT=43185
 node launch.js
 if errorlevel 1 pause
+endlocal

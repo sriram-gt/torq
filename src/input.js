@@ -22,7 +22,7 @@ export function controls(canvas,actions){
   const touches=new Set()
   const held=(a,b=a)=>keys.has(a)||keys.has(b)||touches.has(a)
   const state={turn:0,gas:0,brake:false}
-  const bindings={KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
+  const bindings={KeyV:'cabin',KeyF:'winch',KeyB:'cycleAnchor',KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
     if(document.querySelector?.('dialog[open]'))return
@@ -56,7 +56,7 @@ export function controls(canvas,actions){
   function clear(){
     keys.clear();touches.clear()
     dragging=null;looking=false;actions.release()
-    state.turn=state.gas=0;state.brake=false
+    state.turn=state.gas=0;state.brake=false;delete state.reel
   }
   function disconnect(){
     index=-1
@@ -70,6 +70,8 @@ export function controls(canvas,actions){
     state.turn=+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
     state.gas=+held('KeyW','ArrowUp')-held('KeyS','ArrowDown')
     state.brake=held('Space')
+    if(held('KeyE'))state.reel=true
+    else if(state.reel)delete state.reel
     const pad=focused&&!document.hidden&&gamepad()
     if(!pad){
       if(index!==-1)disconnect()

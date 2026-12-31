@@ -2,6 +2,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Car,checkpoints} from './sim.js'
 import {landscape} from './land.js'
 import {graphics} from './graphics.js'
+import {mirrors} from './mirrors.js'
+import {buildCabin} from './cabin.js'
+import {winch} from './winch.js'
 import {hud,$} from './hud.js'
 import {makeProfiler} from './profile.js'
 import {followCamera,inspectionCamera} from './camera.js'
@@ -73,22 +76,46 @@ const rig=createVehicle(truck)
 scene.add(truck)
 const effects=makeEffects(scene,truck,tracks)
 applyFinishes(truck)
+const cabin=buildCabin(rig.body)
+const recovery=vehicle.id==='kestrel'?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
+const refreshMirrors=mirrors(renderer,scene,rig.body)
 const inspection=inspectionCamera(camera,truck,rig.body)
-const view=followCamera(camera,obstacles)
+const view=followCamera(camera,obstacles,params.get('view')==='cabin'?4:0)
+function setCabin(){
+  const inside=!inspecting&&view.mode===4
+  document.body.classList.toggle('cabin',inside)
+  gfx.cabin(inside)
+  cabin(car,inside,performance.now())
+  recovery?.update(inspecting)
+}
 const sound=makeSound()
 await loading('Preparing vehicle and trail…')
 let paused=false,idle=0,toastTimer,quality=0
 let inspecting=false,night=params.get('time')==='night'
-function timeOfDay(value){
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let phase=Number(night)
+function timeOfDay(value,instant=false){
   night=value
-  lighting.setTime(night)
+  if(instant||reduced.matches){
+    phase=Number(night)
+    lighting.setTime(phase)
+  }
   $('time').setAttribute('aria-pressed',night)
   $('time').title=night?'Switch to day (N)':'Switch to night (N)'
   $('period').textContent=night?'Night':'Day'
   idle=0
 }
-timeOfDay(night)
+timeOfDay(night,true)
+setCabin()
+function advanceLight(dt){
+  const target=Number(night)
+  if(phase===target)return
+  phase+=Math.sign(target-phase)*Math.min(Math.abs(target-phase),dt/2.6)
+  if(Math.abs(target-phase)<1e-6)phase=target
+  lighting.setTime(phase*phase*(3-2*phase))
+  idle=0
+}
 const presets=['Auto','Quality','Performance']
 quality=Math.max(0,presets.indexOf(params.get('quality')))
 if(quality){
@@ -104,7 +131,15 @@ function selectCards(group,items,active){
     const caption=document.createElement('span')
     const detail=document.createElement('em')
     caption.textContent=item.name
-    detail.textContent=item.type
+    detail.textContent=item.driver||item.type
+    if(item.driver){
+      const portrait=document.createElement('img')
+      portrait.src='./assets/'+item.id+'-driver.jpg'
+      portrait.alt=''
+      button.append(portrait)
+    }
+    if(item.gates)button.dataset.gates=item.gates.length+' GATES'
+    button.title=item.name+' · '+item.type+(item.driver?' · '+item.driver:'')
     button.append(caption,detail)
     button.style.backgroundImage='linear-gradient(transparent 36%,#090d12ef), url(./assets/'+item.id+'.jpg)'
     button.onclick=()=>select(item)
@@ -113,7 +148,19 @@ function selectCards(group,items,active){
   })
   function select(item){
     parent.dataset.id=item.id
+    if(item.gates)$('driveNote').textContent=item.gates.length+' checkpoints'+(car.running&&!car.finished?' · Resets current drive':'')
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',items[i]===item))
+  }
+  if(group==='trails'){
+    function show(series,choice){
+      $('trials').setAttribute('aria-pressed',series)
+      $('classic').setAttribute('aria-pressed',!series)
+      buttons.forEach((b,i)=>b.hidden=!!items[i].biome!==series)
+      select(choice??items.find(t=>!!t.biome===series))
+    }
+    $('trials').onclick=()=>show(true)
+    $('classic').onclick=()=>show(false)
+    return ()=>show(!!active.biome,active)
   }
   return ()=>select(active)
 }
@@ -129,7 +176,6 @@ function garage(){
   paused=true
   input.clear()
   selectVehicle();selectTrail();period(night)
-  $('driveNote').textContent=car.running&&!car.finished?'Starting a new drive resets this run.':'6 checkpoints'
   picker.showModal()
 }
 $('garage').onclick=$('choose').onclick=garage
@@ -142,6 +188,8 @@ $('startDrive').onclick=()=>{
     time:$('night').getAttribute('aria-pressed')==='true'?'night':'day',quality:presets[quality]})
   if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
   if(params.get('renderer')==='webgl')options.set('renderer','webgl')
+  if(params.get('profile')==='live')options.set('profile','live')
+  if(view.mode===4)options.set('view','cabin')
   location.search=options.toString()
 }
 function notice(message){
@@ -155,7 +203,7 @@ function menu(open){
   $('menu').hidden=!open
   $('resume').hidden=$('reset').hidden=car.finished
   $('menu').querySelector('h1').textContent=car.finished?'Trail complete':'Paused'
-  $('summary').textContent=car.gate+' / 6 checkpoints   ·   '+car.time.toFixed(1)+' s'
+  $('summary').textContent=car.gate+' / '+checkpoints.length+' checkpoints   ·   '+car.time.toFixed(1)+' s'
 }
 function reset(full){
   gpu?.cut()
@@ -181,8 +229,9 @@ function inspect(){
   document.body.classList.toggle('inspecting',inspecting)
   $('inspection').hidden=!inspecting
   $('menu').hidden=inspecting||!paused
+  setCabin()
   lighting.inspect(inspecting)
-  if(inspecting)focusPart(0)
+  if(inspecting){refreshMirrors(false,0);focusPart(0)}
   else view.reset()
 }
 function zoom(amount){
@@ -199,7 +248,10 @@ const actions={
     if(!paused)notice(night?'Night  ·  Headlights on':'Day  ·  Headlights off')
   },
   recover(){if(!paused&&!inspecting)reset(false)},
-  camera(){if(!paused&&!inspecting){gpu?.cut();idle=0;notice(view.change()+' camera')}},
+  camera(){changeView()},
+  cabin(){changeView(view.mode===4?0:4)},
+  winch(){if(!paused&&!inspecting&&recovery){recovery.toggle();idle=0}},
+  cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.toggle(true);idle=0}},
   sound(){
     const on=sound.toggle()
     $('audio').title=on?'Mute (M)':'Enable sound (M)'
@@ -220,10 +272,18 @@ const actions={
   },
   drag(dx,dy=0){
     if(inspecting){idle=0;inspection.drag(dx,dy)}
-    else if(!paused){idle=0;view.drag(dx)}
+    else if(!paused){idle=0;view.drag(dx,dy)}
   },
   release(){view.release()}
 }
+function changeView(mode){
+  if(paused||inspecting)return
+  gpu?.cut();idle=0
+  notice(view.change(mode)+' camera')
+  setCabin()
+}
+$('hook').onclick=actions.winch
+$('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
 for(const [id,action] of Object.entries({time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
   $(id).onclick=actions[action]
@@ -259,6 +319,7 @@ function frame(now){
   const dt=profile?.run?1/60:Math.min(.12,Math.max(0,(now-then)/1000))
   then=now
   const cmd=profile?.run?profile.drive(car):input.read()
+  if(!inspecting)advanceLight(dt)
   sound.update(car,cmd,dt,paused||inspecting,view.mode)
   if(inspecting||paused){
     if(!idle){
@@ -271,7 +332,7 @@ function frame(now){
     return
   }
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
-  if(moving||profile||scene.userData.tide||gpu)idle=0
+  if(moving||car.line||profile||scene.userData.tide||gpu)idle=0
   const previous=car.gate,rolled=car.rolled
   const simStart=performance.now()
   accumulator+=dt
@@ -287,10 +348,13 @@ function frame(now){
   if(idle<3.5){
     idle+=dt
     rig.update(car,cmd,dt)
+    cabin(car,view.mode===4,now)
+    recovery?.update(false)
     effects.update(car,dt)
     scene.userData.tide?.(dt)
     light.update()
     view.update(car,rig.body,dt)
+    refreshMirrors(view.mode===4,now)
     hud(car,camera,now)
     const renderStart=performance.now()
     gfx.render(dt,car.speed)

@@ -221,7 +221,7 @@ export function sky(scene,grain){
     }`,
     fragmentShader:`varying vec3 d;
     uniform sampler2D grainMap;
-    uniform bool night;
+    uniform float night;
     uniform vec3 source;
     float stars(vec3 ray,float scale){
       vec3 p=ray*scale;
@@ -252,7 +252,8 @@ export function sky(scene,grain){
       col=mix(col,vapour,.89*mask);
       col+=vec3(1.,.772,.53)*(.41*pow(sun,7.)+1.91*pow(sun,147.)+10.*pow(sun,2400.)+
                                24.*smoothstep(.99987,.99996,sun))*(1.-.65*mask);
-      if(night){
+      vec3 dayColor=col;
+      if(night>0.){
         vec3 twilight=mix(vec3(.065,.108,.19),vec3(.004,.012,.044),1.-exp(-h*7.5));
         float band=exp(-13.*abs(dot(v,normalize(vec3(.62,-.28,.32)))));
         float field=stars(v,169.)+.42*stars(v+4.83,313.);
@@ -265,7 +266,7 @@ export function sky(scene,grain){
         col+=vec3(.55,.74,1.)*(.12*pow(sun,28.)+.31*pow(sun,530.)+
              (.94+2.2*maria)*moon)*(1.-.52*mask);
       }
-      gl_FragColor=vec4(col,1.);
+      gl_FragColor=vec4(mix(dayColor,col,night),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

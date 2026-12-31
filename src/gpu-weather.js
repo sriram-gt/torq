@@ -21,7 +21,8 @@ fn atmosphere(ray:vec3f, light:vec3f, dark:f32, grain:texture_2d<f32>, samp:samp
   col+=vec3f(1.0,0.772,0.53)*(0.41*pow(sun,7.0)+1.91*pow(sun,147.0)+10.0*pow(sun,2400.0)+
     24.0*smoothstep(0.99987,0.99996,sun))*(1.0-0.65*mask);
   let maria=textureSample(grain,samp,(v.xy-light.xy)*19.0).r;
-  if(dark>0.5){
+  let daylight=col;
+  if(dark>0.0){
     let stars=v*169.0;
     var seed=fract(floor(stars)*vec3f(0.1031,0.103,0.0973));
     seed+=vec3f(dot(seed,seed.yzx+33.33));
@@ -34,7 +35,7 @@ fn atmosphere(ray:vec3f, light:vec3f, dark:f32, grain:texture_2d<f32>, samp:samp
     col+=vec3f(0.55,0.74,1.0)*(0.12*pow(sun,28.0)+0.31*pow(sun,530.0)+
       (0.94+2.2*maria)*moon)*(1.0-0.52*mask);
   }
-  return col;
+  return mix(daylight,col,dark);
 }`)
 
 const ocean=wgslFn(`

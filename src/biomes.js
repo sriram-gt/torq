@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {base,clamp,random,noise,road,offset,ground,smooth} from './sim.js'
-import {sunDir,moonDir} from './materials.js'
+import {sunDir} from './materials.js'
 
 // Ragged granite ridgelines. Elevation, exposure and local slope determine
 // how much snow lodges on a face. Simple distant geometry keeps the cost fixed.
@@ -157,7 +157,7 @@ export function ocean(scene,grain){
       varying vec3 surface;
       uniform sampler2D wave;
       uniform float time;
-      uniform bool dark;
+      uniform float dark;
       uniform vec3 source;
       void main(){
         vec2 p=surface.xy;
@@ -174,11 +174,11 @@ export function ocean(scene,grain){
         float fresnel=pow(1.-max(0.,dot(v,n)),4.)*.73;
         float depth=surface.z+1.81*(a.r-.5)+.31*sin(phase);
         vec3 water=mix(vec3(.043,.38,.332),vec3(.006,.105,.159),smoothstep(0.,4.5,depth));
-        vec3 haze=dark?vec3(.065,.108,.19):vec3(1.28,1.1,.91);
-        vec3 col=mix(water*(.49+.6*a.r+.4*b.r)*(dark?.143:1.),haze*vec3(.37,.62,.92),fresnel*.66);
+        vec3 haze=mix(vec3(1.28,1.1,.91),vec3(.065,.108,.19),dark);
+        vec3 col=mix(water*(.49+.6*a.r+.4*b.r)*(mix(1.,.143,dark)),haze*vec3(.37,.62,.92),fresnel*.66);
         float foam=1.-smoothstep(.11,.93,depth+2.*(b.r-.5));
-        col=mix(col,vec3(dark?.164:.92),foam);
-        col+=vec3(1.,.89,.77)*pow(max(0.,dot(reflect(-v,n),source)),311.)*(dark?.94:5.6);
+        col=mix(col,vec3(mix(.92,.164,dark)),foam);
+        col+=vec3(1.,.89,.77)*pow(max(0.,dot(reflect(-v,n),source)),311.)*(mix(5.6,.94,dark));
         gl_FragColor=vec4(mix(col,haze,smoothstep(38.,341.,d)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -188,8 +188,8 @@ export function ocean(scene,grain){
   sea.name='Coastal waters'
   scene.add(sea)
   scene.userData.tide=dt=>uniforms.time.value+=dt
-  scene.userData.lightSea=dark=>{
+  scene.userData.lightSea=(dark,source)=>{
     uniforms.dark.value=dark
-    uniforms.source.value=dark?moonDir:sunDir
+    uniforms.source.value=source
   }
 }

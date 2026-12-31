@@ -2,6 +2,16 @@
 
 [Back to the game](README.md) · [Vehicle generator](blender/build.py) · [Trail catalog](src/catalog.js)
 
+## Review build
+
+The six extra trials use their own centerlines, elevations, ground features and checkpoint lists across the three existing environments. The selection screen separates them from the original routes. The HUD checks the projected flag against visible controls and uses the actual gate count throughout.
+
+Blender exports the open shells and winch hardware. The runtime adds drivers, controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The side mirrors alternate low-resolution rear renders. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
+
+The [winch](src/recovery.js) applies a damped pull at the front bumper in the physics solver. Pull speed is 1.95 m/s and the tension limit is 34 kN. The cable can go slack. The rendered rope follows the ground, while force acts along the direct line to the tree. It does not simulate wrapping around obstacles. The amber straps identify usable anchors.
+
+The full WebGPU cabin run on Ebb Point with Viper completed 14 gates at 67.3 FPS on the RTX 4050 Laptop GPU with a fixed 1080p buffer. The measurements below describe the original release.
+
 ## Runtime
 
 Torq selects Three.js **0.188.0** WebGPU on supported devices and keeps WebGL 2 as a fallback. WebGPU requires a secure browser context such as HTTPS or loopback. Node.js 24 serves files and runs the tests. The import map resolves the core modules, WebGPU, TSL and addons from the same installation. Three.js is the only npm dependency. Blender **4.5.9 LTS** is used for authoring and export.
@@ -66,7 +76,7 @@ Auto starts at up to 2,073,600 pixels. During driving it reduces resolution when
 
 ## Measurement
 
-Run `npm test` for the simulation and asset checks. [fleet-drive.js](tests/fleet-drive.js) loads each vehicle and generated route in an isolated process, steers toward a point ahead on the trail and checks all six gates. `npm run bench` measures CPU simulation cost in Node.js.
+Run `npm test` for the simulation and asset checks. [fleet-drive.js](tests/fleet-drive.js) loads each vehicle and generated route in an isolated process, steers toward a point ahead on the trail and checks all gates. `npm run bench` measures CPU simulation cost in Node.js.
 
 For browser rendering, append `?profile=live` for a rolling counter during manual play. Use `?profile=run` for 360 measured frames or `?profile=run&full=1` for all six gates. Both automated modes fix the drawing buffer at **1920 × 1080**, disable adaptive scaling, skip 48 warmup frames and simulate 1/60 second per rendered frame. Draw counts include shadows and postprocessing. FPS measures browser frame intervals. CPU submission can include driver stalls.
 

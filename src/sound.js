@@ -94,14 +94,15 @@ export function makeSound(){
       audible=true
       mix.master.setTargetAtTime(.68,now,.04)
     }
-    const hood=mode===2
+    const hood=mode===2,cabin=mode===4&&vehicle.id!=='viper'
+    const damp=cabin?.56:1
     const speed=Math.hypot(car.speed,car.slide),travel=unit(speed/19)
     const revs=unit((car.rpm-820)/3780)
     const load=input.brake?0:unit(car.engineLoad??0)
     const flutter=Math.sin(15*now)*.007+Math.sin(27*now)*.004
     mix.rpm.setTargetAtTime(car.rpm/120*vehicle.pitch*(1+flutter*(1-revs)),now,.023)
-    mix.exhaust.hz.setTargetAtTime(225+435*revs+310*load,now,.07)
-    mix.exhaust.gain.setTargetAtTime((.102+.086*load+.025*revs)*(hood?.84:1),now,.05)
+    mix.exhaust.hz.setTargetAtTime((225+435*revs+310*load)*damp,now,.07)
+    mix.exhaust.gain.setTargetAtTime((.102+.086*load+.025*revs)*(hood?.84:damp),now,.05)
     mix.combustion.hz.setTargetAtTime(158+275*revs+load*90,now,.043)
     mix.combustion.gain.setTargetAtTime((.14+.29*load)*(hood?1.35:1),now,.05)
 
@@ -119,9 +120,9 @@ export function makeSound(){
     const tone=contact?hz/contact:490
     const scrape=unit(car.skid/16000)*unit(speed/4)
     mix.road.hz.setTargetAtTime(tone*(.72+.65*travel),now,.08)
-    mix.road.gain.setTargetAtTime(.29*level*Math.sqrt(travel),now,.05)
+    mix.road.gain.setTargetAtTime(.29*damp*level*Math.sqrt(travel),now,.05)
     mix.scrub.hz.setTargetAtTime(580+tone+440*travel,now,.045)
-    mix.scrub.gain.setTargetAtTime(.33*unit(slip+scrape),now,.035)
+    mix.scrub.gain.setTargetAtTime(.33*damp*unit(slip+scrape),now,.035)
 
     // Trigger on rising suspension loads, hard decelerations and transfer
     // case changes. Replaced contacts mark a recovery, not a collision.

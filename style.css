@@ -132,3 +132,61 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
   .cards span{font-size:17px}.pickerBottom{margin-top:9px}#driveNote{display:none}
   #selection button,#selection #startDrive{padding:8px 14px}
 }
+
+#recovery{display:flex;flex-wrap:wrap;gap:5px;max-width:196px;margin-top:6px}
+#recovery button{display:flex;gap:7px;padding:6px 10px;border-radius:6px;font-size:13px;background:#11181edb}
+#recovery kbd{font-size:11px;line-height:17px;min-width:18px}
+#recovery button[aria-pressed=true],#reel:active{color:var(--gold);border-color:currentColor}
+#routes{display:flex;gap:6px;align-items:center;margin:14px 0 9px}
+#selection #routes h2{margin:0 auto 0 0}
+#selection #routes button{font-size:13px;padding:6px 12px;border:0}
+#routes [aria-pressed=true]{background:#394146;color:var(--gold)}
+#selection #trails button{height:clamp(92px,15vh,142px)}
+#selection #vehicles button{height:clamp(104px,19vh,161px)}
+#trails button:before{content:attr(data-gates);position:absolute;top:9px;left:10px;background:#10151bcc;border-radius:4px;padding:4px 7px;font:700 11px Bahnschrift,Arial;letter-spacing:.7px}
+#time{transition:color .6s,background .6s}
+#time svg{transition:transform 1.35s cubic-bezier(.2,.6,.35,1)}
+#time[aria-pressed=true] svg{transform:rotate(360deg)}
+#time[aria-pressed] .moon,#time[aria-pressed] .sun{display:block;transition:opacity .55s}
+#time[aria-pressed=true] .sun,#time[aria-pressed=false] .moon{opacity:0}
+.cabin #gauge,.cabin #keys,.cabin #brand{display:none}
+.cabin #map{width:min(16vw,130px)}
+.cabin .stage{margin-top:0}
+.cabin #shade{opacity:.4}
+#marker{width:70px;white-space:nowrap}
+#toast{top:8px;max-width:calc(100vw - 24px);text-align:center;white-space:normal}
+@media(max-width:850px),(max-height:520px){
+  #recovery{max-width:152px}
+  #recovery button{padding:5px;font-size:11px}
+  #recovery kbd{display:none}
+  #selection .cards{gap:6px}
+  #selection .cards span{font-size:clamp(14px,3.3vw,20px);text-align:left}
+  #trails button:before{font-size:9px;left:4px;top:5px;padding:3px 4px}
+  #selection .cards button[aria-pressed=true]:after{width:16px;line-height:16px;right:4px;top:4px}
+  #toast{top:auto;bottom:23%;padding:7px 10px;font-size:12px}
+  .diamond{width:26px;height:26px;border-width:2px}
+  .diamond svg{width:16px}
+  #distance{font-size:13px;margin-bottom:7px}
+}
+@media(max-width:570px){
+  #selection .cards{grid-template-columns:repeat(2,1fr)}
+  #selection #vehicles{grid-template-columns:repeat(3,1fr)}
+  #selection #vehicles button{height:100px}
+  #selection #trails button{height:86px}
+  #selection #vehicles em{display:block;font-size:11px}
+  #selection #trails .cards em{display:none}
+  #selection #routes button{font-size:12px;padding:6px 8px}
+  .cabin #map{width:96px}
+}
+@media(max-height:460px){
+  :root{--size:90px}
+  #brand,#trailName{display:none}
+  .stage{margin:0}
+  #recovery{max-width:208px}
+  #toast{bottom:18%}
+}
+@media(prefers-reduced-motion:reduce){#time svg,#time .moon,#time .sun{transition:none!important}}
+
+#vehicles img{position:absolute;right:10px;bottom:10px;width:clamp(42px,5vw,68px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid #ffffff9c}
+#vehicles button[aria-pressed=true] img{border-color:var(--gold)}
+@media(max-width:670px){#vehicles img{top:4px;left:4px;width:37px;bottom:auto}}

@@ -20,6 +20,7 @@ export class Car{
   }
   // Set the pose without changing the timer, progress or transfer case.
   place(s,lateral=0){
+    this.line=null
     this.s=s;this.angle=dir(s);this.x=road(s)+lateral/Math.cos(this.angle)
     this.speed=this.steer=this.slide=this.vertical=this.accel=this.yaw=0
     this.pitchVelocity=this.rollVelocity=this.pitch=this.roll=this.spin=0
@@ -70,6 +71,7 @@ export class Car{
       if(Math.hypot(this.s-goal,this.x-road(goal))<4.6){
         this.gate++
         this.finished=this.gate===checkpoints.length
+        if(this.finished)this.line=null
       }
     }
   }

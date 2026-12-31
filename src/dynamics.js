@@ -1,5 +1,6 @@
 import {clamp, mix, smooth} from './world.js'
 import {ground} from './surfaces.js'
+import {nose,winchForce} from './recovery.js'
 import {vehicle} from './catalog.js'
 
 // SI units. Each corner carries its own hub mass, vertical speed and wheel
@@ -147,11 +148,11 @@ function transmission(c,gas,braking,dt){
 
 // The axle model uses equal drive torque through open differentials. Locking
 // shares the shaft speed, so a lifted wheel cannot consume all the power.
-function tires(c,gas,handbrake,dt){
+function tires(c,gas,handbrake,dt,pull){
   const speed=c.speed,slide=c.slide,yaw=c.yaw
   const brake=handbrake||gas*speed<-.12
   const torque=transmission(c,gas,brake,dt)
-  const hold=(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.6:.29)&&
+  const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.6:.29)&&
     c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58
   let drive=0,side=0,turn=0,shaft=0
   const curvature=Math.tan(c.steer)/3
@@ -198,6 +199,13 @@ function tires(c,gas,handbrake,dt){
     if(c.locked&&!handbrake)w.omega=shaft
     w.spin-=w.omega*dt;c.spin+=w.spin/4
   }
+  if(pull){
+    drive+=pull.forward
+    side+=pull.side
+    turn+=pull.side*nose
+    c.vertical+=clamp(pull.up,-7000,11000)*dt/MASS
+    c.pitchVelocity+=dt*(pull.up*nose-pull.forward*.28)/PITCH
+  }
   const weight=clamp((c.normal+c.skid)/(MASS*G),0,1.5)
   const friction=Math.min(MASS*.88/dt,c.skid*.66/Math.max(.16,Math.hypot(speed,slide)))
   const forward=drive/MASS-G*Math.sin(c.incline)*weight
@@ -243,7 +251,7 @@ export function updateVehicle(c,input,dt){
   const steer=clamp(input.turn||0,-1,1)*vehicle.steer/(1+.003*v*v)
   c.steer=mix(c.steer,steer,1-Math.exp(-9*dt))
   suspension(c,dt)
-  tires(c,clamp(input.gas||0,-1,1),!!input.brake,dt)
+  tires(c,clamp(input.gas||0,-1,1),!!input.brake,dt,winchForce(c,input.reel,dt))
   c.yaw=clamp(c.yaw,-3.2,3.2)
   c.angle+=c.yaw*dt
   const a=Math.sin(c.angle),b=Math.cos(c.angle)

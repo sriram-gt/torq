@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints} from './sim.js'
 import {weightsAt} from './surfaces.js'
 import {forest,coast,trail} from './catalog.js'
+import {recoveryTrees} from './trees.js'
 import {ridges,firs,ocean} from './biomes.js'
 import {contactField,grainTexture,sandstoneMaterial,trailMaterial,sky} from './materials.js'
 
@@ -38,7 +39,7 @@ function dirt(scene,grain,contacts){
   let previous
   for(let start=-160;start<680;start+=20){
     const data=buffer(),lanes=[],fields=[],cols=[]
-    const rows=start< -40||start>=480?16:!trail.seed&&start>=60&&start<120?144:80
+    const rows=start< -40||start>=480?16:!(forest||coast)&&start>=60&&start<120?144:80
     for(const dx of cross){
       const a=Math.abs(dx),step=a<6?1:a<11?2:a<23?4:a<48?8:16
       const count=rows/step
@@ -138,7 +139,7 @@ function cliffs(scene,mat,obstacles,contacts){
         data.p.push(x+X*ca-Z*sa,y+Y,-s+Z*ca+X*sa)
         const ao=(1-.354*split)*(.842+.152*smooth(0,.54,t))*(1+.079*n)
         const f=hue*ao
-        if(trail.seed)data.c.push(.146*f,.152*f,.15*f)
+        if(forest||coast)data.c.push(.146*f,.152*f,.15*f)
         else data.c.push(.411*f,.144*f,.071*f)
         if(j){
           const i=origin+j*cols+k,l=origin+j*cols+(k+1)%cols
@@ -148,7 +149,7 @@ function cliffs(scene,mat,obstacles,contacts){
     }
     const center=data.p.length/3
     data.p.push(x+rx*lean*ca-rz*shear*sa,y+h*1.01,-s+rz*shear*ca+rx*lean*sa)
-    if(trail.seed)data.c.push(.2*hue,.221*hue,.168*hue)
+    if(forest||coast)data.c.push(.2*hue,.221*hue,.168*hue)
     else data.c.push(.448*hue,.206*hue,.105*hue)
     for(let k=0;k<cols;k++)data.i.push(center,center-cols+(k+1)%cols,center-cols+k)
   }
@@ -210,7 +211,7 @@ function cliffs(scene,mat,obstacles,contacts){
   }
   for(const [key,data] of groups){
     const nearby=key.startsWith('2')
-    add(scene,nearby?'Sandstone fins':'Distant escarpment',geometry(data),mat,nearby||!!trail.seed)
+    add(scene,nearby?'Sandstone fins':'Distant escarpment',geometry(data),mat,nearby||forest||coast)
   }
 }
 
@@ -332,7 +333,7 @@ function scatter(scene,rockMat,obstacles,contacts){
         place(id,X,S,R(.24,id===0?.72:id===1?1.31:.91),hex)
       }
     }
-    if(!trail.seed)for(let i=0;i<10;i++){
+    if(!(forest||coast))for(let i=0;i<10;i++){
       const s=start+rng()*40,x=road(s)+R(-29,29)
       if(Math.abs(offset(x,s))>6.1&&noise(x*.2,s*.12)>.03)place(3,x,s,R(.71,1.63),0x6d8348)
     }
@@ -341,13 +342,13 @@ function scatter(scene,rockMat,obstacles,contacts){
       const [sand,gravel,rock]=weightsAt(x,s,field)
       if(rng()>.69-.46*sand+.29*gravel-.27*rock)continue
       const r=.019+Math.pow(rng(),2.45)*(d<3?.053+gravel*.029:.27)
-      place(4,x,s,r,trail.seed?(rng()>.5?0x94877b:0x696868):rng()>.5?0xbe8b69:0x99654c)
+      place(4,x,s,r,forest||coast?(rng()>.5?0x94877b:0x696868):rng()>.5?0xbe8b69:0x99654c)
     }
     for(let i=0;i<111;i++){
       const s=start+rng()*40,x=road(s)+R(-39,39),d=Math.abs(offset(x,s))
       const r=Math.min((d-3.9)*.476,.21+Math.pow(rng(),2.7)*3.36)
       if(r<.16)continue
-      place(5,x,s,r,trail.seed?(rng()>.33?0x737577:0x545858):rng()>.33?0xaf6647:0x9e664e)
+      place(5,x,s,r,forest||coast?(rng()>.33?0x737577:0x545858):rng()>.33?0xaf6647:0x9e664e)
       if(r>.76)obstacles.push({x,s,r:r*.85})
     }
     for(let i=0;i<bins.length;i++){
@@ -422,6 +423,7 @@ export function landscape(scene){
   scatter(scene,rockMat,obstacles,contacts)
   if(forest){ridges(scene);firs(scene,obstacles,contacts)}
   if(coast)ocean(scene,grain)
+  recoveryTrees(scene,obstacles,contacts)
   markers(scene,contacts)
   return obstacles
 }

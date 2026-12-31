@@ -91,7 +91,7 @@ export async function initGPU(canvas){
         taps.value=exposure.value>0?samples:1
         lastEye.copy(camera.position)
         resetMotion=false
-        lamps.strength.value=night?.57:.23
+        lamps.strength.value=.23+.34*night
         pipeline.render()
       }
     }

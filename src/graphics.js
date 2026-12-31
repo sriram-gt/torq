@@ -80,11 +80,11 @@ export function graphics(canvas,gpu){
   const post=gpu?gpu.pipeline(scene,camera):postPipeline(renderer,camera)
   const hemi=new T.HemisphereLight()
   scene.add(hemi)
-  let preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
+  let inside=false,preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
   const benchmarking=new URLSearchParams(location.search).get('profile')==='run'
   function resize(){
     camera.aspect=benchmarking?16/9:innerWidth/innerHeight
-    camera.fov=camera.aspect<1?66:53
+    camera.fov=inside?(camera.aspect<1?87:72):camera.aspect<1?66:53
     // Auto starts at a 1080p pixel budget even on high-DPI laptop displays.
     const budget=preset==='Quality'?3686400:2073600
     const ratio=Math.min(devicePixelRatio,1.56,Math.sqrt(budget/(innerWidth*innerHeight)))*scale
@@ -135,18 +135,22 @@ export function graphics(canvas,gpu){
       scene.userData.updateLandscape?.(car.s)
       shade(car)
     }
+    const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff9e55)
     function illuminate(dark,lights){
+      const twilight=4*dark*(1-dark)
+      direction.lerpVectors(sunDir,moonDir,dark)
+      direction.y*=1-.74*twilight
       sky.night.value=dark
-      sky.source.value=dark?moonDir:sunDir
-      scene.userData.lightSea?.(dark)
-      scene.fog.color.set(dark?0x475e81:trail.fog)
-      scene.fog.density=dark?.0081:trail.haze
-      hemi.color.set(dark?0x96bbff:0xc5dfff)
-      hemi.groundColor.set(dark?0x928aa1:forest?0xb4b89a:coast?0xcebeaa:0xd8a17b)
-      hemi.intensity=dark?.43:.91
+      sky.source.value=direction.normalize()
+      scene.userData.lightSea?.(dark,direction)
+      scene.fog.color.set(trail.fog).lerp(endColor.set(0x475e81),dark).lerp(dusk,twilight*.27)
+      scene.fog.density=trail.haze+(.0081-trail.haze)*dark
+      hemi.color.set(0xc5dfff).lerp(endColor.set(0x96bbff),dark)
+      hemi.groundColor.set(forest?0xb4b89a:coast?0xcebeaa:0xd8a17b).lerp(endColor.set(0x928aa1),dark)
+      hemi.intensity=.91-.48*dark
       for(const light of lights){
-        light.color.set(dark?0x99bfff:0xffe2bd)
-        light.intensity=dark?.68:4.08
+        light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.76*twilight)
+        light.intensity=.68+3.4*(1-dark)**2
       }
     }
     // Capture two original linear HDR panoramas of the selected trail before the vehicle,
@@ -158,7 +162,7 @@ export function graphics(canvas,gpu){
     const position=new T.Vector3(car.x,car.y+2.2,-car.s)
     const probes=[false,true].map(dark=>{
       if(!post.hdr)return {texture:null}
-      illuminate(dark,[key])
+      illuminate(+dark,[key])
       key.position.copy(sky.source.value)
       const probe=generator.fromScene(scene,0,.35,1300,{size:256,position})
       probe.texture.name=trail.name+(dark?' • moonlight':' • daylight')
@@ -181,15 +185,18 @@ export function graphics(canvas,gpu){
         }
       }
       function setTime(dark){
+        dark=Number(dark)
         night=dark
         illuminate(dark,csm.lights)
         csm.lightDirection.copy(sky.source.value).negate()
-        reflections(probes[+dark],dark?2.7:.79)
-        scene.environmentIntensity=dark?.86:.58
-        renderer.toneMappingExposure=dark?1.21:1.02
-        reflectors.emissive.set(dark?0xffad4f:0x000000)
-        reflectors.emissiveIntensity=dark?.68:0
-        dust.dustLight.value.set(dark?0x586883:0xffffff)
+        // Fade probe contribution at dusk so swapping the two baked HDRs is continuous.
+        const fade=Math.abs(2*dark-1)
+        reflections(probes[dark<.5?0:1],fade*(dark<.5?.79:2.7))
+        scene.environmentIntensity=fade*(.58+.28*dark)
+        renderer.toneMappingExposure=1.02+.19*dark
+        reflectors.emissive.set(0xffad4f)
+        reflectors.emissiveIntensity=.68*dark
+        dust.dustLight.value.set(0xffffff).lerp(endColor.set(0x586883),dark)
         rig.setNight(dark)
       }
       const hidden=[]
@@ -199,7 +206,7 @@ export function graphics(canvas,gpu){
             if(o===truck||!o.isMesh||!o.visible)continue
             hidden.push(o);o.visible=false
           }
-          illuminate(false,csm.lights)
+          illuminate(0,csm.lights)
           rig.setNight(false)
           reflections(probes[0],.85)
           hemi.groundColor.set(0xd3e7ff)
@@ -224,7 +231,14 @@ export function graphics(canvas,gpu){
     camera.updateMatrixWorld()
     csm.update()
     renderer.info.reset()
-    post.render(scene,night,dt,speed)
+    post.render(scene,scene.background?0:night,dt,speed)
   }
-  return {scene,camera,renderer,resize,prepare,quality,balance,render}
+  function cabin(enabled){
+    if(inside===enabled)return
+    inside=enabled
+    camera.fov=inside?(camera.aspect<1?87:72):camera.aspect<1?66:53
+    camera.updateProjectionMatrix()
+    csm.updateFrustums()
+  }
+  return {scene,camera,renderer,resize,prepare,quality,balance,render,cabin}
 }

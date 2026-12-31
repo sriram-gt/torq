@@ -88,6 +88,10 @@ export function createVehicle(truck){
     if(!obj.isMesh)return
     obj.castShadow=obj.receiveShadow=true
     const m=obj.material
+    if(m.name==='Tint'){
+      obj.castShadow=false
+      m.transparent=true;m.opacity=.21;m.depthWrite=false;m.metalness=.12
+    }
     if(['Brake','Lamp','Indicator','Reverse','Stop strip'].includes(m.name)){
       lenses[m.name]=m
       // Opaque scene alpha is reserved for bloom selection. Only illuminated
@@ -116,17 +120,17 @@ export function createVehicle(truck){
   const tail=beam(0,1.06,2.55,[0,.03,5.1],0xff1203,1.07,6.4)
   let night=false,stopping=false,reversing=false
   function signals(){
-    Brake.emissiveIntensity=stopping?4.3:night?.89:.13
+    Brake.emissiveIntensity=stopping?4.3:.13+.76*night
     stop.emissiveIntensity=stopping?3.6:0
     Reverse.emissiveIntensity=reversing?3.3:0
     tail.color.set(reversing?0xffedda:0xff1003)
-    tail.intensity=night?(reversing?8:stopping?3.1:.72):0
+    tail.intensity=night*(reversing?8:stopping?3.1:.72)
   }
   function setNight(value){
     night=value
-    Lamp.emissiveIntensity=night?5.5:.035
-    Indicator.emissiveIntensity=night?.93:.025
-    for(const light of beams)light.intensity=night?126:0
+    Lamp.emissiveIntensity=.035+5.465*night
+    Indicator.emissiveIntensity=.025+.905*night
+    for(const light of beams)light.intensity=126*night
     signals()
   }
   setNight(false)

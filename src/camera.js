@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {clamp,ground,mix} from './sim.js'
 
-export const views=['Chase','Wide','Hood','Spotter']
+export const views=['Chase','Wide','Hood','Spotter','Cabin']
 // Orbit in the chassis frame so the underside stays accessible after a roll.
 export function inspectionCamera(camera,truck,body){
   const aim=new T.Vector3(),base=new T.Quaternion(),up=new T.Vector3(0,1,0)
@@ -51,15 +51,29 @@ class Spring {
   }
 }
 
-export function followCamera(camera,obstacles){
+export function followCamera(camera,obstacles,start=0){
   const yaw=new Spring(),heave=new Spring(),grade=new Spring(),back=new Spring()
   const aim=new T.Vector3(),eye=new T.Vector3(),normal=new T.Vector3()
-  let mode=0,orbit=0,dragging=false,cut=true
-  function reset(){orbit=0;dragging=false;cut=true}
-  function change(){reset();mode=(mode+1)%views.length;return views[mode]}
+  let mode=start,tilt=0,orbit=0,dragging=false,cut=true
+  function reset(){tilt=orbit=0;dragging=false;cut=true}
+  function change(next=(mode+1)%views.length){reset();mode=next;return views[mode]}
   function update(car,body,dt){
     const v=Math.abs(car.speed),cinematic=!car.running&&mode===0
     if(!dragging&&car.running)orbit*=Math.exp(-dt*2.65)
+    if(mode===4){
+      if(!dragging)tilt*=Math.exp(-dt*3)
+      const rock=clamp(car.accel*.0018,-.026,.026)
+      eye.set(-.427,1.906+clamp(car.vertical*.004,-.014,.014),.255+rock)
+        .applyQuaternion(body.quaternion).add(body.position)
+        .applyAxisAngle(normal.set(0,1,0),-car.angle)
+      camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
+      camera.quaternion.setFromAxisAngle(normal,-car.angle).multiply(body.quaternion)
+      camera.rotateY(-orbit-car.steer*.15)
+      camera.rotateX(-.231+tilt+rock)
+      camera.updateMatrixWorld()
+      cut=false
+      return
+    }
     const desired=car.angle+orbit+(cinematic?.39:0)+(mode===3?1.15:0)
     const heading=yaw.move(yaw.x+nearAngle(desired-yaw.x),dragging?28:11,dt,cut)
     const a=Math.sin(heading),b=Math.cos(heading)
@@ -102,6 +116,12 @@ export function followCamera(camera,obstacles){
     cut=false
   }
   return {reset,change,update,get mode(){return mode},get dragging(){return dragging},
-    drag(delta){dragging=true;orbit=(orbit+delta*.007)%tau},
+    drag(delta,dy=0){
+      dragging=true
+      if(mode===4){
+        orbit=clamp(orbit+delta*.004,-1.42,1.42)
+        tilt=clamp(tilt-dy*.003,-.56,.43)
+      }else orbit=(orbit+delta*.007)%tau
+    },
     release(){dragging=false}}
 }

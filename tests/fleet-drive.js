@@ -15,6 +15,10 @@ const bytes=await readFile('assets/'+model+'.glb')
 const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
 const rig=createVehicle(scene)
 const c=new Car(landscape(new Scene()))
+const {anchors}=await import('../src/recovery.js')
+const trees=c.obstacles.filter(o=>o.anchor)
+assert.ok(trees.length>10)
+if(vehicle.id!=='kestrel')assert.deepEqual(anchors(c),[])
 let deviation=0
 for(let i=0;i<120*112&&!c.finished;i++){
   const look=5.3*Math.cos(dir(c.s))
@@ -25,7 +29,7 @@ for(let i=0;i<120*112&&!c.finished;i++){
   deviation=Math.max(deviation,Math.abs(offset(c.x,c.s)))
 }
 console.log(model,route,'gates',c.gate,'at',c.s.toFixed(1),'time',c.time.toFixed(1),'deviation',deviation.toFixed(2))
-assert.ok(c.finished&&c.gate===6&&deviation<3.5)
+assert.ok(c.finished&&c.gate===trail.gates.length&&deviation<3.5)
 assert.ok(Number.isFinite(rig.body.position.y))
 c.restart()
 assert.equal(c.s,0)

@@ -76,6 +76,7 @@ test('Camera recentres after orbit, avoids a tower and leaves the hood during a 
   assert.ok(depth()>5)
   c.rolled=false
   assert.equal(view.change(),'Spotter');update();assert.ok(depth()>4&&depth()<6)
+  assert.equal(view.change(),'Cabin');update();assert.ok(depth()<1)
   assert.equal(view.change(),'Chase');update();assert.ok(camera.position.distanceTo(chase)<1e-5)
 })
 

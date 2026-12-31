@@ -2,7 +2,7 @@
 
 # TORQ
 
-**Three rigs · Three trails · Six gates before the clock stops**
+**Three drivers · Nine trails · Up to fourteen checkpoints**
 
 [Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md)
 
@@ -12,7 +12,25 @@
 
 Pick a line over sandstone shelves, carry momentum through wet ruts or brake before the gravel drops away into the sea. **Torq** is a single-player off-road time trial built with Three.js and Blender. Each vehicle can tackle every route by day or at night.
 
+## Review build
+
+[Garage](docs/review-selection.jpg) · [Kestrel cabin](docs/review-kestrel.jpg) · [Gannet cabin](docs/review-gannet.jpg) · [Viper cabin](docs/review-viper.jpg) · [Recovery winch](docs/review-winch.jpg)
+
+Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review server on port **43185**. The original game can stay open on port 43184. Choose **G → New trials** to try the six additional tracks. The **Originals** tab keeps the six-gate courses.
+
+| Driver | 12 checkpoints | 14 checkpoints |
+| --- | --- | --- |
+| Mira Sen / Kestrel | [Flint Stair](http://127.0.0.1:43185/?trail=flint&vehicle=kestrel&view=cabin) | [Sunken Kiln](http://127.0.0.1:43185/?trail=kiln&vehicle=kestrel&view=cabin) |
+| Eli Park / Gannet | [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet&view=cabin) | [Fir Summit](http://127.0.0.1:43185/?trail=summit&vehicle=gannet&view=cabin) |
+| Zara Cruz / Viper | [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper&view=cabin) | [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=viper&view=cabin) |
+
+All three vehicles can drive any course. **V** enters or leaves the cabin. Drag to look around. Switch lighting with **N** or the sun and moon button. The change takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
+
+For a recovery test, start [Flint Stair](http://127.0.0.1:43185/?trail=flint) in the Kestrel. Stop near a tree with an amber strap and press **F** to attach. **B** cycles eligible trees and **E** reels while held. Watch the orange line on the map and the load in kN. Release **E** to let the line go slack, then **F** to disconnect. The front winch selects unobstructed forward anchors within 42 metres. **R** still recovers the vehicle at the last checkpoint.
+
 ## Play locally
+
+The following clone instructions refer to the released version. Use the review worktree above for the new trials.
 
 Use **Node.js 24** and a WebGPU-capable browser. Torq falls back to WebGL 2 on unsupported devices. Download the repository or clone it with Git.
 
@@ -30,7 +48,7 @@ npm ci --ignore-scripts
 npm start
 ```
 
-The exported vehicles are included. Once Three.js is installed, you can play offline. Press **G** to choose a vehicle, route and time of day. **Start drive** begins a fresh run. The clock starts when you first press forward or reverse.
+The exported vehicles are included. Once Three.js is installed, you can play offline. Press **G** to choose a vehicle, route and time of day. **Start drive** begins a fresh run. The clock starts when you first drive or reel in the winch.
 
 ## Garage
 
@@ -57,7 +75,7 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 | --- | --- | --- | --- |
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
 | **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
-| **Space** | Handbrake | **C** | Cycle chase, wide, hood and spotter views |
+| **Space** | Handbrake | **C** | Cycle chase, wide, hood, spotter and cabin views |
 | **L** | Change transfer range at walking speed | **Drag** | Orbit the camera |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
 | **R** | Recover to the last gate | **M** | Toggle engine audio |
@@ -88,7 +106,7 @@ npm test
 npm run bench
 ```
 
-Tests cover all nine vehicle and route pairings, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
+Tests cover all 27 vehicle and route pairings, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
 
 Editable Blender sources are included for [Kestrel](blender/Kestrel.blend), [Gannet](blender/Gannet.blend) and [Viper](blender/Viper.blend). To regenerate a model with Blender 4.5 LTS on your PATH, pass `kestrel`, `gannet` or `viper` to [build.py](blender/build.py).
 

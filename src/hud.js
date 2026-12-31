@@ -45,6 +45,12 @@ function minimap(car){
   for(let [col,w] of [['#211f1a',7],['#e2d5b6',5.4],['#8e836f',4.4],[gold,2.65]]){
     c.strokeStyle=col;c.lineWidth=w;c.stroke()
   }
+  if(car.line){
+    const t=car.line.tree
+    c.beginPath();c.moveTo(car.x,-car.s);c.lineTo(t.x,-t.s)
+    c.strokeStyle='#ff7220';c.lineWidth=1.6;c.stroke()
+    circle(c,t.x,-t.s,3.8,'#ff7220')
+  }
   for(let s of checkpoints){
     circle(c,road(s),-s,4.4,'#282420')
     circle(c,road(s),-s,3.2,'white')
@@ -73,19 +79,55 @@ function gauge(kph,rev){
   c.restore()
   $('speed').textContent=kph
 }
+$('total').textContent='/ '+String(checkpoints.length).padStart(2,'0')
+// Work in CSS pixels, including space for the rotated diamond and its shadow.
+// Recalculate only when controls change size, e.g. on attach or orientation change.
+const controls=[document.querySelector('header'),document.querySelector('nav'),
+  ...['terrain','toast','map','gauge','touch'].map($)]
+let bounds,flagHeight,flagWidth,dirty=true
+const resize=new ResizeObserver(()=>dirty=true)
+for(const el of [...controls,$('marker')])resize.observe(el)
+addEventListener('resize',()=>dirty=true)
+function placeFlag(x,y){
+  const flag=$('marker')
+  if(dirty){
+    bounds=controls.filter(el=>el.offsetHeight).map(el=>el.getBoundingClientRect())
+    flagHeight=flag.offsetHeight+10;flagWidth=flag.offsetWidth/2+8
+    dirty=false
+  }
+  const h=flagHeight,w=flagWidth
+  x=clamp(x,w,innerWidth-w)
+  y=clamp(y,h,innerHeight-14)
+  // Keep the projected bearing whenever there is room directly below the HUD.
+  const xs=[x,innerWidth/2],ys=[y,innerHeight*.49]
+  for(const b of bounds){
+    xs.push(b.left-w,b.right+w)
+    ys.push(b.top-15,b.bottom+h)
+  }
+  let cost=Infinity,bestX=x,bestY=y
+  for(const px of xs)for(const py of ys){
+    if(px<w||px>innerWidth-w||py<h||py>innerHeight-14)continue
+    const d=2*(px-x)**2+(py-y)**2
+    if(d>=cost||bounds.some(b=>px+w>b.left&&px-w<b.right&&py+14>b.top&&py-h<b.bottom))continue
+    cost=d;bestX=px;bestY=py
+  }
+  flag.style.visibility=Number.isFinite(cost)?'visible':'hidden'
+  flag.style.left=bestX+'px'
+  flag.style.top=bestY+'px'
+}
 let last=0
 export function hud(car,camera,now){
-  const id=Math.min(car.gate,5),s=checkpoints[id],x=road(s)
+  const id=Math.min(car.gate,checkpoints.length-1),s=checkpoints[id],x=road(s)
   const dist=Math.hypot(car.x-x,car.s-s)
   marker.set(x,ground(x,s)+4.4,-s).project(camera)
   const behind=marker.z>1
   $('marker').hidden=car.finished
-  $('marker').style.left=clamp((1+marker.x*(behind?-1:1))*50,7,93)+'%'
-  $('marker').style.top=clamp(50-marker.y*50,24,behind?29:52)+'%'
+  if(!car.finished)placeFlag((1+marker.x*(behind?-1:1))*.5*innerWidth,
+    clamp(.5-marker.y*.5,document.body.classList.contains('cabin')?.34:.24,behind?.36:.52)*innerHeight)
   $('distance').textContent=Math.round(dist)+' m'
   if(now-last<44)return
   last=now
-  $('count').textContent='0'+(id+1)
+  $('count').textContent=String(id+1).padStart(2,'0')
   Array.from($('progress').children).forEach((el,i)=>el.classList.toggle('on',i<=id))
   $('gear').textContent=car.gear<0?'R':car.gear||'N'
   $('surface').textContent=surfaceAt(car.x,car.s)

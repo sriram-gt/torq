@@ -155,7 +155,7 @@ export function postPipeline(renderer,camera){
       draw(down,layer)
       src=layer
     }
-    output.uniforms.strength.value=night?.83:.28
+    output.uniforms.strength.value=.28+.55*night
     draw(output,null)
   }
   return {resize,render,hdr}
