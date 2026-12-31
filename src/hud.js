@@ -1,3 +1,4 @@
+import {stream,centre,halfWidth} from './expedition.js'
 import * as T from 'three'
 import {road,checkpoints,ground,clamp} from './sim.js'
 import {trail} from './catalog.js'
@@ -25,6 +26,14 @@ function mapTile(s){
   ink.resetTransform()
   ink.clearRect(0,0,atlas.width,atlas.height)
   ink.scale(3,3);ink.translate(156,origin+120)
+  if(stream){
+    ink.beginPath()
+    for(let s=origin-120;s<=origin+120;s++)ink.lineTo(centre(s)-halfWidth(s),-s)
+    for(let s=origin+120;s>=origin-120;s--)ink.lineTo(centre(s)+halfWidth(s),-s)
+    ink.closePath()
+    ink.fillStyle='#3d9fbead';ink.fill()
+    ink.lineWidth=.55;ink.strokeStyle='#97d6eca1';ink.stroke()
+  }
   const contours=new Path2D()
   for(let x=-156;x<156;x+=3)for(let s=origin-120;s<origin+120;s+=3){
     let p=[[x,s],[x+3,s],[x+3,s+3],[x,s+3]]
@@ -147,7 +156,8 @@ export function hud(car,camera,now){
   }
   const mud=car.contacts.reduce((v,w)=>v+w.mud,0)/4
   const surface=surfaceAt(car.x,car.s)
-  $('surface').textContent=mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
+  const depth=Math.max(...car.contacts.map(w=>w.depth))
+  $('surface').textContent=depth>.01?'Ford · '+Math.round(depth*100)+' cm':mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
   $('grade').textContent=Math.round(car.incline*180/Math.PI)+'°'
   $('range').lastElementChild.textContent=car.range
   $('range').setAttribute('aria-pressed',car.range!=='4H')

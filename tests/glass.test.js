@@ -16,6 +16,12 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
 test('Each swept sector stays inside its glass and clears water on both passes',()=>{
   for(const {id} of vehicles){
+    if(id==='polaris'){
+      const body=new T.Group()
+      assert.equal(windshield(body,id),null)
+      assert.equal(body.children.length,0)
+      continue
+    }
     const pane=panes[id]
     for(const arm of linkage(id)){
       for(let i=0;i<=100;i++){
@@ -82,6 +88,10 @@ for(const v of vehicles)test(v.id+' rear views fit their mounts and restore the 
       draws++
     }}
   const refresh=mirrors(renderer,scene,rig,camera,v)
+  if(v.id==='polaris'){
+    assert.deepEqual(refresh.panels,[])
+    return
+  }
   assert.deepEqual(refresh.panels.slice(0,2).map(p=>p.side),[-1,1])
   let now=0
   for(const p of refresh.panels){
@@ -105,13 +115,6 @@ for(const v of vehicles)test(v.id+' rear views fit their mounts and restore the 
     assert.ok(after.y<before.y,'a higher eye should reveal more ground')
     camera.position.y-=.014
     camera.updateMatrixWorld()
-    if(v.id==='polaris'){
-      rig.steering.rotation.y=.07
-      for(let i=0;i<4;i++)refresh(true,now+=35)
-      const turned=p.eye.getWorldDirection(new T.Vector3())
-      assert.ok(turned.angleTo(before)>.01)
-      rig.steering.rotation.y=0
-    }
   }
   assert.ok(draws>=2)
   assert.equal(target,'main')

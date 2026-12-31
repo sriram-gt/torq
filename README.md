@@ -2,28 +2,37 @@
 
 # TORQ
 
-**14 vehicles · Nine trails · Up to 75 checkpoints**
+**14 vehicles · 3 Trails maps · 9 Offroad maps · Up to 75 checkpoints**
 
-[Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md) · [Graphics comparison](docs/graphics-review.md)
+[Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Offroad](#offroad) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md) · [Graphics comparison](docs/graphics-review.md)
 
-![Viper at the start of Basalt Coast under moonlight](docs/coast-night.jpg)
+![Choose between Trails and Offroad](docs/drive-modes.jpg)
 
 </div>
 
-Pick a line over sandstone shelves, carry momentum through wet ruts or brake before the gravel drops away into the sea. **Torq** is a single-player off-road time trial built with Three.js and Blender. Each vehicle can tackle every route by day or at night.
+Choose **Trails** for three short six-gate runs or **Offroad** for nine mountain, river, forest and coastal drives. Each of the 14 vehicles can drive every map, by day or at night.
 
-## Review build
+## Choose a drive
 
 Press **G** to choose from 14 vehicles in four groups. **V** opens the driver's seat. On the eleven imported vehicles, press **C** twice from the cabin to inspect the instruments. The Scorpio-N's original needles turn with speed and engine RPM. The centre screen shows the gear, transfer range and speed. [Play Thar ROXX](Play%20Thar.cmd) opens the five-door SUV.
 
 [Scorpio-N instruments](http://127.0.0.1:43185/?vehicle=scorpio&view=dash) · [Driver's seat](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin) · [Dashboard screenshot](docs/scorpio-live.jpg) · [Model notes](docs/fleet.md)
 
-[Garage](docs/review-selection.jpg) · [Kestrel cabin](docs/review-kestrel.jpg) · [Gannet cabin](docs/review-gannet.jpg) · [Viper cabin](docs/review-viper.jpg) · [Recovery winch](docs/review-winch.jpg)
+[Garage](docs/choose-offroad.jpg) · [Kestrel cabin](docs/review-kestrel.jpg) · [Gannet cabin](docs/review-gannet.jpg) · [Viper cabin](docs/review-viper.jpg) · [Recovery winch](docs/review-winch.jpg)
 
-Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review server on port **43185**. The original game can stay open on port 43184. Choose **G → New trials** to try the six additional tracks. The **Originals** tab keeps the six-gate courses.
+## Offroad
 
-| Trial | Distance | Gates | Conditions |
+Open [Offroad](http://127.0.0.1:43185/?mode=offroad) to pick a map. A water depth reading appears when the tyres enter a stream.
+
+| Granite Pass | Boulder Run | Fern Gorge |
+| --- | --- | --- |
+| ![Cliff road through firs](assets/granite.jpg) | ![A Wrangler crossing the river](assets/ford.jpg) | ![The route under the canopy](assets/ravine.jpg) |
+
+| Route | Distance | Gates | Conditions |
 | --- | ---: | ---: | --- |
+| [Granite Pass](http://127.0.0.1:43185/?trail=granite&vehicle=wrangler) | 2.8 km | 22 | Ledges, loose scree and steep drops |
+| [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler) | 2.6 km | 20 | River crossings, gravel banks and boulders |
+| [Fern Gorge](http://127.0.0.1:43185/?trail=ravine&vehicle=willys) | 2.3 km | 18 | Forest creek, slick rocks and mud |
 | [Flint Stair](http://127.0.0.1:43185/?trail=flint) | 8.3 km | 65 | Rock shelves, optional rain |
 | [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet) | 8.8 km | 69 | Thaw, snow and black ice |
 | [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper) | 9.1 km | 71 | Ridgeline, optional rain |
@@ -33,11 +42,11 @@ Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review serve
 
 [Rain preview](docs/review-rain.jpg) · [Snow preview](docs/review-snow.jpg) · [Try the Kestrel wipers](http://127.0.0.1:43185/?trail=kiln&weather=rain&view=cabin)
 
-Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. All 14 vehicles have automatic wipers and live mirrors in the cabin. Drag to check either side mirror. The Viper and Polaris have clear accessory windscreens.
+Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. The 13 vehicles with windscreens have automatic wipers and live mirrors. Drag to check either side mirror. The Polaris Scrambler has open handlebars and a fixed driveline, with no mirrors, wipers or range selector.
 
 [Drive the Scorpio-N in rain](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin&trail=mesa&weather=rain) · [Scorpio-N mirrors](docs/review-glass.jpg) · [Split-screen Willys wipers](docs/review-willys.jpg)
 
-**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark both edges of every trail.
+On vehicles with selectable ranges, **L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark both edges of every trail.
 
 The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 
@@ -46,8 +55,6 @@ All 14 vehicles can drive any course. **V** enters or leaves the cabin. Drag to 
 For a recovery test, take the [Scorpio-N](http://127.0.0.1:43185/?vehicle=scorpio&trail=mesa) off the shoulder and stop with an amber-striped tree ahead. Hold **F** to attach and reel. Release **F** to stop the drum. **B** cycles available trees and **Q** unhooks the rope. The winch prefers an unobstructed pull across the road when you are off the trail. Watch the orange line and load in kN. When the vehicle reaches the centre of the trail, the line detaches and the brakes engage briefly. If the pull is blocked or no tree is within 42 metres ahead, reposition or press **R** to return to the last checkpoint.
 
 ## Play locally
-
-The following clone instructions refer to the released version. Use the review worktree above for the new trials.
 
 Use **Node.js 24** and a WebGPU-capable browser. Torq falls back to WebGL 2 on unsupported devices. Download the repository or clone it with Git.
 
@@ -58,7 +65,7 @@ cd torq
 
 **Windows** — Double-click **[Play Torq.cmd](Play%20Torq.cmd)**. The launcher installs Three.js on first use, starts a local server and opens a separate Chrome window with the high-performance GPU requested.
 
-**Terminal** — From the project folder, run the following commands and open [Torq on localhost](http://127.0.0.1:43184/).
+**Terminal** — From the project folder, run the following commands and open [Torq on localhost](http://127.0.0.1:43185/).
 
 ```sh
 npm ci --ignore-scripts
@@ -76,7 +83,7 @@ The exported vehicles are included. Once Three.js is installed, you can play off
 
 **Imported fleet** · SUVs includes the Scorpio-N, Thar ROXX, XUV700 and Land Cruiser 300. Trail includes the Fortuner, Hilux and Wrangler. Open includes both Willys Jeeps, the Mountain Buggy and the Polaris Scrambler XP 1000.
 
-[View the vehicle and trail selector](docs/review-selection.jpg)
+[View the vehicle and trail selector](docs/choose-offroad.jpg)
 
 ## Trails
 
@@ -95,7 +102,7 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
 | **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
 | **Space** | Handbrake | **C** | Cycle views, including imported exteriors and dashboards |
-| **L** | Cycle 4H, 4L and 2H below 5 km/h | **Drag** | Orbit the camera |
+| **L** | Cycle 4H, 4L and 2H below 5 km/h where fitted | **Drag** | Orbit the camera |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
 | **R** | Recover to the last gate | **M** | Mute or restore sound |
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
@@ -118,7 +125,9 @@ Look closely at the loose stones in the trail and the bedding on vertical rock f
 
 The renderer pairs physically based paint, rubber and metal finishes with day and night HDR environment captures filtered through PMREM. Three shadow cascades, GTAO, selective lamp bloom and ACES filmic tone mapping complete the frame. WebGL 2 retains the earlier SSAO renderer.
 
-[Live frame counter](http://127.0.0.1:43184/?profile=live) · [Full 1080p drive](http://127.0.0.1:43184/?profile=run&full=1&trail=pine&vehicle=gannet&time=night) · [Benchmark results and render settings](TECH_STACK.md)
+[Live frame counter](http://127.0.0.1:43185/?profile=live) · [Full 1080p drive](http://127.0.0.1:43185/?profile=run&full=1&trail=pine&vehicle=gannet&time=night) · [Benchmark results and render settings](TECH_STACK.md)
+
+The new maps use [Poly Haven terrain and foliage assets](docs/environment.md) stored locally.
 
 ## Development
 
@@ -127,7 +136,7 @@ npm test
 npm run bench
 ```
 
-Tests cover all 126 vehicle and route pairings, sound at idle, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
+Tests cover all 168 vehicle and route pairings, sound at idle, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
 
 Editable Blender sources are included for [Kestrel](blender/Kestrel.blend), [Gannet](blender/Gannet.blend) and [Viper](blender/Viper.blend). To regenerate a model with Blender 4.5 LTS on your PATH, pass `kestrel`, `gannet` or `viper` to [build.py](blender/build.py).
 

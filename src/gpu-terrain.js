@@ -165,6 +165,18 @@ function trailMaterial(scene,shadow){
     bed=mix(bed,mix(powder,glaze,ice),snow)
     wet=mix(wet,ice,snow)
   }
+  const scans=scene.userData.scans
+  let bump
+  if(scans){
+    const shore=attribute('shore','vec2')
+    const scanUV=st.mul(.291).add(soil.r.mul(.014)).add(bumped.sub(base))
+    const bankUV=st.mul(.19).add(large.g.mul(.027))
+    const grassBlend=smoothstep(.12,.89,shore.x.add(speckle.mul(.59)))
+    wet=shore.y.max(wet.mul(.12))
+    const albedo=mix(texture(scans.trail,scanUV).rgb.mul(1.14),texture(scans.bank,bankUV).rgb.mul(vec3(.83,1.04,.74)),grassBlend)
+    bed=albedo.mul(wet.mul(.42).oneMinus()).mul(large.g.mul(.27).add(.86))
+    bump=mix(texture(scans.relief,scanUV).rg,texture(scans.bankNormal,bankUV).rg,grassBlend).sub(.5)
+  }
   const retention=attribute('soilWater','vec2')
   const storm=uniform(scene.userData.trailMaterial.water.value)
   const water=storm.y.mul(retention.x).min(1)
@@ -192,6 +204,7 @@ function trailMaterial(scene,shadow){
     relief=relief.add(q.mul(ring).mul(age.oneMinus()).mul(storm.x).mul(pools)
       .mul(smoothstep(6,22,distance).oneMinus()).mul(.63))
   }
+  if(bump)relief=relief.mul(.36).add(bump.mul(.91).mul(pools.oneMinus()))
   mat.normalNode=perturbed(vec3(relief.x,0,relief.y.negate()))
   const rough=sand.mul(.09).add(.87).add(gravel.mul(.045)).sub(stone.mul(.22)).sub(tracks.mul(.13)).add(chips.g.sub(.5).mul(.14))
   const dryRoughness=mix(mix(rough.clamp(.52,1),.245,wet),scour.mul(.13).add(.103),ice)
@@ -201,7 +214,7 @@ function trailMaterial(scene,shadow){
 
 function foliage(source,kind,clock){
   const mat=new T.MeshLambertNodeMaterial({vertexColors:true,side:T.DoubleSide,map:source.map,alphaTest:source.alphaTest})
-  const tree=kind==='Fir stand',rigid=kind==='Saguaro'
+  const tree=kind==='Fir stand'||kind==='Recovery firs',rigid=kind==='Saguaro'
   // The two faces of a thin blade sample the same upward skylight.
   if(kind==='Verge'||kind==='Recovery trees'||tree)mat.normalNode=normalViewGeometry
   // positionLocal already includes the instance matrix. Use the original

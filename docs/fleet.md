@@ -1,6 +1,6 @@
 # Imported vehicles
 
-The review garage reads one vehicle at a time. The following IDs can be used with `?vehicle=scorpio&view=cabin` or `&view=dash` on the local review server.
+The garage reads one vehicle at a time. The following IDs can be used with `?vehicle=scorpio&view=cabin` or `&view=dash` on the local server.
 
 | ID | Supplied file | Instrument integration |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The review garage reads one vehicle at a time. The following IDs can be used wit
 | buggy | willys_mountain_buggy_1.glb | Wide dash panel, existing winch outlet |
 | polaris | polaris_scrambler_xp_1000_2018.glb | Round handlebar speedometer |
 
-All source files came from the local collection. The [Willys Jeep licence](BLENDSWAP_LICENSE.txt) credits Jay-Artist. Check redistribution rights for the other source models before publishing. The review build uses local copies and has no runtime dependency on Downloads.
+All source files came from the local collection. The [Willys Jeep licence](BLENDSWAP_LICENSE.txt) credits Jay-Artist. Check redistribution rights for the other source models before publishing. Torq uses local copies and has no runtime dependency on Downloads.
 
 ## Rig and calibration
 
@@ -26,7 +26,7 @@ The [instrument renderer](../src/cluster.js) projects the readings into the sour
 
 ## Mirrors and windscreen fit
 
-Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Polaris mirrors turn with the handlebars. The Viper and Polaris use clear accessory screens. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
+Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Viper uses a clear accessory screen. The Scrambler retains its handlebar speedometer and has no mirrors, windscreen, wipers or range selector. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
 
 [Glazing](../src/glazing.js) identifies lens surfaces and removes fixed front blades by triangle range in the decoded model. Recheck these ranges after re-exporting a vehicle, since mesh compression can reorder triangles. The [windshield profiles](../src/panes.js) use local metres and follow each screen's pitch and curvature. Run `node --test tests/glass.test.js` to check the fitted models, then inspect both passes of a wet sweep in the cabin and from the front.
 

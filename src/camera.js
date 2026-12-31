@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {clamp,ground,mix} from './sim.js'
-import {vehicle} from './catalog.js'
+import {vehicle,trail} from './catalog.js'
 const closeups={
   scorpio:[.39,1.371,-.224,-.417,32],fortuner:[.365,1.34,-.204,-.34,27],
   hilux:[.375,1.391,-.373,-.31,25],lc300:[-.435,1.38,-.163,-.267,33],
@@ -71,13 +71,28 @@ export function followCamera(camera,obstacles,start=0){
     const v=Math.abs(car.speed),cinematic=!car.running&&mode===0
     if(!dragging&&car.running&&mode<5)orbit*=Math.exp(-dt*2.65)
     if(mode===5){
-      const a=-.531+orbit,d=vehicle.id==='polaris'?5.7:vehicle.base<2.3?8.2:11.2
-      const center=vehicle.id==='polaris'?.78:vehicle.base<2.3?.894:1.06
+      const a=(trail.terrain==='shelf'?.531:-.531)+orbit,d=vehicle.id==='polaris'?5.7:vehicle.base<2.3?8.2:11.2
+      const center=vehicle.id==='polaris'?.65:vehicle.base<2.3?.894:1.06
       const height=.102+tilt
       body.updateWorldMatrix(true,false)
       aim.set(0,center,-.203).applyMatrix4(body.matrixWorld)
       camera.position.set(d*Math.sin(a)*Math.cos(height),center+d*Math.sin(height),
         -.203-d*Math.cos(a)*Math.cos(height)).applyMatrix4(body.matrixWorld)
+      // Pull the camera in before an exposed rock face can hide the vehicle.
+      const dx=camera.position.x-aim.x,ds=aim.z-camera.position.z
+      const span=Math.hypot(dx,ds)
+      let clear=span
+      for(const o of obstacles){
+        if(o.top===undefined||o.top<Math.min(aim.y,camera.position.y))continue
+        const x=o.x-aim.x,s=o.s+aim.z
+        if(Math.abs(x)>span+o.r||Math.abs(s)>span+o.r)continue
+        const along=(x*dx+s*ds)/span,side=(x*ds-s*dx)/span
+        const radius=o.r*1.13+.26
+        if(along<=0||Math.abs(side)>=radius)continue
+        const hit=along-Math.sqrt(radius*radius-side*side)
+        if(hit<clear)clear=Math.max(1.5,hit-.22)
+      }
+      if(clear<span)camera.position.lerp(aim,1-clear/span)
       // Stop a downward drag at the hillside and clear crests between the
       // lens and the truck when looking uphill from the front.
       for(let i=1;i<=6;i++){
@@ -137,7 +152,7 @@ export function followCamera(camera,obstacles,start=0){
         if(Math.abs(dx)>o.r+16||Math.abs(ds)>o.r+16)continue
         const along=-dx*a-ds*b,side=dx*b-ds*a
         if(along<=0||Math.abs(side)>o.r+.4||along>distance+o.r)continue
-        if(o.r>5) distance=Math.min(distance,Math.max(3.85,along-Math.sqrt((o.r+.4)**2-side**2)-.55))
+        if(o.r>5||o.top>height) distance=Math.min(distance,Math.max(3.85,along-Math.sqrt((o.r+.4)**2-side**2)-.55))
         else if(along>1.6)height=Math.max(height,ground(o.x,o.s)+o.r*.98+.62)
       }
       const depth=Math.min(distance,back.move(distance,6,dt,cut))

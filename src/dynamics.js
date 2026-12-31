@@ -23,7 +23,7 @@ const surfaces={
 }
 export function makeContact(u,v){
   return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
-    steer:0,slip:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
+    steer:0,slip:0,depth:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
 }
 
 // A compliant tire pushes the unsprung mass up. The opposing force goes
@@ -207,6 +207,16 @@ function tires(c,gas,handbrake,dt,pull){
     shaft+=w.omega*share(c,w)
     w.slip=mix(w.slip,hold?0:clamp(Math.hypot(w.omega*R-along,cross)/reference,0,3),dt*19)
     fx-=load*resistance*clamp(along*2,-1,1)
+    // Pressure drag grows with the immersed tyre area and relative speed.
+    // Water also pushes across the tyre when fording at an angle.
+    if(w.depth>0){
+      const area=Math.min(w.depth,2*R)*.27
+      const flow=.72
+      const vf=along+flow*Math.cos(c.angle+w.steer)
+      const vt=cross-flow*Math.sin(c.angle+w.steer)
+      fx-=clamp(476*area*vf*Math.abs(vf),-MASS*.68,MASS*.68)
+      fy-=clamp(684*area*vt*Math.abs(vt),-MASS*.48,MASS*.48)
+    }
     const longitudinal=fx*cs-fy*sn,lateral=fx*sn+fy*cs
     side+=lateral;drive+=longitudinal;turn+=lateral*w.v-longitudinal*w.u
   }

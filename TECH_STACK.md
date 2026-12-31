@@ -2,11 +2,13 @@
 
 [Back to the game](README.md) · [Vehicle generator](blender/build.py) · [Trail catalog](src/catalog.js)
 
-## Review build
+## Modes and maps
 
-The six extra trials use their own centerlines, elevations, ground features and checkpoint lists across the three existing environments. The selection screen separates them from the original routes. The HUD checks the projected flag against visible controls and uses the actual gate count throughout.
+The [entry screen](src/entry.js) loads before the 3D renderer. [Trails](http://127.0.0.1:43185/?mode=trails) has three short courses. [Offroad](http://127.0.0.1:43185/?mode=offroad) contains the six long routes and three new landscapes. Both share the same [garage](src/picker.js). A direct drive URL skips selection. The HUD checks the projected flag against visible controls.
 
-For the original three vehicles, Blender exports the open shells and winch hardware. The runtime adds controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. All 14 vehicles have rear-facing cameras at the mirror mounts. In cabin view a single pass updates the oldest visible lens each frame, capped at about 31 Hz per mirror. Side views are 256 pixels wide and centre views are 384 pixels wide. Each mirror reflects the sightline from the current driver position around its calibrated normal. The side glass uses a wider angle and a rain-dependent refraction effect. Accessory mirrors reflect the environment probe outside the cabin. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
+[Cross sections](src/expedition.js) supply the same surface elevations to the tyre contacts and ground renderer. [Terrain and foliage scans](docs/environment.md) load only on the three new landscapes. [Stream tiles](src/watercourse.js) follow the river bed, with foam near boulders and spray from loaded wheels. Water resistance uses wheel immersion and relative velocity.
+
+For the original three vehicles, Blender exports the open shells and winch hardware. The runtime adds controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The 13 vehicles with windscreens have rear-facing cameras at the mirror mounts. The Polaris has no mirrors, wipers or selectable ranges. In cabin view a single pass updates the oldest visible lens each frame, capped at about 31 Hz per mirror. Side views are 256 pixels wide and centre views are 384 pixels wide. Each mirror reflects the sightline from the current driver position around its calibrated normal. The side glass uses a wider angle and a rain-dependent refraction effect. Accessory mirrors reflect the environment probe outside the cabin. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
 
 The [imported fleet](docs/fleet.md) uses Meshopt-compressed geometry and WebP textures. The rig binds the original steering, wheels and instrument parts at load. The dashboard maps live values onto the existing material surfaces in both renderers. Use `view=front` for orbiting and `view=dash` for instrument inspection.
 
@@ -14,24 +16,25 @@ The [sound engine](src/sound.js) creates its Web Audio graph during startup and 
 
 The [winch](src/recovery.js) applies a damped pull at the front bumper in the physics solver. Hold F to reel at up to 1.78 m/s. Tension slows the motor and is capped by vehicle mass and a 34 kN maximum. Release F to brake the drum. The cable can go slack. The rendered rope follows the ground, while force acts along the direct line to the tree. It does not simulate wrapping around obstacles. The amber straps identify usable anchors.
 
-The trials span 8.3–9.6 km. The catalog measures distance on the 3D road centerline at quarter-metre intervals. The surface adds local bumps and ruts. A moving ring of 34 terrain meshes covers 680 m. Fixed scenery batches and collision sectors are selected by longitudinal position. Use `practice=halfway` or `practice=final` to inspect later gates.
+The six long routes span 8.3–9.6 km. The catalog measures distance on the 3D road centerline at quarter-metre intervals. The surface adds local bumps and ruts. A moving ring of 34 terrain meshes covers 680 m. Fixed scenery batches and collision sectors are selected by longitudinal position. Use `practice=halfway` or `practice=final` to inspect later gates.
 
 [Moisture](src/moisture.js) tracks rainfall and ground saturation. Both renderers and the four tire contacts use the same material proportions and retention factors. Fine soil softens more than gravel, sloping ground sheds water and solid rock stays hard. A half-metre grid remembers churn, with up to 6 cm of contact sinkage. The visual impressions use a separate, rolling high-resolution atlas. The model approximates pooling and drainage without simulating water flow or remeshing terrain. [Rain](src/rain.js) renders wind-driven streaks and impact rings. [Wipers](src/windshield.js) and moving water beads share [per-vehicle glass profiles](src/panes.js). Each motor adjusts its cadence to precipitation and vehicle speed. The blades clear droplets along the arc between simulation steps and park after completing a return stroke. Snow uses a lower arrival rate to approximate melting flakes.
 
 [Wet cabin preview](docs/review-benchmark.jpg) · [Repeat this benchmark](http://127.0.0.1:43185/?trail=kiln&weather=rain&profile=run&view=cabin)
 
-The review build averaged 97.7 fps over 360 measured frames in headless Chrome with WebGPU at 1920×1080, driving the Kestrel on Sunken Kiln in rain. Median frame time was 8.40 ms and the 95th percentile was 16.70 ms. This samples the opening stretch. The performance measurements below describe the original release.
+An earlier build averaged 97.7 fps over 360 measured frames in headless Chrome with WebGPU at 1920×1080, driving the Kestrel on Sunken Kiln in rain. Median frame time was 8.40 ms and the 95th percentile was 16.70 ms. This samples the opening stretch. The performance measurements below describe the original release.
 
 ## Runtime
 
 Torq selects Three.js **0.188.0** WebGPU on supported devices and keeps WebGL 2 as a fallback. WebGPU requires a secure browser context such as HTTPS or loopback. Node.js 24 serves files and runs the tests. The import map resolves the core modules, WebGPU, TSL and addons from the same installation. Three.js is the only npm dependency. Blender **4.5.9 LTS** is used for authoring and export.
 
-The [catalog](src/catalog.js) selects one vehicle and one landscape from URL parameters. Starting another drive reloads the page so the browser can release the previous scene. Only the selected GLB and its two lighting probes are needed for a run. Example configuration for [Pine Divide at night](http://127.0.0.1:43184/?vehicle=gannet&trail=pine&time=night&quality=Auto) follows.
+The [catalog](src/catalog.js) selects one vehicle and one landscape from URL parameters. Starting another drive reloads the page so the browser can release the previous scene. Only the selected vehicle is loaded. Example configuration for [Pine Divide at night](http://127.0.0.1:43185/?vehicle=gannet&trail=pine&time=night&quality=Auto) follows.
 
 | Parameter | Values | Default |
 | --- | --- | --- |
 | `vehicle` | `kestrel`, `gannet`, `viper` or any [import ID](docs/fleet.md) | `kestrel` |
-| `trail` | `mesa`, `pine`, `coast`, `flint`, `cedar`, `cape`, `kiln`, `summit`, `ebb` | `mesa` |
+| `mode` | `trails`, `offroad` | Choose a drive |
+| `trail` | `mesa`, `pine`, `coast`, `granite`, `ford`, `ravine`, `flint`, `cedar`, `cape`, `kiln`, `summit`, `ebb` | `mesa` |
 | `view` | `cabin`, `front` and `dash` (last two for imports) | Chase |
 | `weather` | `rain` on snow-free trails | Dry |
 | `time` | `day`, `night` | `day` |
@@ -98,6 +101,6 @@ Headless Chrome used WebGPU on the NVIDIA Lovelace adapter, Auto graphics and a 
 
 | Full drive | Measured frames | Average FPS | 95th percentile frame time |
 | --- | ---: | ---: | ---: |
-| [Kestrel · Red Mesa · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=kestrel&trail=mesa) | 3,937 | 115.4 | 8.5 ms |
-| [Gannet · Pine Divide · night](http://127.0.0.1:43184/?profile=run&full=1&time=night&vehicle=gannet&trail=pine) | 4,000 | 100.9 | 16.7 ms |
-| [Viper · Basalt Coast · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=viper&trail=coast) | 3,814 | 119.3 | 8.5 ms |
+| [Kestrel · Red Mesa · day](http://127.0.0.1:43185/?profile=run&full=1&time=day&vehicle=kestrel&trail=mesa) | 3,937 | 115.4 | 8.5 ms |
+| [Gannet · Pine Divide · night](http://127.0.0.1:43185/?profile=run&full=1&time=night&vehicle=gannet&trail=pine) | 4,000 | 100.9 | 16.7 ms |
+| [Viper · Basalt Coast · day](http://127.0.0.1:43185/?profile=run&full=1&time=day&vehicle=viper&trail=coast) | 3,814 | 119.3 | 8.5 ms |

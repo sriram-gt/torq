@@ -9,6 +9,10 @@ import {recoveryTrees} from './trees.js'
 import {ridges,firs,ocean} from './biomes.js'
 import {contactField,grainTexture,sandstoneMaterial,trailMaterial,sky} from './materials.js'
 
+import {stream,shelf,gorge,channel,wheelLine} from './expedition.js'
+import {backcountry} from './wilderness.js'
+import {watercourse} from './watercourse.js'
+
 const tau=Math.PI*2
 const buffer=()=>({p:[],i:[],c:[]})
 function geometry({p,i,c}){
@@ -32,7 +36,7 @@ function add(scene,name,g,mat,cast=true){
 // fewer samples farther from the road. Stitch unequal row counts directly,
 // retaining the entire end row at every LOD to make chunk borders watertight.
 function dirt(scene,grain,contacts){
-  const mat=trailMaterial(grain,contacts)
+  const mat=trailMaterial(grain,contacts,scene.userData.scans)
   scene.userData.trailMaterial=mat
   const cross=[0],chunks=[],weights=[]
   for(let x=.2;x<258;x+=x<5?.2:x<9?.43:x<18?.79:x<38?1.37:x<72?3.4:8){
@@ -42,7 +46,7 @@ function dirt(scene,grain,contacts){
   // Recycle distant tiles instead of keeping an entire rally in GPU memory.
   // Every seam samples identical positions and normals, even after a restart.
   function build(start){
-    const data=buffer(),lanes=[],fields=[],cols=[],cover=[],soil=[]
+    const data=buffer(),lanes=[],fields=[],cols=[],cover=[],soil=[],shore=[]
     const rows=start< -40||start>=end?16:!(forest||coast)&&start>=60&&start<120?144:80
     for(const dx of cross){
       const a=Math.abs(dx),step=a<6?1:a<11?2:a<23?4:a<48?8:16
@@ -51,7 +55,14 @@ function dirt(scene,grain,contacts){
       for(let j=0;j<=count;j++){
         const s=start+20*j/count,x=road(s)+dx,d=offset(x,s),h=ground(x,s)
         data.p.push(x,h,-s)
-        lanes.push(d);cover.push(frost(x,s,d))
+        if(trail.terrain){
+          const line=wheelLine(x,s,d)
+          const turf=smooth(shelf?1.8:1.47,shelf?3.9:3.18,Math.abs(line)+noise(.66*x,s*.34)*.56)
+          const clearance=stream?smooth(.95,1.34,channel(x,s)):1
+          shore.push(turf*clearance,stream?1-smooth(.8,1.29,channel(x,s)):0)
+          lanes.push(line)
+        }else lanes.push(d)
+        cover.push(frost(x,s,d))
         weightsAt(x,s,weights)
         soil.push(...soilAt(x,s,d,weights))
         fields.push(weights[0],weights[1],weights[2])
@@ -82,6 +93,7 @@ function dirt(scene,grain,contacts){
     // Derive lighting normals from full-resolution triangles only.
     const g=geometry({...data,i:data.i.slice(0,ranges[0][1])})
     g.setIndex(data.i)
+    if(trail.terrain)g.setAttribute('shore',new T.Float32BufferAttribute(shore,2))
     g.setAttribute('lane',new T.Float32BufferAttribute(lanes,1))
     g.setAttribute('weights',new T.Float32BufferAttribute(fields,3))
     g.setAttribute('soilWater',new T.Float32BufferAttribute(soil,2))
@@ -432,7 +444,8 @@ function markers(scene,contacts){
   }
   for(const s of checkpoints)for(const i of [-1,1]){
     const a=dir(s)
-    gate(road(s)+i*4.3*Math.cos(a),s-i*4.3*Math.sin(a),a)
+    const width=shelf?2.62:gorge?2.8:4.3
+    gate(road(s)+i*width*Math.cos(a),s-i*width*Math.sin(a),a)
   }
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.54})
   material.onBeforeCompile=shader=>{
@@ -454,11 +467,18 @@ export function landscape(scene){
   const obstacles=[]
   sky(scene,grain)
   dirt(scene,grain,contacts)
-  const shoals=cliffs(scene,rockMat,obstacles,contacts)
-  scatter(scene,rockMat,obstacles,contacts)
+  if(trail.terrain){
+    ridges(scene)
+    backcountry(scene,obstacles,contacts)
+    if(shelf)firs(scene,obstacles,contacts)
+    if(stream)watercourse(scene)
+  }else{
+    const shoals=cliffs(scene,rockMat,obstacles,contacts)
+    scatter(scene,rockMat,obstacles,contacts)
+    if(forest){ridges(scene);firs(scene,obstacles,contacts)}
+    if(coast)ocean(scene,grain,shoals)
+  }
   verge(scene)
-  if(forest){ridges(scene);firs(scene,obstacles,contacts)}
-  if(coast)ocean(scene,grain,shoals)
   recoveryTrees(scene,obstacles,contacts)
   markers(scene,contacts)
   return obstacles

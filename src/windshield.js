@@ -23,8 +23,8 @@ function bead(){
   return new T.CanvasTexture(canvas)
 }
 
-// Accessory screens attach to the Viper's cage or the ATV's front rack.
-function screen(root,g,atv){
+// An accessory screen spans the Viper's cage.
+function screen(root,g){
   const frame=new T.Group()
   root.add(frame)
   onGlass(g,0,g.height/2,0,frame.position)
@@ -42,14 +42,7 @@ function screen(root,g,atv){
   }
   for(const side of [-1,1]){
     bar(g.width*.5*side,0,.016,g.height)
-    bar(0,g.height*.5*side,g.width,atv&&side>0 ? .006 : .023)
-    if(atv){
-      bar(side*.211,-g.height*.50,.021,.199)
-      const bolt=new T.Mesh(new T.CylinderGeometry(.011,.011,.024,8),trim)
-      bolt.rotation.x=Math.PI/2
-      bolt.position.set(side*.211,-g.height*.37,0)
-      frame.add(bolt)
-    }
+    bar(0,g.height*.5*side,g.width,.023)
   }
   return pane
 }
@@ -116,12 +109,14 @@ export function swept(arm,x,y){
   return a>=Math.min(arm.last,arm.angle)-.012&&a<=Math.max(arm.last,arm.angle)+.012
 }
 
-export function windshield(body,id,map=bead()){
+export function windshield(body,id,map){
+  if(!panes[id])return null
+  map??=bead()
   const g=panes[id],arms=linkage(id),advance=motor()
   const root=new T.Group()
   root.name='Windshield weather'
   body.add(root)
-  const extra=id==='viper'||id==='polaris'?screen(root,g,id==='polaris'):null
+  const extra=id==='viper'?screen(root,g):null
   const pose=mechanism(root,g,arms)
   const drops=new T.InstancedMesh(new T.PlaneGeometry(1,1),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,map,opacity:.84}),1250)

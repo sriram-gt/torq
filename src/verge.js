@@ -1,3 +1,4 @@
+import {stream,channel,wheelLine} from './expedition.js'
 import * as T from 'three'
 import {random,noise,road,dir,offset,clamp,smooth} from './world.js'
 import {ground} from './sim.js'
@@ -50,7 +51,7 @@ export function verge(scene){
     // Bias the clumps towards the shoulder. Leave wheel ruts and the ocean clear.
     for(let i=0;i<count*.44&&mesh.count<count;i++){
       const s=width*(sector+rng()),side=i%2?1:-1
-      const d=3.18+Math.pow(rng(),1.55)*17
+      const d=(trail.terrain?1.96:3.18)+Math.pow(rng(),1.55)*17
       const x=road(s)+side*d/Math.cos(dir(s))
       const patch=noise(x*.24,s*.22)*.71+noise(x*.73,s*.52)*.29
       if(patch<(winter?.12:forest||coast?-.29:-.09))continue
@@ -60,10 +61,12 @@ export function verge(scene){
       for(let j=0;j<group&&mesh.count<count;j++){
         const X=x+(rng()-.5)*1.92,S=s+(rng()-.5)*1.26
         const bank=Math.abs(offset(X,S))
-        if(bank<3.06)continue
+        if(trail.terrain){
+          if(Math.abs(wheelLine(X,S,offset(X,S)))<1.73||stream&&channel(X,S)<1.05)continue
+        }else if(bank<3.06)continue
         const y=ground(X,S)
         if(coast&&y<.63)continue
-        const h=height*(.54+.74*rng())*(.26+.74*smooth(3.06,4.6,bank))
+        const h=height*(.54+.74*rng())*(.26+.74*smooth(trail.terrain?1.72:3.06,4.6,bank))
         object.position.set(X,y-.024,-S)
         object.rotation.set(0,rng()*6.28,0)
         object.scale.set(h*1.1,h,h*1.1)

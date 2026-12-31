@@ -10,13 +10,25 @@
   "three/addons/":"./node_modules/three/examples/jsm/"
 }}</script>
 </head><body>
+<main id="entry" hidden>
+  <div class="entryHead"><div id="emblem"></div><h1>Choose your drive</h1></div>
+  <div class="modes">
+    <button data-mode="trails"><img src="./assets/mesa.jpg" alt=""><span class="mapCount"></span>
+      <span class="modeTitle">Trails</span><span class="modeCopy">Short runs through desert, forest and coast.</span><span class="go" aria-hidden="true">↗</span>
+    </button>
+    <button data-mode="offroad"><img src="./assets/ford.jpg" alt=""><span class="mapCount"></span>
+      <span class="modeTitle">Offroad</span><span class="modeCopy">Mountain ledges, river crossings and long expeditions.</span><span class="go" aria-hidden="true">↗</span>
+    </button>
+  </div>
+  <div class="entryFoot"><span id="fleetSize"></span><span>Day &amp; night &nbsp; / &nbsp; Dynamic weather</span></div>
+</main>
 <canvas id="view" aria-label="Torq off-road trail"></canvas>
 <div id="shade"></div>
 <header>
 <div id="brand"><svg viewBox="0 0 68 40" fill="currentColor"><path d="M0 36 26 3h8l8 11 6-7 20 29H54L44 22l-5 6-10-14-17 22zm19 0 10-13 9 13z"/></svg>TORQ</div>
 <div class="stage"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 2h2v20H3zm3 1h15v13H6zm0 0v4.34h5V3zm10 0v4.34h5V3zm-5 4.34v4.33h5V7.34zm-5 4.33V16h5v-4.33zm10 0V16h5v-4.33z" fill-rule="evenodd"/></svg> CHECKPOINT <strong id="count">01</strong><span id="total"></span></div>
 <div id="progress"></div><div id="mileage" hidden></div>
-<button id="garage" title="Choose vehicle and trail (G)"><kbd>G</kbd> Vehicles &amp; trails</button>
+<button id="garage" title="Choose vehicle and map (G)"><kbd>G</kbd> Vehicles &amp; maps</button>
 <div id="recovery" hidden>
 <button id="hook" data-code="KeyF" title="Hold F to connect and pull"><kbd>F</kbd><span>Hold to winch</span></button>
 <button id="unhook" title="Unhook cable (Q)" hidden>Q · Unhook</button>
@@ -48,11 +60,11 @@
 <div id="touch"><div><button data-code="KeyA">◀</button><button data-code="KeyD">▶</button></div><div><button data-code="Space">P</button><button data-code="KeyS">▼</button><button data-code="KeyW">▲</button></div></div>
 <div id="photoHint" hidden></div>
 <div id="toast" hidden></div>
-<section id="menu" hidden><div><small id="runName"></small><h1>Paused</h1><p id="summary"></p><button id="resume">Resume drive</button><button id="reset">Recover vehicle</button><button id="restart">Restart trail</button><button id="choose">Vehicles &amp; trails</button><button id="quality">Graphics · Auto</button>
+<section id="menu" hidden><div><small id="runName"></small><h1>Paused</h1><p id="summary"></p><button id="resume">Resume drive</button><button id="reset">Recover vehicle</button><button id="restart">Restart trail</button><button id="choose">Vehicles &amp; maps</button><button id="quality">Graphics · Auto</button>
 <div id="gpuSettings" hidden><small>WebGPU · SMAA</small><button id="blur">Motion blur · On</button></div>
 <button id="rain" title="Toggle rain (T)">Rain · Off</button>
 <div id="options"><button id="period" title="Switch time of day (N)">Day</button><button id="inspect" title="Inspect underbody (U)">Inspect underbody</button></div>
-<div id="guide">L &nbsp; 4H / 4L / 2H &nbsp; · &nbsp; X &nbsp; Differential locks<br>N &nbsp; Day / night &nbsp; · &nbsp; U &nbsp; Underbody<br>V &nbsp; Cabin &nbsp; · &nbsp; C &nbsp; View &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Drag to look</div>
+<div id="guide"><span id="rangeGuide">L &nbsp; 4H / 4L / 2H &nbsp; · &nbsp; </span>X &nbsp; Differential locks<br>N &nbsp; Day / night &nbsp; · &nbsp; U &nbsp; Underbody<br>V &nbsp; Cabin &nbsp; · &nbsp; C &nbsp; View &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Drag to look</div>
 </div></section>
 <section id="inspection" hidden>
   <div><small id="modelName"></small><h1>Underbody</h1></div>
@@ -63,15 +75,19 @@
   <footer><button id="farther" aria-label="Zoom out">−</button>Drag to rotate<button id="closer" aria-label="Zoom in">+</button></footer>
 </section>
 <dialog id="selection" aria-labelledby="pickerTitle">
-  <div class="pickerTop"><div><small>Torq &nbsp; / &nbsp; New drive</small><h1 id="pickerTitle">Vehicles &amp; trails</h1></div><button id="cancelDrive">Back</button></div>
-  <div id="fleetTabs"><h2>Vehicle</h2></div><div class="cards" id="vehicles"></div>
-  <div id="routes"><h2>Trail</h2><button id="trials">New trials</button><button id="classic">Originals</button></div><div class="cards" id="trails"></div>
+  <div class="pickerTop"><div><small>Torq &nbsp; / &nbsp; New drive</small><h1 id="pickerTitle">Vehicles &amp; maps</h1></div><div class="pickActions"><a href="./" id="home">Main menu</a><button id="cancelDrive">Back</button></div></div>
+  <div id="fleetTabs"><h2>Vehicle <span id="selectedCar"></span></h2></div><div class="cards" id="vehicles"></div>
+  <div id="routes"><h2>Map</h2><button id="classic">Trails</button><button id="trials">Offroad</button></div><div class="cards" id="trails"></div>
   <div class="pickerBottom"><div id="periods"><button id="day">Day</button><button id="night">Night</button></div><button id="rainChoice" aria-pressed="false">Rain · Off</button><span id="driveNote" aria-live="polite"></span><button id="startDrive">Start drive &nbsp; →</button></div>
 </dialog>
 <div id="load">Loading Torq…</div>
 <script type="module">
-  import('./src/main.js').catch(error=>{
+  const query=new URLSearchParams(location.search)
+  const drive=['vehicle','trail','view','profile','practice'].some(k=>query.has(k))
+  if(!drive)document.body.classList.add('atHome')
+  import(drive?'./src/main.js':'./src/entry.js').catch(error=>{
     console.error(error)
+    document.body.classList.remove('atHome')
     document.getElementById('load').textContent='Unable to start Torq. Check hardware acceleration in a WebGPU or WebGL 2 browser and reload.'
   })
 </script>

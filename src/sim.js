@@ -1,9 +1,10 @@
+import {depthAt} from './expedition.js'
 // World space is in metres. s increases along the valley, towards world -Z.
 import {Weather} from './moisture.js'
 import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
 import {clamp,dir,checkpoints,road,end,offset} from './world.js'
-import {coast,vehicle} from './catalog.js'
+import {coast,vehicle,scrambler} from './catalog.js'
 export * from './world.js'
 export {ground} from './surfaces.js'
 const track=vehicle.track,axle=vehicle.base/2
@@ -22,9 +23,9 @@ export class Car{
     }
     this.restart()
   }
-  get range(){return this.lowRange?'4L':this.rearDrive?'2H':'4H'}
+  get range(){return scrambler?'':this.lowRange?'4L':this.rearDrive?'2H':'4H'}
   cycleRange(){
-    if(Math.abs(this.speed)>1.5)return false
+    if(scrambler||Math.abs(this.speed)>1.5)return false
     const next={'4H':'4L','4L':'2H','2H':'4H'}[this.range]
     this.rearDrive=next==='2H';this.lowRange=next==='4L'
     this.shiftTime=0
@@ -70,6 +71,11 @@ export class Car{
       const x=this.x+b*w.right+a*w.forward,s=this.s+b*w.forward-a*w.right
       this.weather.sample(w,x,s,this.weather.water?offset(x,s):0,this.weather.water?weightsAt(x,s):null,dt)
       this.wheels[i]=w.terrain=ground(x,s)-w.rut
+      w.depth=depthAt(x,s,w.terrain)
+      if(w.depth>0){
+        w.wet=Math.max(w.wet,clamp(w.depth*14))
+        w.mud*=1-clamp(w.depth*6)
+      }
       w.surface=surfaceAt(x,s)
     }
     const [fl,fr,rl,rr]=this.wheels

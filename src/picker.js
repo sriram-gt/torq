@@ -1,0 +1,79 @@
+import {vehicles,trails,isWinter} from './catalog.js'
+const $=id=>document.getElementById(id)
+const pressed=(id,value)=>$(id).setAttribute('aria-pressed',value)
+const active=id=>$(id).getAttribute('aria-pressed')==='true'
+export function rainButton(id,on){
+  pressed(id,on)
+  $(id).textContent=on?'Rain · On':'Rain · Off'
+}
+
+// The entry page and garage share one chooser. No GPU or vehicle assets are
+// needed until a drive is started.
+export function createPicker(running=()=>false,configure=()=>{}){
+  const dialog=$('selection')
+  function group(id,items,key,tabs){
+    const parent=$(id),choices=new Map()
+    const buttons=items.map(item=>{
+      const button=document.createElement('button')
+      const caption=document.createElement('span')
+      const detail=document.createElement('em')
+      caption.textContent=item.name
+      detail.textContent=item.type
+      if(item.gates)button.dataset.gates=(item.km?item.km+' KM  ·  ':'')+item.gates.length+' GATES'
+      button.title=item.name+' · '+item.type
+      button.append(caption,detail)
+      button.style.backgroundImage='linear-gradient(transparent 34%,#090d12f5), url(./assets/'+item.id+'.jpg)'
+      button.onclick=()=>select(item)
+      parent.appendChild(button)
+      return button
+    })
+    function select(item){
+      if(!item.gates)$('selectedCar').textContent=item.name
+      choices.set(item[key],item)
+      parent.dataset.id=item.id
+      if(item.gates){
+        $('rainChoice').hidden=isWinter(item)
+        $('pickerTitle').textContent=item.mode==='offroad'?'Offroad':'Trails'
+        $('driveNote').textContent=item.name+' · '+item.gates.length+' gates'+(running()?' · Resets drive':'')
+      }
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',items[i]===item))
+    }
+    function show(item){
+      const category=item[key]
+      for(const [name,button] of tabs)button.setAttribute('aria-pressed',category===name)
+      buttons.forEach((b,i)=>b.hidden=items[i][key]!==category)
+      parent.dataset.count=buttons.filter(b=>!b.hidden).length
+      select(item)
+    }
+    for(const [name,button] of tabs)button.onclick=()=>show(choices.get(name)??items.find(i=>i[key]===name))
+    return show
+  }
+  const fleetTabs=['SUVs','Trail','Open','Originals'].map(series=>{
+    const b=document.createElement('button')
+    b.textContent=series
+    $('fleetTabs').append(b)
+    return [series,b]
+  })
+  const chooseVehicle=group('vehicles',vehicles,'series',fleetTabs)
+  const chooseMap=group('trails',trails,'mode',[['trails',$('classic')],['offroad',$('trials')]])
+  function period(dark){pressed('day',!dark);pressed('night',dark)}
+  $('day').onclick=()=>period(false)
+  $('night').onclick=()=>period(true)
+  $('rainChoice').onclick=()=>rainButton('rainChoice',!active('rainChoice'))
+  $('cancelDrive').onclick=()=>dialog.close()
+  $('startDrive').onclick=()=>{
+    const trail=trails.find(t=>t.id===$('trails').dataset.id)
+    const options=new URLSearchParams({mode:trail.mode,vehicle:$('vehicles').dataset.id,trail:trail.id,
+      time:active('night')?'night':'day'})
+    const params=new URLSearchParams(location.search)
+    for(const key of ['quality','renderer','blur'])if(params.has(key))options.set(key,params.get(key))
+    if(!isWinter(trail)&&active('rainChoice'))options.set('weather','rain')
+    configure(options)
+    location.search=options.toString()
+  }
+  return {open(trail,vehicle,dark,rain){
+    chooseVehicle(vehicle);chooseMap(trail);period(dark);rainButton('rainChoice',rain)
+    dialog.showModal()
+    dialog.scrollTop=0
+  }}
+}

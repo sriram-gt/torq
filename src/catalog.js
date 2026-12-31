@@ -10,6 +10,12 @@ export const trails=[
   {id:'mesa',name:'Red Mesa',type:'Sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},
   {id:'pine',name:'Pine Divide',type:'Forest climb',gates:[61,143,213,297,374,456],seed:384,fog:0xacc3c9,haze:.0077},
   {id:'coast',name:'Basalt Coast',type:'Cliffside gravel',gates:[46,110,187,256,345,433],seed:867,fog:0x9ec6d7,haze:.0051},
+  {id:'granite',name:'Granite Pass',type:'Cliff ledges & pine ridges',biome:'pine',terrain:'shelf',seed:172,
+    km:2.8,fog:0xa8c3df,haze:.00295},
+  {id:'ford',name:'Boulder Run',type:'River crossings & grasslands',biome:'pine',terrain:'river',seed:819,
+    km:2.6,fog:0xc8d8cf,haze:.0056},
+  {id:'ravine',name:'Fern Gorge',type:'Jungle creek & slick rock',biome:'pine',terrain:'gorge',seed:428,
+    km:2.3,fog:0x9ebab0,haze:.0082},
   {id:'flint',name:'Flint Stair',type:'Split rock shelves',biome:'mesa',seed:192,
     km:8.3,fog:0xe7b591,haze:.0066},
   {id:'cedar',name:'Cedar Basin',type:'Forest thaw & black ice',biome:'pine',seed:643,
@@ -25,6 +31,12 @@ export const trails=[
 ]
 // Survey the centre line at quarter-metre intervals, including grade.
 const paths={
+  granite:s=>[24*Math.cos(.018*s)-24+6*Math.sin(.054*s)+4*Math.sin(.088*s+.76*Math.sin(s*.02)),
+    54+.051*s+3.4*Math.sin(.026*s)+.95*Math.sin(.067*s)-5*Math.sin(s*.009)],
+  ford:s=>[18*Math.sin(.019*s)-5.4*Math.sin(.071*s)+7*Math.sin(.037*s),
+    11+.009*s+.27*Math.sin(.021*s)],
+  ravine:s=>[12*Math.sin(.043*s)+6*Math.cos(.053*s)-6-2.7*Math.sin(.094*s+.53*Math.sin(.021*s)),
+    18+.031*s+.45*Math.sin(.044*s)+.08*Math.sin(.1*s)],
   flint:s=>[18*Math.sin(.019*s)+12*Math.sin(.034*s)+4*Math.sin(.064*s)*Math.sin(.0041*s),
     .008*s+8*Math.sin(.011*s)+1.4*Math.sin(.059*s)],
   cedar:s=>[25*Math.sin(.016*s)-6*Math.sin(.071*s+.8*Math.sin(.009*s)),
@@ -41,7 +53,7 @@ const paths={
 function survey(t){
   const size=4*(1000*t.km+1100),x=new Float64Array(size),y=new Float64Array(size),distance=new Float64Array(size)
   const path=paths[t.id],gates=[]
-  let target=58
+  let target=t.terrain?82:58
   for(let i=0;i<size;i++){
     const s=i/4-500
     const point=path(s)
@@ -63,7 +75,11 @@ function survey(t){
   }
   t.path={road:s=>read(x,s),base:s=>read(y,s),distance:s=>read(distance,s)}
 }
-for(const t of trails)if(t.km)survey(t)
+for(const t of trails){
+  t.mode=t.km?'offroad':'trails'
+  if(t.km)survey(t)
+}
+export const mapsFor=mode=>trails.filter(t=>t.mode===mode)
 for(const v of vehicles){
   v.series??='Originals'
   v.fairlead??=v.id==='gannet'?.81:.74
@@ -77,4 +93,5 @@ export const trail=trails.find(t=>t.id===query.get('trail'))||trails[0]
 const biome=trail.biome??trail.id
 export const isWinter=t=>t.id==='summit'||t.id==='cedar'
 export const winter=isWinter(trail)
+export const scrambler=vehicle.id==='polaris'
 export const forest=biome==='pine',coast=biome==='coast'

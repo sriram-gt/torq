@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {forest,coast,winter} from './catalog.js'
+import {forest,coast,winter,trail} from './catalog.js'
 import {clamp,mix,random,end} from './sim.js'
 
 function texture(data,w,h,format=T.RGBAFormat){
@@ -87,7 +87,7 @@ export function contactField(){
   return {map,stamp,length:end+64}
 }
 
-export function trailMaterial(grain,contacts){
+export function trailMaterial(grain,contacts,scans){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
   if(winter)mat.defines.WINTER=1
   if(forest||coast)mat.defines[forest?'PINE':'BASALT']=1
@@ -96,6 +96,11 @@ export function trailMaterial(grain,contacts){
   mat.onBeforeCompile=shader=>{
     shader.uniforms.grainMap={value:grain}
     shader.uniforms.storm=mat.water
+    if(scans){
+      for(const name of ['trail','relief','bank','bankNormal'])shader.uniforms['sample_'+name]={value:scans[name]}
+      shader.vertexShader='attribute vec2 shore; varying vec2 shoreline;\n'+shader.vertexShader.replace('#include <project_vertex>','shoreline=shore;\n#include <project_vertex>')
+      shader.fragmentShader='varying vec2 shoreline; uniform sampler2D sample_trail,sample_relief,sample_bank,sample_bankNormal;\n'+shader.fragmentShader
+    }
     shader.uniforms.contactMap={value:contacts.map}
     const vary='varying vec2 retention; varying float coverage; varying vec4 pathCoord; varying vec3 materialField;\n'
     shader.vertexShader=vary+'attribute vec2 soilWater; attribute float frost; attribute float lane; attribute vec3 weights;\n'+shader.vertexShader.replace(
@@ -156,6 +161,14 @@ export function trailMaterial(grain,contacts){
         bed=mix(bed,mix(powder,glaze,ice),snow);
         wet=mix(wet,ice,snow);
       #endif
+      ${scans?`
+      vec2 scanUV=st*.291+soil.r*.014;
+      vec2 bankUV=st*.19+large.g*.027;
+      float grassBlend=smoothstep(.12,.89,shoreline.x+speckle*.59);
+      wet=max(shoreline.y,.12*wet);
+      vec3 albedo=mix(texture2D(sample_trail,scanUV).rgb*1.14,texture2D(sample_bank,bankUV).rgb*vec3(.83,1.04,.74),grassBlend);
+      bed=albedo*(1.-.42*wet)*(.86+.27*large.g);
+      `:''}
       float water=min(1.,storm.y*retention.x);
       float mud=smoothstep(.13,.82,water)*retention.y;
       float wetFilm=min(1.,water*(.52+.48*retention.y)+.28*storm.x);
@@ -170,6 +183,8 @@ export function trailMaterial(grain,contacts){
       vec2 relief=(chips.ba-.5)*(.71+gravel*.96-sand*.47)+(soil.ba-.5)*(.31+.42*stone);
       relief+=mat2(.73,-.57,.57,.73)*(fine.ba-.5)*.44;
       relief.y+=(seams.a-.5)*stone*.62;
+      ${scans?`
+      relief=.36*relief+.91*(mix(texture2D(sample_relief,scanUV).rg,texture2D(sample_bankNormal,bankUV).rg,grassBlend)-.5);`:''}
       `).replace('#include <roughnessmap_fragment>',`
       float roughnessFactor=clamp(.87+.09*sand+.045*gravel-.22*stone-.13*tracks
         +.14*(chips.g-.5)+.11*split*stone,.52,1.);
@@ -244,7 +259,8 @@ export function sandstoneMaterial(grain){
   return mat
 }
 
-export const sunDir=(forest?new T.Vector3(-37,48,-26):coast?new T.Vector3(46,31,-47):new T.Vector3(-54,43,-32)).normalize()
+export const sunDir=(trail.terrain==='shelf'?new T.Vector3(47,48,21):
+  trail.terrain==='gorge'?new T.Vector3(-18,62,-22):forest?new T.Vector3(-37,48,-26):coast?new T.Vector3(46,31,-47):new T.Vector3(-54,43,-32)).normalize()
 export const moonDir=new T.Vector3(.544,.206,-.814).normalize()
 export function sky(scene,grain){
   const dome=new T.Mesh(new T.SphereGeometry(1024,24,16),new T.ShaderMaterial({

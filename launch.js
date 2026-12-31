@@ -6,7 +6,7 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
 
 const env=process.env
-const port=Number(env.PORT||43184)
+const port=Number(env.PORT||43185)
 const url='http://127.0.0.1:'+port+'/'+(process.argv[2]==='thar'?'?vehicle=roxx&trail=kiln&view=front':'')
 async function ready(){
   try{

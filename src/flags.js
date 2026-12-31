@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {trail} from './catalog.js'
 import {road,dir,ground,checkpoints,finish} from './sim.js'
 
 // Same 1.20 m exposed height and 15 cm base as the original delineators.
@@ -42,12 +43,14 @@ export function edgeFlags(scene,contacts){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,side:T.DoubleSide})
   mat.emissive.setRGB(.039,.021,.008)
   const groups=new Map(),obj=new T.Object3D()
-  for(let s=12;s<finish;s+=16){
+  const spacing=trail.terrain?36:16
+  const width=trail.terrain==='shelf'?2.91:trail.terrain==='gorge'?3.06:4.25
+  for(let s=trail.terrain?26:12;s<finish;s+=spacing){
     if(checkpoints.some(t=>Math.abs(t-s)<6))continue
     const tile=Math.floor(s/128)
     if(!groups.has(tile))groups.set(tile,[])
     for(const sign of [-1,1]){
-      const x=road(s)+sign*4.25/Math.cos(dir(s))
+      const x=road(s)+sign*width/Math.cos(dir(s))
       contacts?.stamp(x,s,.41,.64)
       obj.position.set(x,ground(x,s),-s)
       obj.rotation.y=-dir(s)+(sign<0?Math.PI:0)

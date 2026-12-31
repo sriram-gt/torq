@@ -1,7 +1,7 @@
 import http from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
-const port=Number(process.env.PORT||43184)
+const port=Number(process.env.PORT||43185)
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const file=path==='/'?'/index.html':path

@@ -1,3 +1,5 @@
+import {fir} from './biomes.js'
+import {shelf,stream,channel} from './expedition.js'
 import * as T from 'three'
 import {sprayMap} from './sprays.js'
 import {road,dir,ground,random,checkpoints} from './sim.js'
@@ -55,24 +57,7 @@ export function recoveryTrees(scene,obstacles,contacts){
   }
   const stands=new Map()
   let template
-  for(let i=0,s=13;s<checkpoints.at(-1)+18;s+=8+Math.floor(rand()*4),i++){
-    const side=i%2?1:-1
-    let x
-    for(const spread of [6.7,8.4,10.1,-6.7]){
-      const test=road(s)+side*(spread+rand()*.55)/Math.cos(dir(s))
-      if(coast&&ground(test,s)<1.4||obstacles.some(o=>Math.hypot(test-o.x,s-o.s)<o.r+.85))continue
-      x=test;break
-    }
-    if(x===undefined)continue
-    const y=ground(x,s),h=forest?4.1:coast?3.3:2.7
-    const pt=(a,b,c)=>vec(x+a,y+b,-s+c)
-    obstacles.push({x,s,y:y+1.01,r:.33,anchor:true})
-    contacts.stamp(x,s,1.6,.95)
-    const tile=Math.floor(s/128)
-    if(!stands.has(tile))stands.set(tile,[])
-    stands.get(tile).push([x,y,-s])
-    if(template)continue
-    template=vec(x,y,-s)
+  function broadleaf(pt,h){
     limb(pt(0,-.55,0),pt(0,1.63,0),.236)
     const crown=pt(rand()*.54-.27,h,rand()*.46-.23)
     limb(pt(0,1.55,0),crown,.18)
@@ -96,6 +81,27 @@ export function recoveryTrees(scene,obstacles,contacts){
         }
       }
     }
+  }
+  for(let i=0,s=13;s<checkpoints.at(-1)+18;s+=8+Math.floor(rand()*4),i++){
+    const side=i%2?1:-1
+    let x
+    for(const spread of [6.7,8.4,10.1,-6.7]){
+      const test=road(s)+side*(spread+rand()*.55)/Math.cos(dir(s))
+      if(stream&&channel(test,s)<1.14)continue
+      if(coast&&ground(test,s)<1.4||obstacles.some(o=>Math.hypot(test-o.x,s-o.s)<o.r+.85))continue
+      x=test;break
+    }
+    if(x===undefined)continue
+    const y=ground(x,s),h=forest?4.1:coast?3.3:2.7
+    const pt=(a,b,c)=>vec(x+a,y+b,-s+c)
+    obstacles.push({x,s,y:y+1.01,r:.33,anchor:true})
+    contacts.stamp(x,s,1.6,.95)
+    const tile=Math.floor(s/128)
+    if(!stands.has(tile))stands.set(tile,[])
+    stands.get(tile).push([x,y,-s])
+    if(template)continue
+    template=vec(x,y,-s)
+    if(!shelf)broadleaf(pt,h)
     for(const [level,width,r,color] of [[1,.21,.29,0x202427],[1,.13,.298,0xff950c],[1.04,.021,.303,0xffedba]]){
       limb(pt(0,level-width/2,0),pt(0,level+width/2,0),r,color)
     }
@@ -115,6 +121,12 @@ export function recoveryTrees(scene,obstacles,contacts){
   }
   const material=new T.MeshLambertMaterial({vertexColors:true,map:sprayMap('leaf'),side:T.DoubleSide,alphaTest:.39})
   material.name='Recovery canopy'
+  // Alpine anchors use the same fir boughs as the adjacent stand. Keep
+  // strap height and trunk girth fixed as the tree height varies.
+  const atlas=scene.userData.scans?.foliage
+  const pine=shelf&&fir(shoots,true,atlas)
+  const needles=shelf&&new T.MeshLambertMaterial({vertexColors:true,map:atlas??sprayMap('fir'),side:T.DoubleSide,alphaTest:.235})
+  if(needles)needles.name='Silver fir'
   for(const [tile,locations] of stands){
     const mesh=new T.InstancedMesh(g,material,locations.length)
     locations.forEach(([x,y,z],i)=>{
@@ -124,6 +136,16 @@ export function recoveryTrees(scene,obstacles,contacts){
     mesh.name='Recovery trees'
     mesh.userData={center:tile*128+64,radius:385}
     scene.add(mesh)
+    if(shelf){
+      const trees=new T.InstancedMesh(pine,needles,locations.length)
+      locations.forEach(([x,y,z],i)=>{
+        trees.setMatrixAt(i,new T.Matrix4().makeRotationY(z*1.13).scale(vec(10.9,8+4*shoots(),10.9)).setPosition(x,y,z))
+      })
+      trees.castShadow=trees.receiveShadow=true
+      trees.name='Recovery firs'
+      trees.userData=mesh.userData
+      scene.add(trees)
+    }
   }
   trunk.dispose();twig.dispose()
 }

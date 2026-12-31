@@ -8,6 +8,7 @@ import {sunDir} from './materials.js'
 // Ragged granite ridgelines. Elevation, exposure and local slope determine
 // how much snow lodges on a face. Simple distant geometry keeps the cost fixed.
 export function ridges(scene){
+  if(trail.terrain)return highlands(scene)
   const span=trail.km?end+600:1090
   const geo=new T.PlaneGeometry(920,span,164,Math.ceil(span/6)).rotateX(-Math.PI/2)
   const p=geo.attributes.position,color=[]
@@ -31,21 +32,95 @@ export function ridges(scene){
   scene.add(range)
 }
 
+// Broad, overlapping foothills with an exposed rock band at the crest. Sample
+// in world metres so the terrain across the valley stays fixed on hairpins.
+function highlands(scene){
+  const span=end+1380,shelf=trail.terrain==='shelf'
+  const geo=new T.PlaneGeometry(1420,span,304,Math.ceil(span/4.8)).rotateX(-Math.PI/2)
+  const p=geo.attributes.position,c=[]
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),s=end/2-p.getZ(i)
+    const side=Math.hypot(x,Math.max(s-end,-s,0))
+    const rise=smooth(75,247,side),spine=smooth(170,460,side)
+    const warp=22*noise(.0081*x,.011*s)
+    const stone=1-Math.abs(noise(.0063*x+.84,.0057*s+.17))
+    const saddle=noise((x+warp)*.009,.0084*s)
+    const crags=8*noise(.037*x,.026*s)+3.1*noise(.071*x,.072*s)
+    const datum=shelf?54+.051*s:trail.id==='ford'?11+.009*s:18+.031*s
+    const h=datum-90+rise*(87+36*saddle+14*stone+crags)+spine*(19+72*stone+27*noise(.012*x,.012*s))
+    p.setXYZ(i,x,h,-s)
+    geo.attributes.uv.setXY(i,(x+.36*h)/38,(s+.62*h)/38)
+    const rock=smooth(.49,.93,stone+crags*.027)*rise
+    const tint=.73+.34*noise(.089*x,.066*s)+.26*saddle
+    c.push(tint*(.048+.193*rock),tint*(.092+.132*rock),tint*(.063+.137*rock))
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(c,3))
+  geo.computeVertexNormals()
+  const face=scene.userData.scans?.face
+  const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,map:face??null}))
+  if(face)m.material.color.setRGB(5.8,6.3,6.7)
+  m.name='Valley skyline'
+  scene.add(m)
+  if(shelf)valleyFirs(scene)
+}
+
+// Beyond the individual boughs, small clusters of offset crowns break up
+// the sunlit slope. The buried skirts bridge the coarser far terrain mesh.
+function valleyFirs(scene){
+  const rng=random(811),matrix=new T.Matrix4(),v=new T.Vector3()
+  const p=[],color=[],indices=[]
+  for(let layer=0;layer<3;layer++){
+    const bottom=layer*.27-.19,radius=.22-.04*layer
+    for(let k=0;k<6;k++){
+      const a=k*Math.PI/3+layer*2.4,i=p.length/3
+      p.push(Math.cos(a)*radius,bottom+rng()*.08,Math.sin(a)*radius,0,.51+.245*layer,0)
+      color.push(.021,.042,.032,.073,.143,.095)
+      indices.push(i,i+1,k===5?i-10:i+2)
+    }
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  for(let start=-256;start<end+256;start+=128){
+    const batch=new T.InstancedMesh(g,mat,1750)
+    batch.count=0
+    for(let i=0;i<1750;i++){
+      const s=start+128*rng(),x=road(s)+76+154*rng()
+      const cover=noise(.034*x,.032*s)+.37*noise(.139*x,.098*s)
+      if(cover<-.19||cover<rng()*.55-.25)continue
+      const h=6.1+rng()*7.1
+      matrix.makeRotationY(6.28*rng()).scale(v.set(h,h,h)).setPosition(x,ground(x,s)-1.1,-s)
+      batch.setMatrixAt(batch.count++,matrix)
+    }
+    batch.name='Valley firs'
+    batch.userData={center:start+64,radius:373}
+    scene.add(batch)
+  }
+}
+
 // Overlapping sprays with a bright leading edge, drooping tips and deep shade
 // at the trunk. All firs in a stand share one of two instanced meshes.
-function fir(rng,near){
+export function fir(rng,near,atlas){
   const p=[],c=[],index=[],uv=[]
   function point(x,y,z,r,g,b){p.push(x,y,z);c.push(r,g,b);return p.length/3-1}
   for(let j=0;j<8;j++){
     const a=j*Math.PI/4
     for(const [y,r] of [[-.17,.023],[.89,.006]]){
-      point(r*Math.cos(a),y,r*Math.sin(a),.14,.068,.032)
-      uv.push(.018,.026)
+      if(atlas){
+        point(r*Math.cos(a),y,r*Math.sin(a),.89,.87,.78)
+        uv.push(.005+.11*(j%4)/3,y<0?.008:.993)
+      }else{
+        point(r*Math.cos(a),y,r*Math.sin(a),.14,.068,.032)
+        uv.push(.018,.026)
+      }
     }
     const k=2*j,l=(k+2)%16
     index.push(k,k+1,l,l,k+1,l+1)
   }
-  const tiers=near?15:8,arms=near?9:6
+  const tiers=atlas?(near?21:11):near?15:8,arms=near?9:6
   for(let i=0;i<tiers;i++){
     const t=i/tiers
     for(let j=0;j<arms;j++){
@@ -58,7 +133,9 @@ function fir(rng,near){
       const tilt=.14*Math.sin(13*a),breadth=near?.45:.62
       function leaf(d,w,h,f){
         const col=f*shade
-        uv.push(.5+.5*w,d)
+        uv.push(atlas?.5625+.435*w:.5+.5*w,d)
+        if(atlas)return point((u*d-v*w*breadth)*r,y+(.43-d)*fall+(h+w*tilt)*r,(v*d+u*w*breadth)*r,
+          col*.99,col*1.26,col*1.53)
         const cap=winter?(trail.id==='summit'?.84:.39)*shade*(h<0?.38:1):0
         const width=w*breadth
         return point((u*d-v*width)*r,y+(.43-d)*fall+(h+w*tilt)*r,(v*d+u*width)*r,
@@ -90,9 +167,10 @@ function fir(rng,near){
 
 export function firs(scene,obstacles,contacts){
   const rng=random(90489),obj=new T.Object3D()
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:sprayMap('fir'),alphaTest:.35})
+  const atlas=scene.userData.scans?.foliage
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:atlas??sprayMap('fir'),alphaTest:atlas?.235:.35})
   mat.name='Silver fir'
-  const types=[fir(rng,true),fir(rng,false)]
+  const types=[fir(rng,true,atlas),fir(rng,false,atlas)]
   for(let start=-80;start<end+80;start+=32){
     const stands=[[],[]]
     for(let i=0;i<167;i++){

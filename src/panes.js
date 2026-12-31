@@ -19,7 +19,6 @@ export const panes={
   willys:pane(1.324,1.298,1.58,1.438,-.088,.223),
   jay:pane(1.089,1.254,1.577,1.417,-.102,.335),
   buggy:pane(1.15,1.557,1.964,1.762,-.096,.389),
-  polaris:pane(.784,1.07,1.552,1.311,-.448,.39)
 }
 export function onGlass(glass,x,s,lift,out){
   const {low,y,z,scale,slope,bow,curve,twist}=glass
@@ -36,7 +35,6 @@ export function linkage(id){
     return [-1,1].map(side=>({x:side*w*.25,s:h+.011,r:h*.965,from:.17,
       dir:side,vertical:-1,park:.82,sweep:1.5}))
   }
-  if(id==='polaris')return [{x:0,s:.016,r:.411,from:.16,dir:-1,vertical:1,park:.35,sweep:2.44}]
   const hand=['scorpio','xuv','roxx','fortuner','hilux'].includes(id)?1:-1
   return [0,1].map(i=>{
     const x=hand*w*(i?-.048:.35)

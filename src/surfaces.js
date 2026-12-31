@@ -1,3 +1,4 @@
+import {compound,relief as expeditionHeight} from './expedition.js'
 // A single material field drives the terrain shader, tire forces and debris.
 // Evaluate in world space so patches continue over both shoulders.
 import { noise, offset, smooth, base, clamp } from './world.js'
@@ -23,6 +24,7 @@ export function frost(x,s,u){
   return cold*(1+ice)
 }
 export function weightsAt(x,s,out=[0,0,0]) {
+  if(trail.terrain)return compound(x,s,offset(x,s),out)
   const n=noise(x*.17,s*.14), v=section(s)+(trail.biome?12*Math.sin(.05*s+trail.seed):0)+n*3+noise(x*.53,s*.64)*.64
   const shoulder=smooth(2.4,5.6,Math.abs(offset(x,s))+n)
   const stone=forest?band(v,116,143)+band(v,277,318)+band(v,391,405):
@@ -97,6 +99,7 @@ export function relief(x,s,u) {
 
 export function ground(x,s){
   const u=offset(x,s),d=Math.abs(u),m=smooth(3,15,d)
+  if(trail.terrain)return expeditionHeight(x,s,u)
   let h=base(s)+.13*noise(x*.61,s*.57)+.042*noise(x*2,s*2)+.21*noise(x*.19,s*.25)
   if(trail.biome){
     const lane=1-smooth(3,9,d),t=section(s)

@@ -1,4 +1,5 @@
 import {vehicle} from './catalog.js'
+import {stream,centre,halfWidth} from './expedition.js'
 // All sources run in the Web Audio graph. The game loop only sets targets.
 const unit=x=>Math.min(1,Math.max(0,x))
 const surface={
@@ -51,11 +52,12 @@ function build(ctx){
   const road=layer(noise,'bandpass',490,.85)
   const scrub=layer(noise,'bandpass',1350,1.5)
   const rain=layer(noise,'bandpass',3800,.57)
+  const rapids=stream?layer(noise,'bandpass',910,.4):null
   const splatter=layer(noise,'lowpass',510,.78)
   const thump=layer(noise,'bandpass',95,1.1)
   const winch=layer(noise,'bandpass',680,5)
   noise.start()
-  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,splatter,winch}
+  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,rapids,splatter,winch}
 }
 
 export function makeSound(onState=()=>{}){
@@ -152,6 +154,13 @@ export function makeSound(onState=()=>{}){
     mix.rain.gain.setTargetAtTime(car.weather.rain*(cabin?.037:.079),now,.12)
     mix.splatter.gain.setTargetAtTime((.21*dampness+.34*mud)*Math.sqrt(travel),now,.065)
     mix.splatter.hz.setTargetAtTime(1210-800*mud,now,.06)
+    if(mix.rapids){
+      const distance=Math.max(0,Math.abs(centre(car.s)-car.x)-halfWidth(car.s))
+      const ford=car.contacts.reduce((q,w)=>q+unit(w.depth*5)*.25,0)
+      const eddy=.88+.12*Math.sin(3*now+.78*Math.sin(1.49*now))
+      mix.rapids.gain.setTargetAtTime(damp*(.052*eddy/(1+distance*.38)+ford*.174*unit(speed/8)),now,.08)
+      mix.rapids.hz.setTargetAtTime(692*eddy+ford*95*Math.min(speed,16),now,.11)
+    }
     const tone=contact?hz/contact:490
     const scrape=unit(car.skid/16000)*unit(speed/4)
     mix.road.hz.setTargetAtTime(tone*(.72+.65*travel),now,.08)

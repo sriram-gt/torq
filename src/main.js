@@ -1,6 +1,7 @@
 import {loadTruck} from './imported-rig.js'
 import {nativeCabin} from './cluster.js'
 import {Car,checkpoints} from './sim.js'
+import {scans} from './scans.js'
 import {landscape} from './land.js'
 import {graphics} from './graphics.js'
 import {mirrors} from './mirrors.js'
@@ -18,7 +19,9 @@ import {makeTracks} from './tracks.js'
 import {Weather} from './moisture.js'
 import {windshield} from './windshield.js'
 import {rainfall,snowfall} from './rain.js'
-import {vehicle,trail,vehicles,trails,winter,isWinter} from './catalog.js'
+import {vehicle,trail,winter,scrambler} from './catalog.js'
+
+import {createPicker,rainButton} from './picker.js'
 
 const sound=makeSound(state=>{
   const button=$('audio'),on=state==='on'
@@ -52,17 +55,20 @@ canvas.dataset.backend=gpu?'WebGPU':'WebGL 2'
 const gfx=graphics(canvas,gpu)
 const {scene,camera,renderer}=gfx
 const asset=loadTruck(vehicle).catch(error=>({error}))
+if(trail.terrain){
+  $('load').textContent='Preparing '+trail.name+'…'
+  scene.userData.scans=await scans()
+}
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
 const params=new URLSearchParams(location.search)
 car.weather=new Weather(params.get('weather')==='rain')
-function rainButton(id,on){
-  $(id).setAttribute('aria-pressed',on)
-  $(id).textContent=on?'Rain · On':'Rain · Off'
+if(scrambler){
+  for(const id of ['range','rangeText','rangeGuide'])$(id).hidden=true
+  $('range').disabled=true
 }
 $('rain').hidden=winter
 rainButton('rain',car.weather.raining)
-$('rainChoice').onclick=()=>rainButton('rainChoice',$('rainChoice').getAttribute('aria-pressed')!=='true')
 if(gpu){
   $('gpuSettings').hidden=false
   function blur(value){
@@ -163,61 +169,13 @@ if(quality){
 }
 const picker=$('selection')
 let wasPaused=false
-function selectCards(group,items,active){
-  const parent=$(group)
-  const buttons=items.map(item=>{
-    const button=document.createElement('button')
-    const caption=document.createElement('span')
-    const detail=document.createElement('em')
-    caption.textContent=item.name
-    detail.textContent=item.type
-    if(item.gates)button.dataset.gates=(item.km?item.km+' KM  ·  ':'')+item.gates.length+' GATES'
-    button.title=item.name+' · '+item.type
-    button.append(caption,detail)
-    button.style.backgroundImage='linear-gradient(transparent 36%,#090d12ef), url(./assets/'+item.id+'.jpg)'
-    button.onclick=()=>select(item)
-    parent.appendChild(button)
-    return button
-  })
-  function select(item){
-    parent.dataset.id=item.id
-    if(item.gates)$('rainChoice').hidden=isWinter(item)
-    if(item.gates)$('driveNote').textContent=(item.km?item.km+' km · ':'')+item.gates.length+' checkpoints'+(car.running&&!car.finished?' · Resets current drive':'')
-    buttons.forEach((b,i)=>b.setAttribute('aria-pressed',items[i]===item))
-  }
-  if(group==='trails'){
-    function show(series,choice){
-      $('trials').setAttribute('aria-pressed',series)
-      $('classic').setAttribute('aria-pressed',!series)
-      buttons.forEach((b,i)=>b.hidden=!!items[i].biome!==series)
-      select(choice??items.find(t=>!!t.biome===series))
-    }
-    $('trials').onclick=()=>show(true)
-    $('classic').onclick=()=>show(false)
-    return ()=>show(!!active.biome,active)
-  }
-  const tabs=[]
-  function show(series,choice){
-    for(const tab of tabs)tab.setAttribute('aria-pressed',tab.textContent===series)
-    buttons.forEach((b,i)=>b.hidden=items[i].series!==series)
-    parent.dataset.count=buttons.filter(b=>!b.hidden).length
-    select(choice??items.find(v=>v.series===series))
-  }
-  for(const series of ['SUVs','Trail','Open','Originals']){
-    const button=document.createElement('button')
-    button.textContent=series
-    button.onclick=()=>show(series)
-    $('fleetTabs').append(button)
-    tabs.push(button)
-  }
-  return ()=>show(active.series,active)
-}
-const selectVehicle=selectCards('vehicles',vehicles,vehicle)
-const selectTrail=selectCards('trails',trails,trail)
-function period(dark){
-  $('day').setAttribute('aria-pressed',!dark)
-  $('night').setAttribute('aria-pressed',dark)
-}
+const chooser=createPicker(()=>car.running&&!car.finished,options=>{
+  options.set('quality',presets[quality])
+  if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
+  if(params.get('profile')==='live')options.set('profile','live')
+  if(view.mode===4)options.set('view','cabin')
+  else if(view.mode>=5)options.set('view',view.mode===6?'dash':'front')
+})
 function setPaused(open){
   paused=open
   sound.pause(paused||inspecting)
@@ -228,26 +186,10 @@ function garage(){
   if(inspecting||picker.open)return
   wasPaused=paused
   setPaused(true)
-  rainButton('rainChoice',car.weather.raining)
-  selectVehicle();selectTrail();period(night)
-  picker.showModal()
+  chooser.open(trail,vehicle,night,car.weather.raining)
 }
 $('garage').onclick=$('choose').onclick=garage
-$('day').onclick=()=>period(false)
-$('night').onclick=()=>period(true)
-$('cancelDrive').onclick=()=>picker.close()
 picker.onclose=()=>setPaused(wasPaused)
-$('startDrive').onclick=()=>{
-  const options=new URLSearchParams({vehicle:$('vehicles').dataset.id,trail:$('trails').dataset.id,
-    time:$('night').getAttribute('aria-pressed')==='true'?'night':'day',quality:presets[quality]})
-  if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
-  if(params.get('renderer')==='webgl')options.set('renderer','webgl')
-  if(!$('rainChoice').hidden&&$('rainChoice').getAttribute('aria-pressed')==='true')options.set('weather','rain')
-  if(params.get('profile')==='live')options.set('profile','live')
-  if(view.mode===4)options.set('view','cabin')
-  else if(view.mode>=5)options.set('view',view.mode===6?'dash':'front')
-  location.search=options.toString()
-}
 function notice(message){
   $('toast').textContent=message
   $('toast').hidden=false
@@ -317,7 +259,7 @@ const actions={
   cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.connect(true);idle=0}},
   sound(){sound.toggle()},
   range(){
-    if(paused||inspecting)return
+    if(scrambler||paused||inspecting)return
     if(!car.cycleRange())return notice('Slow to 5 km/h to shift range')
     idle=0;notice(car.range+'  ·  '+(car.lowRange?'Low range':car.rearDrive?'Rear-wheel drive':'Four-wheel drive'))
   },
@@ -411,7 +353,7 @@ function frame(now){
   scene.userData.tide?.(dt)
   wetFinish(car.weather.rain,car.weather.water)
   light.update(dt)
-  wipe(car.weather.rain,car.speed,dt,snowOnGlass,car.roll,view.mode===4||view.mode===6)
+  wipe?.(car.weather.rain,car.speed,dt,snowOnGlass,car.roll,view.mode===4||view.mode===6)
   view.update(car,rig.body,dt)
   precipitation(car,dt,phase,camera)
   refreshMirrors(view.mode===4,now)

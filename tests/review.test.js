@@ -8,7 +8,7 @@ import {landscape} from '../src/land.js'
 
 test('Trial courses have unique stations and every course and vehicle has garage artwork',async()=>{
   const {stat}=await import('node:fs/promises')
-  const trials=trails.filter(t=>t.biome)
+  const trials=trails.filter(t=>t.biome&&!t.terrain)
   assert.equal(trials.length,6)
   assert.equal(new Set(vehicles.map(v=>v.id)).size,vehicles.length)
   for(const t of trials){

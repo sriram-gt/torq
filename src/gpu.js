@@ -70,7 +70,9 @@ export async function initGPU(canvas){
     let samples=7
     // Sky follows the eye. It has no translational velocity.
     const delta=motion.xy.mul(vec2(.5,-.5)).mul(exposure).mul(depth.r.lessThan(.99999).select(1,0))
-    const bounded=delta.mul(delta.length().max(.026).reciprocal().mul(.026))
+    // Disocclusions and transparent spray can have invalid motion vectors.
+    // Fade those out to keep the moving wheel edges intact.
+    const bounded=delta.mul(delta.length().smoothstep(.009,.028).oneMinus())
     const beauty=motionBlur(color,bounded,int(taps)).rgb.mul(ambient).add(lamps.rgb)
     // SMAA's contrast test needs display-referred color. Keep the HUD outside.
     pipeline.outputColorTransform=false

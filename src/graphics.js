@@ -154,6 +154,7 @@ export function graphics(canvas,gpu){
       scene.userData.updateLandscape?.(car.s)
       scene.userData.updateVerge?.(car.s,preset==='Performance')
       scene.userData.updateMarkers(car.s,dt)
+      scene.userData.updateRiver?.(car,dt)
       shade(car)
     }
     const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff8343)
@@ -171,7 +172,7 @@ export function graphics(canvas,gpu){
       scene.fog.density=trail.haze+(.0081-trail.haze)*dark+rain*.006
       hemi.color.set(0xc5dfff).lerp(endColor.set(0x96bbff),dark)
       hemi.groundColor.set(forest?0xb4b89a:coast?0xcebeaa:0xd8a17b).lerp(endColor.set(0x928aa1),dark)
-      hemi.intensity=(.88-.46*dark)*(1+.21*rain)
+      hemi.intensity=(.88-.46*dark)*(1+.21*rain)+(trail.terrain==='gorge'?.39*(1-dark):0)
       for(const light of lights){
         light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.76*twilight)
         light.intensity=(.68+3.4*(1-dark)**2)*(1-.86*rain)

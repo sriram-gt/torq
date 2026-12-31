@@ -3,8 +3,8 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {glazing,lensGeometry} from './glazing.js'
 import {vehicle} from './catalog.js'
 
-// Local metres, +Z faces the rear. The last three mounts fit the frame or
-// handlebars on vehicles supplied without a pair of wing mirrors.
+// Local metres, +Z faces the rear. The last three mounts fit the frames of
+// open vehicles supplied without a pair of wing mirrors.
 const mounts={
   kestrel:[1.225,1.797,-.595,.196,.156],
   gannet:[1.213,1.761,-.588,.19,.13],
@@ -12,7 +12,6 @@ const mounts={
   willys:[.856,1.335,-.09,.152,.152,.69,1.17,-.135],
   jay:[.786,1.104,-.219,.164,.164,.655,.976,-.21],
   buggy:[.793,1.65,-.134,.166,.135,.65,1.564,-.189],
-  polaris:[.491,1.354,-.247,.139,.092,.285,1.238,-.205]
 }
 const centers={
   roxx:[0,1.675,-.357,.225,.068],wrangler:[0,1.645,-.008,.232,.065],
@@ -32,7 +31,6 @@ function accessory(parent,side,spec){
   const [x,y,z,w,h,bx,by,bz]=spec,center=new T.Vector3(x*side,y,z)
   const round=w===h,geometry=round?new T.CircleGeometry(w/2,48):rounded(w,h)
   if(!side||bx){
-    if(parent.name==='SteeringColumn')center.sub(parent.position)
     const casing=new T.MeshStandardMaterial({color:0x202327,roughness:.43,metalness:.44})
     const mount=round?new T.CylinderGeometry(w/2+.009,w/2+.004,.036,48):
       new RoundedBoxGeometry(w+.018,h+.016,.038,3,.014)
@@ -41,7 +39,6 @@ function accessory(parent,side,spec){
     housing.position.copy(center);housing.position.z-=.021
     housing.castShadow=true;parent.add(housing)
     const a=side?new T.Vector3(side*bx,by,bz):center.clone().add(new T.Vector3(0,.13,-.097))
-    if(parent.name==='SteeringColumn')a.sub(parent.position)
     const b=housing.position.clone();b.z-=.012
     const stem=new T.Mesh(new T.CylinderGeometry(.009,.012,a.distanceTo(b),10),casing)
     stem.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),a.clone().sub(b).normalize())
@@ -49,12 +46,6 @@ function accessory(parent,side,spec){
     const ball=new T.Mesh(new T.SphereGeometry(.023,12,8),casing)
     ball.position.copy(b)
     parent.add(stem,ball)
-    if(parent.name==='SteeringColumn'){
-      const collar=new T.Mesh(new T.CylinderGeometry(.029,.029,.024,20),casing)
-      collar.rotation.z=Math.PI/2
-      collar.position.copy(a)
-      parent.add(collar)
-    }
   }
   return {center,geometry}
 }
@@ -89,8 +80,7 @@ export function mirrors(renderer,scene,rig,camera,v=vehicle,weather=null,coat=wi
     const face=stock?.[side===0?'rear':side<0?'left':'right']
     const spec=side?mounts[id]:centers[id]
     if(!face&&!spec)continue
-    // Accessory mirrors turn with the Scrambler's handlebars.
-    const parent=id==='polaris'?rig.steering:body
+    const parent=body
     const {center,geometry}=face?lensGeometry(parts,face):accessory(parent,side,spec)
     const p=geometry.attributes.position
     const size=new T.Box3().setFromBufferAttribute(p).getSize(new T.Vector3())
@@ -128,7 +118,6 @@ export function mirrors(renderer,scene,rig,camera,v=vehicle,weather=null,coat=wi
     // ray should reflect toward the rear quarter or between the headrests.
     const outward=new T.Vector3(side*.355,side?-.18:-.035,1).normalize()
     const normal=lens.position.clone()
-    if(parent!==body)normal.add(parent.position)
     normal.sub(seat).normalize().sub(outward).normalize()
     const eye=new T.PerspectiveCamera(side?47:14,w/h,.062,1400)
     eye.layers.enable(1)
@@ -163,7 +152,7 @@ export function mirrors(renderer,scene,rig,camera,v=vehicle,weather=null,coat=wi
     lens.getWorldQuaternion(orientation)
     eye.up.set(0,1,0).applyQuaternion(orientation)
     normalWorld.copy(normal).applyQuaternion(orientation)
-    // Reflect the current sightline, including suspension heave and bar turn.
+    // Reflect the current sightline, including suspension heave and acceleration.
     camera.getWorldPosition(aim)
     aim.subVectors(eye.position,aim).normalize().reflect(normalWorld)
     eye.position.add(offset.set(0,0,.046).applyQuaternion(orientation))
