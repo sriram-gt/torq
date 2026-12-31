@@ -2,7 +2,7 @@ import * as T from 'three'
 import {road,dir,ground,checkpoints,finish} from './sim.js'
 
 // Same 1.20 m exposed height and 15 cm base as the original delineators.
-export function edgeFlags(scene){
+export function edgeFlags(scene,contacts){
   const p=[],colors=[],index=[],weights=[]
   const iron=new T.Color(0x222832),amber=new T.Color(0xff820a)
   const cream=new T.Color(0xfff6ce)
@@ -48,6 +48,7 @@ export function edgeFlags(scene){
     if(!groups.has(tile))groups.set(tile,[])
     for(const sign of [-1,1]){
       const x=road(s)+sign*4.25/Math.cos(dir(s))
+      contacts?.stamp(x,s,.41,.64)
       obj.position.set(x,ground(x,s),-s)
       obj.rotation.y=-dir(s)+(sign<0?Math.PI:0)
       obj.updateMatrix()
@@ -64,9 +65,9 @@ export function edgeFlags(scene){
     scene.add(mesh);meshes.push(mesh)
   }
   let phase=0
-  return (s,dt,active)=>{
-    for(const mesh of meshes)mesh.visible=active&&Math.abs(mesh.userData.center-s)<330
-    if(!active||!dt)return
+  return (s,dt)=>{
+    for(const mesh of meshes)mesh.visible=Math.abs(mesh.userData.center-s)<330
+    if(!dt)return
     phase+=dt
     for(let i=0;i<weights.length;i++){
       const u=weights[i]

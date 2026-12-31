@@ -407,13 +407,12 @@ function scatter(scene,rockMat,obstacles,contacts){
   }
 }
 
-// Bake the whole set of trail posts into one indexed mesh, including chevrons.
+// Bake the tall checkpoint gates and their chevrons into one indexed mesh.
 function markers(scene,contacts){
-  const box=new T.BoxGeometry(1,1,1),gates=buffer(),posts=buffer()
-  const metal=new T.Color(0x38332e),stripe=new T.Color(0xffb618),white=new T.Color(0xe5dcc2)
+  const box=new T.BoxGeometry(1,1,1),data=buffer()
+  const metal=new T.Color(0x38332e),stripe=new T.Color(0xffb618)
   const pt=new T.Vector3(),matrix=new T.Matrix4(),local=new T.Matrix4()
-  function post(x,s,angle,gate){
-    const data=gate?gates:posts
+  function gate(x,s,angle){
     matrix.makeRotationY(-angle).setPosition(x,ground(x,s),-s)
     contacts.stamp(x,s,.41,.64)
     function block(u,y,z,w,h,d,m,tilt=0){
@@ -426,23 +425,14 @@ function markers(scene,contacts){
       }
       for(const i of box.index.array)data.i.push(offset+i)
     }
-    block(0,gate?1.54:.45,0,.09,gate?4.1:1.44,.09,metal)
-    if(gate){
-      block(0,2.17,0,.62,2.85,.12,stripe)
-      block(0,2.19,.01,.63,1.54,.13,metal)
-      for(let i=0;i<3;i++)for(const j of [-1,1])block(.113*j,1.78+.377*i,.084,.32,.11,.02,stripe,-j*.71)
-    }else{
-      block(0,1.05,0,.145,.30,.13,white)
-      block(0,1.09,0,.15,.121,.15,stripe)
-    }
-  }
-  for(let s=12;s<checkpoints.at(-1);s+=16){
-    if(checkpoints.some(t=>Math.abs(t-s)<6))continue
-    for(const i of [-1,1])post(road(s)+i*4.25/Math.cos(dir(s)),s,dir(s),false)
+    block(0,1.54,0,.09,4.1,.09,metal)
+    block(0,2.17,0,.62,2.85,.12,stripe)
+    block(0,2.19,.01,.63,1.54,.13,metal)
+    for(let i=0;i<3;i++)for(const j of [-1,1])block(.113*j,1.78+.377*i,.084,.32,.11,.02,stripe,-j*.71)
   }
   for(const s of checkpoints)for(const i of [-1,1]){
     const a=dir(s)
-    post(road(s)+i*4.3*Math.cos(a),s-i*4.3*Math.sin(a),a,true)
+    gate(road(s)+i*4.3*Math.cos(a),s-i*4.3*Math.sin(a),a)
   }
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.54})
   material.onBeforeCompile=shader=>{
@@ -451,14 +441,8 @@ function markers(scene,contacts){
       totalEmissiveRadiance*=vColor.rgb*smoothstep(.34,.78,vColor.r);
     `)
   }
-  add(scene,'Trail reflectors',geometry(gates),material)
-  const old=add(scene,'Edge reflectors',geometry(posts),material)
-  const flags=edgeFlags(scene)
-  scene.userData.flags=true
-  scene.userData.updateMarkers=(s,dt)=>{
-    old.visible=!scene.userData.flags
-    flags(s,dt,scene.userData.flags)
-  }
+  add(scene,'Trail reflectors',geometry(data),material)
+  scene.userData.updateMarkers=edgeFlags(scene,contacts)
   scene.userData.updateMarkers(0,0)
   box.dispose()
 }

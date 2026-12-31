@@ -110,3 +110,20 @@ export function gpuVehicle(scene,truck,renderer){
   const dust=scene.getObjectByName('Windblown dust')
   dust.material=dustMaterial(dust.material.uniforms)
 }
+
+// A shallow bead shifts the reflected ray and catches light along its rim.
+// Sample the same droplet field and weather film as the paint and windows.
+export function wingGlass(source,{drops,film},side){
+  const m=new T.MeshBasicNodeMaterial({fog:false,side:T.DoubleSide})
+  const q=uv().mul(vec2(.375,-.3)).add(vec2(side*.26,.56))
+  const wet=uniform(film).w
+  const bead=texture(drops,q).r.mul(wet)
+  // Compute slopes in texture space so small highlights stay stable on turns.
+  const delta=d=>texture(drops,q.add(d)).r.sub(texture(drops,q.sub(d)).r)
+  const texel=1/drops.image.width
+  const slope=vec2(delta(vec2(texel,0)),delta(vec2(0,-texel))).mul(.5).mul(wet)
+  const reflected=texture(source.map,uv().add(slope.mul(.047))).rgb
+  const light=reflected.mul(uniform(source.color)).mul(bead.mul(-.31).add(1))
+  m.colorNode=light.add(slope.y.max(0).mul(.27))
+  return m
+}

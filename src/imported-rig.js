@@ -2,6 +2,7 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {removeParkedBlades} from './glazing.js'
 
 const corners=['FL','FR','RL','RR']
 export async function loadTruck(v){
@@ -169,6 +170,7 @@ export function importedRig(truck,v){
       lenses.push({mat,type})
     }
   }
+  removeParkedBlades(v.id,parts)
   const ifs=truck.userData.suspension
   if(ifs){fitIFS(ifs,joints,v);delete truck.userData.suspension}
   const beam=optics(body,v),axis=new T.Vector3(),spin=new T.Vector3(1,0,0),yaw=new T.Vector3(0,1,0),tilt=new T.Vector3(0,0,1)

@@ -136,8 +136,10 @@ export function applyFinishes(truck){
         `)
     }
   })
-  return (rain,water)=>{
+  function update(rain,water){
     soil.copy(dust).lerp(mud,water)
     film.set(soil.r,soil.g,soil.b,Math.max(rain,.45*water))
   }
+  update.glass=drops?{drops,film}:null
+  return update
 }

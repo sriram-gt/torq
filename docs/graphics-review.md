@@ -12,7 +12,7 @@
 | [Basalt Coast](http://127.0.0.1:43185/?trail=coast&vehicle=viper&quality=Quality) | Watch foam break around the stacks. Press N to see the sun move down to the horizon and the ocean pick up the sunset. |
 | [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=thar&time=night&quality=Quality) | Compare the range of rear light on the road when reversing and braking. |
 | [Red Mesa](http://127.0.0.1:43185/?trail=mesa&quality=Quality) | Eroded ledges cast narrow shadows on the cliff faces. Clusters of grass vary by slope position and distance from the road. |
-| [Thar 126](http://127.0.0.1:43185/?trail=kiln&vehicle=thar&view=front&weather=rain&quality=Quality) | Inspect the wet clearcoat, recovery hardware and wiper. The comparison viewer uses a dry close-up. |
+| [Scorpio-N](http://127.0.0.1:43185/?trail=kiln&vehicle=scorpio&view=cabin&weather=rain&quality=Quality) | Watch the trail recede in both mirrors. Turn off the rain with **T** and check that the blades park. |
 | [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet&view=cabin&quality=Quality) | Check the steering position, mirror and snow passing outside the cab. |
 
 ## Frame measurements

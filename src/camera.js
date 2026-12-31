@@ -72,7 +72,7 @@ export function followCamera(camera,obstacles,start=0){
     if(!dragging&&car.running&&mode<5)orbit*=Math.exp(-dt*2.65)
     if(mode===5){
       const a=-.531+orbit,d=vehicle.id==='polaris'?5.7:vehicle.base<2.3?8.2:11.2
-      const center=vehicle.id==='polaris'?.65:vehicle.base<2.3?.894:1.06
+      const center=vehicle.id==='polaris'?.78:vehicle.base<2.3?.894:1.06
       const height=.102+tilt
       body.updateWorldMatrix(true,false)
       aim.set(0,center,-.203).applyMatrix4(body.matrixWorld)

@@ -22,6 +22,14 @@ All source files came from the local collection. The [Willys Jeep licence](BLEND
 
 The packaged GLBs are centred between the axles, scaled to metres and oriented toward negative Z. The body shell, wheel groups, steering components where separable and analogue needles have independent pivots. Geometry is quantized and compressed. The vehicle measurements and gameplay parameters are in [fleet.js](../src/fleet.js). The standalone `4x4_independent_rh_front_suspension.glb` supplies the front assemblies for the Scorpio-N, XUV700, Fortuner, Hilux and Land Cruiser. The right corner is mirrored for the left. Travel follows the simulated hubs. Linkages move as a group.
 
-The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The original gauge artwork remains on vehicles with separate needles. Static displays use redrawn scales in the existing recesses. The dashboard close-up uses the same scene as the driving camera. The controls, gauge calibrations and vehicle dynamics are approximations. Imported mirrors and windscreen wipers remain static.
+The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The original gauge artwork remains on vehicles with separate needles. Static displays use redrawn scales in the existing recesses. The dashboard close-up uses the same scene as the driving camera. The controls, gauge calibrations and vehicle dynamics are approximations.
+
+## Mirrors and windscreen fit
+
+Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Polaris mirrors turn with the handlebars. The Viper and Polaris use clear accessory screens. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
+
+[Glazing](../src/glazing.js) identifies lens surfaces and removes fixed front blades by triangle range in the decoded model. Recheck these ranges after re-exporting a vehicle, since mesh compression can reorder triangles. The [windshield profiles](../src/panes.js) use local metres and follow each screen's pitch and curvature. Run `node --test tests/glass.test.js` to check the fitted models, then inspect both passes of a wet sweep in the cabin and from the front.
+
+[Scorpio-N on Red Mesa](review-glass.jpg) · [Willys in rain](review-willys.jpg)
 
 The older open-top Thar 126 is retired from the game. Its Blender sources and historical graphics comparisons remain archived. Old vehicle links redirect to the five-door ROXX.

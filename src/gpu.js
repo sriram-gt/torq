@@ -6,7 +6,7 @@ import {motionBlur} from 'three/addons/tsl/display/MotionBlur.js'
 import {ao} from 'three/addons/tsl/display/GTAONode.js'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {gpuLandscape} from './gpu-terrain.js'
-import {gpuVehicle} from './gpu-vehicle.js'
+import {gpuVehicle,wingGlass} from './gpu-vehicle.js'
 import {clamp,smooth} from './world.js'
 
 function cascades(scene){
@@ -96,7 +96,7 @@ export async function initGPU(canvas){
       }
     }
   }
-  return {renderer,cut,pipeline,cascades,setBlur(enabled){blurEnabled=enabled},
+  return {renderer,cut,pipeline,cascades,wingGlass,setBlur(enabled){blurEnabled=enabled},
     generator:()=>new T.PMREMGenerator(renderer),
     landscape:scene=>gpuLandscape(scene,wind),
     vehicle:(scene,truck)=>gpuVehicle(scene,truck,renderer)}

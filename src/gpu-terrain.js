@@ -228,7 +228,6 @@ export function gpuLandscape(scene,wind){
   const {grain,rockMat}=scene.userData.surfaces
   const shade=contacts(),terrain=trailMaterial(scene,shade.shade),rock=cliffMaterial(grain)
   const plants=new Map()
-  let reflector
   for(const o of scene.children){
     const m=o.material
     if(!m)continue
@@ -239,12 +238,11 @@ export function gpuLandscape(scene,wind){
       o.material=plants.get(o.name)
     }else if(o.name==='Desert sky')o.material=skyMaterial(m.uniforms)
     else if(o.name==='Coastal waters')o.material=waterMaterial(m.uniforms)
-    else if(o.name==='Edge reflectors')o.material=reflector
     else if(o.name==='Trail reflectors'){
       const marker=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.54})
       const color=attribute('color','vec3')
       marker.emissiveNode=materialEmissive.mul(color).mul(smoothstep(.34,.78,color.r))
-      reflector=o.material=marker
+      o.material=marker
     }
   }
   return shade.update

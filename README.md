@@ -33,9 +33,11 @@ Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review serve
 
 [Rain preview](docs/review-rain.jpg) · [Snow preview](docs/review-snow.jpg) · [Try the Kestrel wipers](http://127.0.0.1:43185/?trail=kiln&weather=rain&view=cabin)
 
-Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. The Kestrel and Gannet have automatic wipers. The Viper has an open cockpit.
+Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. All 14 vehicles have automatic wipers and live mirrors in the cabin. Drag to check either side mirror. The Viper and Polaris have clear accessory windscreens.
 
-**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Choose flags or posts under **Pause → Trail markers**.
+[Drive the Scorpio-N in rain](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin&trail=mesa&weather=rain) · [Scorpio-N mirrors](docs/review-glass.jpg) · [Split-screen Willys wipers](docs/review-willys.jpg)
+
+**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark both edges of every trail.
 
 The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 

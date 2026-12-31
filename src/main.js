@@ -54,20 +54,6 @@ const {scene,camera,renderer}=gfx
 const asset=loadTruck(vehicle).catch(error=>({error}))
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
-function useFlags(active){
-  scene.userData.flags=active
-  scene.userData.updateMarkers(car.s,0)
-  $('flags').textContent=active?'Trail markers · Flags':'Trail markers · Posts'
-  $('flags').setAttribute('aria-pressed',active)
-}
-let markerStyle=new URLSearchParams(location.search).get('markers')
-try{markerStyle??=localStorage.getItem('torqMarkers')}catch{}
-useFlags(markerStyle!=='posts')
-$('flags').onclick=()=>{
-  useFlags(!scene.userData.flags)
-  try{localStorage.setItem('torqMarkers',scene.userData.flags?'flags':'posts')}catch{}
-  idle=0
-}
 const params=new URLSearchParams(location.search)
 car.weather=new Weather(params.get('weather')==='rain')
 function rainButton(id,on){
@@ -121,9 +107,10 @@ const wetFinish=applyFinishes(truck)
 const cabin=vehicle.imported&&vehicle.id!=='roxx'?nativeCabin(rig,vehicle):buildCabin(rig.body)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
-const wipe=vehicle.open||vehicle.imported?null:windshield(rig.body,vehicle.id)
+const wipe=windshield(rig.body,vehicle.id)
 const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
-const refreshMirrors=vehicle.imported?()=>{}:mirrors(renderer,scene,rig.body)
+const snowOnGlass=winter ? (trail.id==='summit' ? .38 : .16) : 0
+const refreshMirrors=mirrors(renderer,scene,rig,camera,vehicle,wetFinish.glass,gpu?.wingGlass)
 const inspection=inspectionCamera(camera,truck,rig.body)
 const startView=vehicle.imported?{cabin:4,front:5,dash:6}:{cabin:4,dash:4}
 const selectedView=params.get('view')
@@ -256,7 +243,6 @@ $('startDrive').onclick=()=>{
   if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
   if(params.get('renderer')==='webgl')options.set('renderer','webgl')
   if(!$('rainChoice').hidden&&$('rainChoice').getAttribute('aria-pressed')==='true')options.set('weather','rain')
-  options.set('markers',scene.userData.flags?'flags':'posts')
   if(params.get('profile')==='live')options.set('profile','live')
   if(view.mode===4)options.set('view','cabin')
   else if(view.mode>=5)options.set('view',view.mode===6?'dash':'front')
@@ -404,7 +390,8 @@ function frame(now){
     return
   }
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
-  if(winter||car.weather.water||car.weather.rain||car.weather.raining||scene.userData.flags||moving||car.line||profile||scene.userData.tide||gpu)idle=0
+  // The route pennants keep moving even when the vehicle is parked.
+  idle=0
   const previous=car.gate,rolled=car.rolled
   const simStart=performance.now()
   accumulator+=dt
@@ -417,26 +404,23 @@ function frame(now){
   if(car.finished)menu(true)
   else if(rolled!==car.rolled&&car.rolled)notice('Rolled over  ·  R to recover')
   else if(previous!==car.gate)notice('Checkpoint '+car.gate+' cleared')
-  if(idle<3.5){
-    idle+=dt
-    rig.update(car,cmd,dt)
-    cabin(car,view.mode===4||view.mode===6,now,cmd)
-    recovery?.update(false)
-    effects.update(car,dt)
-    scene.userData.tide?.(dt)
-    wetFinish(car.weather.rain,car.weather.water)
-    light.update(dt)
-    wipe?.(car.weather.rain,car.speed,dt)
-    view.update(car,rig.body,dt)
-    precipitation(car,dt,phase,camera)
-    refreshMirrors(view.mode===4||view.mode===6,now)
-    hud(car,camera,now)
-    const renderStart=performance.now()
-    gfx.render(dt,car.speed)
-    profile?.frame(now,start,renderStart,stepMs,car)
-    gfx.balance(dt,moving)
-    $('load').hidden=true
-  }
+  rig.update(car,cmd,dt)
+  cabin(car,view.mode===4||view.mode===6,now,cmd)
+  recovery?.update(false)
+  effects.update(car,dt)
+  scene.userData.tide?.(dt)
+  wetFinish(car.weather.rain,car.weather.water)
+  light.update(dt)
+  wipe(car.weather.rain,car.speed,dt,snowOnGlass,car.roll,view.mode===4||view.mode===6)
+  view.update(car,rig.body,dt)
+  precipitation(car,dt,phase,camera)
+  refreshMirrors(view.mode===4,now)
+  hud(car,camera,now)
+  const renderStart=performance.now()
+  gfx.render(dt,car.speed)
+  profile?.frame(now,start,renderStart,stepMs,car)
+  gfx.balance(dt,moving)
+  $('load').hidden=true
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
