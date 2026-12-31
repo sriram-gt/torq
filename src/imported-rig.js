@@ -42,6 +42,36 @@ function bake(mesh){
   return g
 }
 
+// On the XUV only the inner seam was exported under Steering. The other
+// five materials share draw calls with the dash, indicator stalks and trim.
+// Runs are [material, first triangle, count] AFTER parked blade removal.
+function attachXuvWheel(parts,steering){
+  const runs=[[4,13587,607],[15,0,40],[16,0,4],[29,72992,1939],[30,10867,2696]]
+  for(const [id,first,count] of runs){
+    const fixed=parts.get('Shell_'+id),src=fixed.geometry,idx=src.index.array
+    const start=3*first,end=start+3*count
+    if(end>idx.length)throw Error('Check XUV steering geometry for '+fixed.name)
+    // Copy only the wheel faces, keeping the factory normals and decal UVs.
+    const slice=new T.BufferGeometry()
+    slice.attributes=src.attributes
+    slice.setIndex(new T.BufferAttribute(idx.subarray(start,end),1))
+    const moving=slice.toNonIndexed()
+    const p=steering.position
+    moving.translate(-p.x,-p.y,-p.z)
+    // Shell_15 receives the live dashboard shader later. Its button decals
+    // need the original material without a dashboard attribute or UV mask.
+    const mesh=new T.Mesh(moving,id===15?fixed.material.clone():fixed.material)
+    mesh.name='Steering_'+id
+    mesh.castShadow=mesh.receiveShadow=true
+    steering.add(mesh)
+    parts.set(mesh.name,mesh)
+    const keep=new idx.constructor(idx.length-3*count)
+    keep.set(idx.subarray(0,start))
+    keep.set(idx.subarray(end),start)
+    src.setIndex(new T.BufferAttribute(keep,1))
+  }
+}
+
 function fitIFS(source,joints,v){
   source.updateMatrixWorld(true)
   const bins=[[],[],[]]
@@ -171,6 +201,7 @@ export function importedRig(truck,v){
     }
   }
   removeParkedBlades(v.id,parts)
+  if(v.id==='xuv')attachXuvWheel(parts,steering)
   const ifs=truck.userData.suspension
   if(ifs){fitIFS(ifs,joints,v);delete truck.userData.suspension}
   const beam=optics(body,v),axis=new T.Vector3(),spin=new T.Vector3(1,0,0),yaw=new T.Vector3(0,1,0),tilt=new T.Vector3(0,0,1)

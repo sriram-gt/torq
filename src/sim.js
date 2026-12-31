@@ -3,6 +3,7 @@ import {depthAt,flowAt} from './expedition.js'
 import {Weather} from './moisture.js'
 import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
+import {wheelLift} from './crawl.js'
 import {clamp,dir,checkpoints,road,end,offset} from './world.js'
 import {coast,vehicle,scrambler,trail} from './catalog.js'
 export * from './world.js'
@@ -25,7 +26,7 @@ export class Car{
   }
   get range(){return scrambler?'':this.lowRange?'4L':this.rearDrive?'2H':'4H'}
   cycleRange(){
-    if(scrambler||Math.abs(this.speed)>1.5)return false
+    if(scrambler||this.mount||Math.abs(this.speed)>1.5)return false
     const next={'4H':'4L','4L':'2H','2H':'4H'}[this.range]
     this.rearDrive=next==='2H';this.lowRange=next==='4L'
     this.shiftTime=0
@@ -43,6 +44,7 @@ export class Car{
   // Set the pose without changing the timer, progress or transfer case.
   place(s,lateral=0){
     this.line=null;this.recoveryBrake=0
+    this.mount=null;this.blockedRock=null
     this.s=s;this.angle=dir(s);this.x=road(s)+lateral/Math.cos(this.angle)
     this.speed=this.steer=this.slide=this.vertical=this.accel=this.yaw=0
     this.pitchVelocity=this.rollVelocity=this.pitch=this.roll=this.spin=0
@@ -69,15 +71,17 @@ export class Car{
       w.forward=cp*w.v
       w.rise=sr*w.u+cr*sp*w.v
       const x=this.x+b*w.right+a*w.forward,s=this.s+b*w.forward-a*w.right
-      this.weather.sample(w,x,s,this.weather.water?offset(x,s):0,this.weather.water?weightsAt(x,s):null,dt)
-      this.wheels[i]=w.terrain=ground(x,s)-w.rut
+      w.lift=this.mount?wheelLift(this.mount,x,s,a,b,vehicle.radius):0
+      this.weather.sample(w,x,s,this.weather.water?offset(x,s):0,this.weather.water?weightsAt(x,s):null,w.lift>0?0:dt)
+      if(w.lift>0){w.rut=0;w.mud=0}
+      this.wheels[i]=w.terrain=ground(x,s)-w.rut+w.lift
       w.depth=depthAt(x,s,w.terrain)
       if(w.depth>0){
         flowAt(x,s,w)
         w.wet=Math.max(w.wet,clamp(w.depth*14))
         w.mud*=1-clamp(w.depth*6)
       }
-      w.surface=surfaceAt(x,s)
+      w.surface=w.lift>0?'rock':surfaceAt(x,s)
     }
     const [fl,fr,rl,rr]=this.wheels
     this.target=(fl+fr+rl+rr)/4

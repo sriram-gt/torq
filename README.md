@@ -26,6 +26,10 @@ Open [Offroad](http://127.0.0.1:43185/?mode=offroad) and pick a line. The map sh
 
 On [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler), look for shallow gravel bars, fast bends and dry terraces between crossings. The depth readout shows the deepest wheel. Try the wide-tyred Mountain Buggy on soft ground, then take the heavier Land Cruiser through a cross-current. The garage lists the simulated running mass and handling traits of each vehicle.
 
+**Rock crawling**. Twelve stretches narrow between outcrops. Fifteen lower rock steps have driveable crowns. Stop, press **L** to select **4L**, then approach below 12 km/h. Use **X** to lock the differentials if one wheel unloads. Wait until the rear axle clears before changing range. The Mountain Buggy can take the highest steps. The Wrangler can climb the lower ones. Take the bypass in the XUV700.
+
+[Practice at the first narrows](http://127.0.0.1:43185/?vehicle=buggy&trail=ford&practice=boulders) · [XUV700 steering](docs/xuv-steering.jpg) · [Pine Divide deadfall](docs/deadfall.jpg)
+
 [Approaching a crossing](docs/ford-bank.jpg) · [Inside the channel](docs/ford-channel.jpg) · [Kestrel in rain](docs/cabin-rain.jpg) · [Wiper fitments](docs/fleet.md#front-blade-references)
 
 | Granite Pass | Boulder Run | Fern Gorge |

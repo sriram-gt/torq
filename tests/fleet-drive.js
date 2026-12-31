@@ -44,3 +44,24 @@ assert.ok(Number.isFinite(rig.body.position.y))
 c.restart()
 assert.equal(c.s,0)
 assert.equal(c.gate,0)
+if(route==='ford'&&(model==='buggy'||model==='xuv')){
+  // Approach the same submerged step with the actual rig and all scenery.
+  const rock=c.obstacles.find(o=>o.step)
+  c.place(rock.s-5*rock.cos)
+  assert.ok(c.cycleRange())
+  c.locked=true
+  let lift=0
+  for(let i=0;i<960&&!c.blockedRock&&c.s<rock.s+5;i++){
+    const turn=(Math.atan2(trail.path.road(c.s+3.5)-c.x,3.5)-c.angle)*2.8
+    c.step({gas:Math.max(0,Math.min(.62,.2+(1.8-c.speed)*.41)),turn},1/120)
+    lift=Math.max(lift,...c.contacts.map(w=>w.lift))
+  }
+  if(model==='xuv'){
+    assert.equal(lift,0)
+    assert.equal(c.blockedRock,rock)
+    assert.ok(c.s<rock.s)
+  }else{
+    assert.ok(lift>.25&&c.s>rock.s+4.9)
+    assert.equal(c.mount,null)
+  }
+}

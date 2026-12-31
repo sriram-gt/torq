@@ -2,6 +2,7 @@ import {clamp, mix, smooth} from './world.js'
 import {ground} from './surfaces.js'
 import {nose,winchForce} from './recovery.js'
 import {vehicle} from './catalog.js'
+import {stepLimit,approachSpeed} from './crawl.js'
 
 // SI units. Each corner carries its own hub mass, vertical speed and wheel
 // inertia. The body has separate heave, pitch, roll and planar yaw dynamics.
@@ -24,7 +25,7 @@ const surfaces={
 }
 export function makeContact(u,v){
   return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
-    steer:0,slip:0,depth:0,flowX:0,flowS:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
+    steer:0,slip:0,depth:0,flowX:0,flowS:0,wet:0,mud:0,rut:0,lift:0,height:0,velocity:0,surface:'dirt'}
 }
 
 // A compliant tire pushes the unsprung mass up. The opposing force goes
@@ -151,7 +152,7 @@ function transmission(c,gas,braking,dt){
   c.engineLoad=0
   if(!c.gear||braking)return 0
   const curve=405+36*smooth(850,2100,c.rpm)-105*smooth(2950,4460,c.rpm)
-  const limit=reverse?(low?3.8:7.7):(low?5.8:30)
+  const limit=c.mount?2.85:reverse?(low?3.8:7.7):(low?5.8:30)
   const power=(1-smooth(limit*.9,limit,speed))*(1-smooth(4130,4550,turns))
   const shift=1-.65*Math.sin(c.shiftTime*Math.PI/.32)
   const engine=gas*curve*power*shift*(vehicle.torque/441)
@@ -211,6 +212,12 @@ function tires(c,gas,handbrake,dt,pull){
     shaft+=w.omega*share(c,w)
     w.slip=mix(w.slip,hold?0:clamp(Math.hypot(w.omega*R-along,cross)/reference,0,3),dt*19)
     fx-=load*resistance*clamp(along*2,-1,1)
+    // Loading the tyre against a step takes extra torque, especially on
+    // the rising face. The suspension already accounts for chassis pitch.
+    if(w.lift>0){
+      const climb=clamp(w.velocity/Math.max(.65,Math.abs(along)))
+      fx-=load*(.036+.42*climb)*clamp(along*3,-1,1)
+    }
     // Pressure drag grows with the immersed tyre area and relative speed.
     // Water also pushes across the tyre when fording at an angle.
     if(w.depth>0){
@@ -258,12 +265,28 @@ function tires(c,gas,handbrake,dt,pull){
 // Rounded footprint against the terrain's circular rock colliders. Resolve
 // the closing velocity at the point of impact, preserving tangential travel.
 function collide(c,a,b){
+  const mounted=c.mount
+  c.mount=null
   for(const o of c.sectors.get(Math.floor(c.s/32))||[]){
     const dx=c.x-o.x,ds=c.s-o.s
-    if(Math.abs(dx)>o.r+2.7||Math.abs(ds)>o.r+2.7)continue
+    const reach=o.r+(o.step?3.6:2.7)
+    if(Math.abs(dx)>reach||Math.abs(ds)>reach)continue
     const x=b*dx-a*ds,y=a*dx+b*ds
     const arm=clamp(-y,-vehicle.base*.4533333333333333,vehicle.base*.4533333333333333)
-    const dist=Math.hypot(x,y+arm),depth=o.r+vehicle.track+.113-dist
+    const dist=Math.hypot(x,y+arm)
+    const depth=o.r+vehicle.track+.113-dist
+    if(o.step){
+      // Latch engagement through the rear axle. Re-testing entry speed
+      // mid-climb would suddenly turn the rock back into a solid wall.
+      if(o===mounted&&depth>-.7){c.mount=o;continue}
+      if(depth<=0)continue
+      const possible=o.step<=stepLimit(vehicle)
+      if(possible&&c.lowRange&&Math.hypot(c.speed,c.slide)<=approachSpeed&&!c.rolled){
+        c.mount=o
+        continue
+      }
+      c.blockedRock=o
+    }
     if(depth<=0)continue
     const nx=dist?x/dist:1,ny=dist?(y+arm)/dist:0
     c.x+=depth*(b*nx+a*ny);c.s+=depth*(b*ny-a*nx)

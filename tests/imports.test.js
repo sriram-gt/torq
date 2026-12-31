@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFile} from 'node:fs/promises'
-import {PerspectiveCamera,Scene} from 'three'
+import {PerspectiveCamera,Scene,Vector3} from 'three'
+import {importedRig} from '../src/imported-rig.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 globalThis.location={search:'?vehicle=scorpio&trail=mesa'}
@@ -52,6 +53,40 @@ test('Scorpio-N instruments turn on the original pivots and the display reuses t
   assert.equal(view.change(),'Showcase')
   assert.equal(view.change(),'Dashboard')
   assert.equal(view.change(),'Chase')
+})
+test('The XUV700 rim, badges, switches and spokes turn together while the dash stays fixed',async()=>{
+  const v=vehicles.find(v=>v.id==='xuv')
+  const truck=await model(v.id),rig=importedRig(truck,v),car=new Car()
+  const {steering,parts}=rig,center=steering.position.clone()
+  const rim=parts.get('Steering_30'),dash=parts.get('Shell_15')
+  assert.notEqual(dash.material,parts.get('Steering_15').material)
+  const axis=new Vector3(1,0,0),p=new Vector3()
+  for(const id of [4,15,16,23,29,30]){
+    const layer=parts.get('Steering_'+id)
+    assert.equal(layer.parent,steering)
+    assert.ok(layer.geometry.attributes.uv)
+    if(id===23)continue
+    const g=parts.get('Shell_'+id).geometry
+    for(const index of g.index.array){
+      p.fromBufferAttribute(g.attributes.position,index).sub(center).applyAxisAngle(axis,v.steering[3])
+      if(p.z<-.067||p.z>.05)continue
+      assert.ok(Math.hypot(p.x,p.y)>.204,'stationary wheel face on Shell_'+id)
+    }
+  }
+  const pose=turn=>{
+    car.steer=turn
+    rig.update(car,{},1/60)
+    truck.updateMatrixWorld(true)
+    return rim.matrixWorld.clone()
+  }
+  const straight=pose(0),screen=dash.matrixWorld.clone()
+  for(const lock of [-.52,.52]){
+    const rotation=pose(lock)
+    assert.ok(!rotation.equals(straight))
+    for(const layer of steering.children)assert.ok(layer.matrixWorld.equals(rotation))
+    assert.ok(steering.position.equals(center)&&dash.matrixWorld.equals(screen))
+  }
+  assert.ok(pose(0).equals(straight))
 })
 test('Holding, pausing and resuming the winch recovers from both shoulders without a reset',()=>{
   const car=new Car(landscape(new Scene()))

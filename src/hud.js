@@ -187,7 +187,7 @@ export function hud(car,camera,now){
     $('mileage').textContent=km.toFixed(2)+' / '+trail.km.toFixed(1)+' KM'
   }
   const mud=car.contacts.reduce((v,w)=>v+w.mud,0)/4
-  const surface=surfaceAt(car.x,car.s)
+  const surface=car.contacts.some(w=>w.lift>0)?'rock':surfaceAt(car.x,car.s)
   const depth=Math.max(...car.contacts.map(w=>w.depth))
   $('surface').textContent=depth>.01?'Ford · '+Math.round(depth*100)+' cm':mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
   $('grade').textContent=Math.round(car.incline*180/Math.PI)+'°'

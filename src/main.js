@@ -1,7 +1,10 @@
 import {loadTruck} from './imported-rig.js'
 import {nativeCabin} from './cluster.js'
+import {ImageLoader} from 'three'
 import {Car,checkpoints} from './sim.js'
+import {stepLimit} from './crawl.js'
 import {scans} from './scans.js'
+import {features} from './lines.js'
 import {landscape} from './land.js'
 import {graphics} from './graphics.js'
 import {mirrors} from './mirrors.js'
@@ -59,6 +62,9 @@ if(trail.terrain){
   $('load').textContent='Preparing '+trail.name+'…'
   scene.userData.scans=await scans()
 }
+if(features.some(e=>e.wood)){
+  scene.userData.bark=scene.userData.scans?.bark??await new ImageLoader().loadAsync('./assets/bark_willow_diff_1k.jpg')
+}
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
 const params=new URLSearchParams(location.search)
@@ -83,7 +89,7 @@ if(gpu){
     $('load').textContent='WebGPU connection lost. Reload to restart the drive.'
   }
 }
-const practice={halfway:checkpoints[checkpoints.length>>1],final:checkpoints.at(-2),ledges:68,climb:317,wash:22,twist:233,gravel:128}[params.get('practice')]
+const practice={halfway:checkpoints[checkpoints.length>>1],final:checkpoints.at(-2),ledges:68,climb:317,wash:22,twist:233,gravel:128,boulders:trail.id==='ford'?40:undefined}[params.get('practice')]
 const profile=makeProfiler(renderer,camera)
 if(Number.isFinite(practice)&&!profile?.run){
   // Local practice links start on the same physical route. Restart always
@@ -262,6 +268,7 @@ const actions={
   sound(){sound.toggle()},
   range(){
     if(scrambler||paused||inspecting)return
+    if(car.mount)return notice('Clear the rock before shifting range')
     if(!car.cycleRange())return notice('Slow to 5 km/h to shift range')
     idle=0;notice(car.range+'  ·  '+(car.lowRange?'Low range':car.rearDrive?'Rear-wheel drive':'Four-wheel drive'))
   },
@@ -336,7 +343,7 @@ function frame(now){
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
   // The route pennants keep moving even when the vehicle is parked.
   idle=0
-  const previous=car.gate,rolled=car.rolled
+  const previous=car.gate,rolled=car.rolled,blocked=car.blockedRock
   const simStart=performance.now()
   accumulator+=dt
   while(accumulator>=tick){
@@ -348,6 +355,9 @@ function frame(now){
   if(car.finished)menu(true)
   else if(rolled!==car.rolled&&car.rolled)notice('Rolled over  ·  R to recover')
   else if(previous!==car.gate&&(!trail.km||car.gate%5===0))notice('Checkpoint '+car.gate+' cleared')
+  if(car.blockedRock&&blocked!==car.blockedRock&&!car.mount){
+    notice(scrambler||car.blockedRock.step>stepLimit(vehicle)?'Step too high for this vehicle':car.lowRange?'Approach below 12 km/h':'Select 4L for rock crawling')
+  }
   rig.update(car,cmd,dt)
   cabin(car,view.mode===4||view.mode===6,now,cmd)
   recovery?.update(false)

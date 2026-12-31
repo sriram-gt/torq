@@ -31,7 +31,8 @@ for(let s=first,last='';s<finish-22;s+=min+rng()*(max-min)){
   const wood=kind==='timber'||kind==='snag'
   const solid=wood||kind==='rock'||kind==='split'
   const side=cliff?1:rng()<.5?1:-1
-  const reach=(cliff?1.63:trail.id==='ravine'?1.85:2.22)+rng()*.24
+  const step=trail.id==='ford'&&kind==='split'
+  const reach=(step?2.87:cliff?1.63:trail.id==='ravine'?1.85:2.22)+rng()*.24
   const e={s,kind,side,wood,solid,reach,span:14+4*rng(),skew:rng()*1.54-.77,
     rise:.67+.55*rng(),radius:(cliff?.49:.57)+rng()*.29}
   e.u=-(cliff?1.05:kind==='split'?.02:.44+rng()*.48)*side

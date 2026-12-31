@@ -1,4 +1,5 @@
 import {hazards} from './hazards.js'
+import {narrowing} from './crawl.js'
 import * as T from 'three'
 import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,end} from './sim.js'
 import {weightsAt,frost} from './surfaces.js'
@@ -58,7 +59,8 @@ function dirt(scene,grain,contacts){
         data.p.push(x,h,-s)
         if(trail.terrain){
           const line=wheelLine(x,s,d)
-          const turf=smooth(shelf?1.8:1.47,shelf?3.9:3.18,Math.abs(line)+noise(.66*x,s*.34)*.56)
+            const pinch=narrowing(s)
+            const turf=smooth(shelf?1.8:1.47-.51*pinch,shelf?3.9:3.18-1.26*pinch,Math.abs(line)+noise(.66*x,s*.34)*.56)
           const clearance=stream?smooth(.95,1.34,channel(x,s)):1
           shore.push(turf*clearance,stream?1-smooth(.8,1.29,channel(x,s)):0)
           lanes.push(line)
@@ -472,7 +474,6 @@ export function landscape(scene){
     ridges(scene)
     backcountry(scene,obstacles,contacts)
     if(shelf)firs(scene,obstacles,contacts)
-    if(stream)watercourse(scene)
   }else{
     const shoals=cliffs(scene,rockMat,obstacles,contacts)
     scatter(scene,rockMat,obstacles,contacts)
@@ -480,6 +481,7 @@ export function landscape(scene){
     if(coast)ocean(scene,grain,shoals)
   }
   hazards(scene,obstacles,contacts,stoneGeometry)
+  if(stream)watercourse(scene)
   verge(scene)
   recoveryTrees(scene,obstacles,contacts)
   markers(scene,contacts)

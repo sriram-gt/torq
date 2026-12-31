@@ -76,5 +76,5 @@ export async function scans(){
     image('fern_02',false,'1k'),loader.loadAsync('./assets/fern_02_alpha_1k.jpg')
   ])
   const foliage=shoots(leaf,alpha,bark,shelf)
-  return {trail,relief,bank,bankNormal,rock,normal,face,faceNormal,foliage,fern,fernMask}
+  return {trail,relief,bank,bankNormal,rock,normal,face,faceNormal,foliage,fern,fernMask,bark}
 }
