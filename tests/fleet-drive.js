@@ -27,7 +27,7 @@ if(winter){
 const {anchors}=await import('../src/recovery.js')
 const trees=c.obstacles.filter(o=>o.anchor)
 assert.ok(trees.length>10)
-if(vehicle.id!=='kestrel')assert.deepEqual(anchors(c),[])
+if(!vehicle.fairlead)assert.deepEqual(anchors(c),[])
 let deviation=0
 for(let i=0;i<120*(trail.km?1800:112)&&!c.finished;i++){
   const cmd=drive(c)

@@ -1,7 +1,9 @@
 import * as T from 'three'
 import {clamp,ground,mix} from './sim.js'
-
+import {vehicle} from './catalog.js'
+const thar=vehicle.id==='thar'
 export const views=['Chase','Wide','Hood','Spotter','Cabin']
+if(thar)views.push('Showcase','Dashboard')
 // Orbit in the chassis frame so the underside stays accessible after a roll.
 export function inspectionCamera(camera,truck,body){
   const aim=new T.Vector3(),base=new T.Quaternion(),up=new T.Vector3(0,1,0)
@@ -59,17 +61,42 @@ export function followCamera(camera,obstacles,start=0){
   function change(next=(mode+1)%views.length){reset();mode=next;return views[mode]}
   function update(car,body,dt){
     const v=Math.abs(car.speed),cinematic=!car.running&&mode===0
-    if(!dragging&&car.running)orbit*=Math.exp(-dt*2.65)
-    if(mode===4){
-      if(!dragging)tilt*=Math.exp(-dt*3)
+    if(!dragging&&car.running&&mode<5)orbit*=Math.exp(-dt*2.65)
+    if(mode===5){
+      const a=-.531+orbit,d=11.2
+      const height=.102+tilt
+      body.updateWorldMatrix(true,false)
+      aim.set(0,1.165,-.203).applyMatrix4(body.matrixWorld)
+      camera.position.set(d*Math.sin(a)*Math.cos(height),1.165+d*Math.sin(height),
+        -.203-d*Math.cos(a)*Math.cos(height)).applyMatrix4(body.matrixWorld)
+      // Stop a downward drag at the hillside and clear crests between the
+      // lens and the truck when looking uphill from the front.
+      for(let i=1;i<=6;i++){
+        const t=i/6
+        eye.lerpVectors(aim,camera.position,t)
+        const lift=ground(eye.x,-eye.z)+.26-eye.y
+        if(lift>0)camera.position.y+=lift/t
+      }
+      camera.up.set(0,1,0).transformDirection(body.matrixWorld)
+      camera.lookAt(aim)
+      camera.up.set(0,1,0)
+      camera.updateMatrixWorld()
+      cut=false
+      return
+    }
+    if(mode===4||mode===6){
+      const detail=mode===6
+      if(!dragging&&!detail)tilt*=Math.exp(-dt*3)
       const rock=clamp(car.accel*.0018,-.026,.026)
-      eye.set(-.427,1.906+clamp(car.vertical*.004,-.014,.014),.255+rock)
-        .applyQuaternion(body.quaternion).add(body.position)
+      // On narrow phones bias the overview toward the steering wheel.
+      if(detail)eye.set(.012+clamp((.7-camera.aspect)*.81,0,.24),2.16,.676)
+      else eye.set(thar ? .402 : -.427,(thar?1.975:1.906)+clamp(car.vertical*.004,-.014,.014),(thar ? .343 : .255)+rock)
+      eye.applyQuaternion(body.quaternion).add(body.position)
         .applyAxisAngle(normal.set(0,1,0),-car.angle)
       camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
       camera.quaternion.setFromAxisAngle(normal,-car.angle).multiply(body.quaternion)
       camera.rotateY(-orbit-car.steer*.15)
-      camera.rotateX(-.231+tilt+rock)
+      camera.rotateX((detail?-.585:thar?-.222:-.231)+tilt+rock)
       camera.updateMatrixWorld()
       cut=false
       return
@@ -82,7 +109,7 @@ export function followCamera(camera,obstacles,start=0){
     const pitch=grade.move(clamp((ground(car.x+4*a,car.s+4*b)-ground(car.x-3*a,car.s-3*b))/7,-.36,.39),6.5,dt,cut)
     const wide=mode===1,spot=mode===3
     if(mode===2&&!car.rolled){
-      eye.set(0,2.025,-1.21).applyQuaternion(body.quaternion).add(body.position)
+      eye.set(thar ? .41 : 0,thar?2.139:2.025,-1.21).applyQuaternion(body.quaternion).add(body.position)
       eye.applyAxisAngle(normal.set(0,1,0),-car.angle)
       camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
       camera.rotation.set(car.pitch-.14,-car.angle,car.roll*.8,'YXZ')
@@ -118,7 +145,10 @@ export function followCamera(camera,obstacles,start=0){
   return {reset,change,update,get mode(){return mode},get dragging(){return dragging},
     drag(delta,dy=0){
       dragging=true
-      if(mode===4){
+      if(mode===5){
+        orbit+=delta*.006
+        tilt=clamp(tilt+dy*.005,-.22,1.21)
+      }else if(mode===4||mode===6){
         orbit=clamp(orbit+delta*.004,-1.42,1.42)
         tilt=clamp(tilt-dy*.003,-.56,.43)
       }else orbit=(orbit+delta*.007)%tau

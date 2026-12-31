@@ -1,8 +1,9 @@
 // One immutable selection per drive. Reloading releases the previous GPU resources.
 export const vehicles=[
-  {id:'kestrel',name:'Kestrel',driver:'Mira Sen',type:'Expedition 4×4',body:2160,cg:1.04,torque:441,steer:.60,spring:1,pitch:1,roof:1.99,rear:-2.15},
+  {id:'kestrel',fairlead:.813,name:'Kestrel',driver:'Mira Sen',type:'Expedition 4×4',body:2160,cg:1.04,torque:441,steer:.60,spring:1,pitch:1,roof:1.99,rear:-2.15},
   {id:'gannet',name:'Gannet',driver:'Eli Park',type:'Trail pickup',body:2030,cg:.97,torque:490,steer:.56,spring:1.09,pitch:.86,roof:1.74,rear:-.83},
-  {id:'viper',name:'Viper',driver:'Zara Cruz',type:'Rock racer',body:1660,cg:.88,torque:472,steer:.68,spring:.81,pitch:1.24,roof:1.73,rear:-.81}
+  {id:'viper',open:true,name:'Viper',driver:'Zara Cruz',type:'Rock racer',body:1660,cg:.88,torque:472,steer:.68,spring:.81,pitch:1.24,roof:1.73,rear:-.81},
+  {id:'thar',name:'Thar 126',driver:'Arjun Rao',type:'Open-top trial 4×4',fairlead:1.092,open:true,body:1840,cg:1.01,torque:465,steer:.64,spring:.97,pitch:.78,roof:1.866,rear:-.694}
 ]
 export const trails=[
   {id:'mesa',name:'Red Mesa',type:'Sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},

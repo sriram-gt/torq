@@ -7,11 +7,11 @@ export function cableSpan(c,tree){
   const a=Math.sin(c.angle),b=Math.cos(c.angle)
   const dx=tree.x-c.x,ds=tree.s-c.s
   const side=dx*b-ds*a,forward=dx*a+ds*b-nose
-  const rise=tree.y-c.y-.81
+  const rise=tree.y-c.y-vehicle.fairlead
   return {side,forward,rise,distance:Math.hypot(side,forward,rise)}
 }
 export function anchors(c){
-  if(vehicle.id!=='kestrel')return []
+  if(!vehicle.fairlead)return []
   const choices=[]
   for(const tree of c.obstacles){
     if(!tree.anchor)continue

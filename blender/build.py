@@ -1,7 +1,7 @@
 """Run with Blender --background --factory-startup --python blender/build.py."""
 import bpy, bmesh, os, sys
 model=sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'kestrel'
-colors={'kestrel':'F69B1B','gannet':'168AA6','viper':'DE3625'}
+colors={'kestrel':'F69B1B','gannet':'168AA6','viper':'DE3625','thar':'202831'}
 from math import pi, sin, cos, radians as rad
 from mathutils import Matrix, Vector
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -29,8 +29,8 @@ white=mat('Lamp','ffeacd',.23,.21)
 orange=mat('Recovery','ed3912',.27)
 sand=mat('Lettering','f5e6bd',.12)
 marker=mat('Indicator','F27C18',.24,.25)
-alloy=mat('Forged bronze',{'kestrel':'AB8759','gannet':'89959E','viper':'CEAC61'}[model],.68,.32)
-coil=mat('Spring enamel','F98D18',.32,.28)
+alloy=mat('Cobalt alloy' if model=='thar' else 'Forged bronze',{'kestrel':'AB8759','gannet':'89959E','viper':'CEAC61','thar':'1656BC'}[model],.68,.32)
+coil=mat('Spring enamel','AAA698' if model=='thar' else 'F98D18',.32,.28)
 reverse=mat('Reverse','D1D6DA',.18,.2)
 stop=mat('Stop strip','B21009',.16,.24)
 cast=mat('Cast iron','575758',.66,.56)
@@ -175,7 +175,10 @@ for s in (-1,1):
         box((s*.367,y,.8 if abs(y)>1 else .573),(.092,.031,.02),hub,.004,name='Line clip')
 for y in (-2.23,-.77,.61,2.24):
     box((0,y,.804),(.9,.115,.123),hub,.012,name='Cross member')
-box((0,0,1.016),(1.215,4.59,.19),black,.03,name='Floor pan')
+if model=='thar':
+    box((0,0,.94),(1.215,4.48,.096),black,.013,name='Floor pan')
+else:
+    box((0,0,1.016),(1.215,4.59,.19),black,.03,name='Floor pan')
 box((0,0,.742),(.584,.755,.353),cast,.065,name='Transfer case')
 for end in (-1,1):
     drum((0,end*.37,.707),.105,.112,cast,'y')
@@ -210,11 +213,12 @@ for y in (-.545,-.141,.255,.545):
     box((.57,y,.531),(.194,.052,.013),cast,.003,name='Fuel rail saddle')
     box((.654,y,.57),(.02,.05,.087),hub,.004,name='Saddle tab')
     for x in (.493,.651):fastener((x,y,.52),'z',.009)
-box((0,1.995,.715),(.652,.427,.277),cast,.052,name='Oil sump')
-box((0,2.023,.535),(.771,.424,.038),guard,.009,(.24,0,0),'Sump skid')
+lift=.137 if model=='thar' else 0
+box((0,1.995,.715+lift),(.652,.427,.277),cast,.052,name='Oil sump')
+box((0,2.023,.535+lift),(.771,.424,.038),guard,.009,(.24,0,0),'Sump skid')
 for x in (-.32,-.16,0,.16,.32):
-    box((x,2.005,.508),(.041,.319,.03),guard,.009,(.24,0,0),'Sump rib')
-    fastener((x,2.19,.551))
+    box((x,2.005,.508+lift),(.041,.319,.03),guard,.009,(.24,0,0),'Sump rib')
+    fastener((x,2.19,.551+lift))
 box((0,-2.033,.713),(.756,.471,.317),trim,.062,name='Fuel tank')
 box((0,-2.033,.561),(.747,.449,.039),cast,.015,name='Tank shield')
 for x in (-.241,.241):
@@ -565,7 +569,13 @@ def viper():
     for i in range(6):box((0,2.348,1.052+i*.055),(.788,.049,.022),hub,.006)
     race_hardware()
 
-{'kestrel':kestrel,'gannet':gannet,'viper':viper}[model]()
+if model=='thar':
+    # Give the custom coachwork access to the same mesh and finishing tools.
+    import runpy
+    custom=runpy.run_path(os.path.join(root,'blender','thar.py'),init_globals=globals())
+    custom['thar']()
+else:
+    {'kestrel':kestrel,'gannet':gannet,'viper':viper}[model]()
 
 # The pipe drops outside the left rail, rises over the rear axle then exits
 # below the bumper. Use hollow rolled edges at the visible end.
@@ -627,6 +637,7 @@ def spring(length,turns=7):
 for axle,end in [('F',1),('R',-1)]:
     y=1.5*end
     rig(axle+'Axle',(0,y,.521))
+    axle_group=parent
     drum((0,0,0),.073,1.929,trim,'x',.006,16)
     drum((0,0,0),.173,.389,cast,'x',.064,24)
     drum((0,end*.115,0),.166,.105,hub,'y',.019,16)
@@ -674,21 +685,37 @@ for axle,end in [('F',1),('R',-1)]:
     for i in range(7):ring((0,0,.474+i*.016),.059,.009,trim,'z')
     for side,s in [('L',-1),('R',1)]:
         key=axle+side
-        base=(s*.671,y,.588)
-        top=(s*.505,y-.211*end,1.209)
-        parent=body
-        box(top,(.212,.234,.153),trim,.027,name='Shock tower')
+        if model=='thar' and axle=='F':
+            # Forward-set coilovers with gusseted lower eyes on the live axle.
+            parent=axle_group
+            base=(s*.672,y+.18,.588)
+            top=(s*.704,y+.305,1.313)
+            box((s*.672,.139,.037),(.125,.228,.067),trim,.009,name='Forward shock shoe')
+            for d in (-1,1):
+                bar((s*.672+d*.048,.015,-.058),(s*.672+d*.048,.21,.04),.014,hub)
+            parent=body
+            box(top,(.211,.219,.077),hub,.015,name='Raised shock turret')
+            drum(top,.101,.056,trim,'z')
+            bar((s*.44,y+.269,.947),(s*.67,y+.291,1.318),.033,trim)
+            for d in (-1,1):
+                fastener((s*.704+d*.073,y+.305,1.279),'z',.012)
+        else:
+            base=(s*.671,y,.588)
+            top=(s*.505,y-.211*end,1.209)
+            parent=body
+            box(top,(.212,.234,.153),trim,.027,name='Shock tower')
         L=rig(key+'Damper',base,top)
-        # 0.454 m sleeve and 0.483 m piston overlap even at full droop.
+        # Keep the piston inside the sleeve even at full droop.
         drum((0,0,.219),.042,.428,hub,'z',.009,16)
         drum((0,0,.43),.05,.048,hub,'z',.005,16)
         drum((0,0,.051),.099,.024,hub,'z',.004,16)
         drum((0,0,0),.036,.128,hub,'x',.005,12)
         rig(key+'Piston',top,Vector(top)*2-Vector(base))
-        drum((0,0,-.2415),.021,.483,steel,'z',0,12)
+        rod=.574 if model=='thar' and axle=='F' else .483
+        drum((0,0,-rod*.5),.021,rod,steel,'z',0,12)
         drum((0,0,-.04),.097,.027,steel,'z',.004,16)
         rig(key+'Spring',base,top)
-        spring(L)
+        spring(L,10 if model=='thar' else 7)
         link(key+'Lower',(s*.567,y-.039*end,.447),(s*.424,.445*end,.715),.035,hub)
         link(key+'Upper',(s*.246,y-.053*end,.608),(s*.426,.658*end,.819),.026,trim)
         rig(key+'Knuckle',(s*1.017,y,.521))
@@ -766,7 +793,8 @@ def wheel():
         a=i*pi/3
         drum((.249,.086*sin(a),.086*cos(a)),.014,.028,steel,'x',.002,6)
 parent=group('FR',(1.017,1.5,.521))
-wheel()
+if model=='thar':custom['blue_wheel'](tire_casing,emboss)
+else:wheel()
 # Apply modifiers and batch by assembly for efficient export
 def batch(g):
     bpy.ops.object.select_all(action='DESELECT')
@@ -782,7 +810,7 @@ def batch(g):
     return ob
 tire=batch(parent)
 road_wheels=[parent]
-spare={'kestrel':(.342,-2.586,1.441,-pi/2),'gannet':(0,-1.48,1.498,0),'viper':(0,-1.797,1.554,0)}
+spare={'thar':(.102,-2.593,1.477,-pi/2),'kestrel':(.342,-2.586,1.441,-pi/2),'gannet':(0,-1.48,1.498,0),'viper':(0,-1.797,1.554,0)}
 for n,x,y,z,angle in [('FL',-1.017,1.5,.521,pi),('RR',1.017,-1.5,.521,0),('RL',-1.017,-1.5,.521,pi),('Spare',*spare[model])]:
     g=group(n,(x,y,z))
     if n=='Spare':g.parent=body
@@ -790,7 +818,7 @@ for n,x,y,z,angle in [('FL',-1.017,1.5,.521,pi),('RR',1.017,-1.5,.521,0),('RL',-
     scene.collection.objects.link(clone)
     clone.parent=g
     clone.rotation_euler.z=angle
-    if n=='Spare' and model!='kestrel':
+    if n=='Spare' and model not in ('kestrel','thar'):
         clone.rotation_euler=(Matrix.Rotation(rad(27 if model=='viper' else 0),3,'X')@Matrix.Rotation(-pi/2,3,'Y')).to_euler()
     if n!='Spare':road_wheels.append(g)
 # Each disc is part of a road wheel's rotating assembly. The tailgate spare

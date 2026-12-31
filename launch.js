@@ -6,7 +6,8 @@ import {setTimeout as sleep} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
 
 const env=process.env
-const url='http://127.0.0.1:'+Number(env.PORT||43184)+'/'
+const port=Number(env.PORT||43184)
+const url='http://127.0.0.1:'+port+'/'+(process.argv[2]==='thar'?'?vehicle=thar&trail=kiln&view=front':'')
 async function ready(){
   try{
     const page=await fetch(url,{signal:AbortSignal.timeout(800)})
@@ -25,7 +26,9 @@ if(!await ready()){
 const chrome=[env.ProgramFiles,env['ProgramFiles(x86)'],env.LOCALAPPDATA].filter(Boolean)
   .map(root=>join(root,'Google','Chrome','Application','chrome.exe')).find(existsSync)
 if(chrome){
-  start(chrome,['--user-data-dir='+join(env.LOCALAPPDATA,'Torq','Chrome'),'--no-first-run','--no-default-browser-check',
+  // Keep autoplay and the GPU process local to this game instance.
+  const profile=join(env.LOCALAPPDATA,'Torq',port===43184?'Chrome':'Chrome-'+port)
+  start(chrome,['--user-data-dir='+profile,'--autoplay-policy=no-user-gesture-required','--no-first-run','--no-default-browser-check',
     '--force_high_performance_gpu','--use-angle=d3d11','--start-maximized','--app='+url],false)
 }else{
   console.log('Chrome was not found. Open '+url+' in a WebGL 2 browser.')

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {attach,anchors,cableSpan,nose} from './recovery.js'
+import {vehicle} from './catalog.js'
 import {ground} from './sim.js'
 
 export function winch(scene,body,c,notice){
@@ -36,9 +37,9 @@ export function winch(scene,body,c,notice){
     hook.visible=!inspecting
     if(inspecting)return
     body.updateWorldMatrix(true,false)
-    start.set(0,.813,-nose).applyMatrix4(body.matrixWorld)
+    start.set(0,vehicle.fairlead,-nose).applyMatrix4(body.matrixWorld)
     if(!active){
-      hook.position.set(.08,.77,-2.596).applyMatrix4(body.matrixWorld)
+      hook.position.set(.08,vehicle.fairlead-.043,-2.596).applyMatrix4(body.matrixWorld)
       body.getWorldQuaternion(hook.quaternion)
       return
     }

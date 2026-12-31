@@ -2,7 +2,7 @@
 
 # TORQ
 
-**Three drivers · Nine trails · Up to fourteen checkpoints**
+**Four drivers · Nine trails · Up to 75 checkpoints**
 
 [Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md)
 
@@ -13,6 +13,10 @@
 Pick a line over sandstone shelves, carry momentum through wet ruts or brake before the gravel drops away into the sea. **Torq** is a single-player off-road time trial built with Three.js and Blender. Each vehicle can tackle every route by day or at night.
 
 ## Review build
+
+[**Play Thar 126**](Play%20Thar.cmd) opens Sunken Kiln in the new open-top 4×4. Drag to orbit, press **C** for the dashboard, or press **V** to sit behind the wheel on the right. **W** drives away in chase view from the exterior preview and in cabin view from the dashboard.
+
+[Exterior](docs/review-thar.jpg) · [Dashboard](docs/review-thar-dash.jpg) · [Driver’s view](docs/review-thar-cabin.jpg) · [Live preview](http://127.0.0.1:43185/?vehicle=thar&trail=kiln&view=front)
 
 [Garage](docs/review-selection.jpg) · [Kestrel cabin](docs/review-kestrel.jpg) · [Gannet cabin](docs/review-gannet.jpg) · [Viper cabin](docs/review-viper.jpg) · [Recovery winch](docs/review-winch.jpg)
 
@@ -29,13 +33,15 @@ Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review serve
 
 [Rain preview](docs/review-rain.jpg) · [Snow preview](docs/review-snow.jpg) · [Try the Kestrel wipers](http://127.0.0.1:43185/?trail=kiln&weather=rain&view=cabin)
 
-Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. The Kestrel and Gannet have automatic wipers. The Viper has an open cockpit.
+Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. The Kestrel, Gannet and Thar have automatic wipers. The Viper has an open cockpit.
 
-**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Sound is enabled on the first key, tap or click. Choose flags or posts under **Pause → Trail markers**.
+**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Choose flags or posts under **Pause → Trail markers**.
 
-All three vehicles can drive any course. **V** enters or leaves the cabin. Drag to look around. Switch lighting with **N** or the sun and moon button. The change takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
+The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 
-For a recovery test, start [Flint Stair](http://127.0.0.1:43185/?trail=flint) in the Kestrel. Stop near a tree with an amber strap and press **F** to attach. **B** cycles eligible trees and **E** reels while held. Watch the orange line on the map and the load in kN. Release **E** to let the line go slack, then **F** to disconnect. The front winch selects unobstructed forward anchors within 42 metres. **R** still recovers the vehicle at the last checkpoint.
+All four vehicles can drive any course. **V** enters or leaves the cabin. Drag to look around. Switch lighting with **N** or the sun and moon button. The change takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
+
+For a recovery test, start [Flint Stair](http://127.0.0.1:43185/?trail=flint) in the Kestrel or Thar. Stop near a tree with an amber strap and press **F** to attach. **B** cycles eligible trees and **E** reels while held. Watch the orange line on the map and the load in kN. Release **E** to let the line go slack, then **F** to disconnect. The front winch selects unobstructed forward anchors within 42 metres. **R** still recovers the vehicle at the last checkpoint.
 
 ## Play locally
 
@@ -66,7 +72,9 @@ The exported vehicles are included. Once Three.js is installed, you can play off
 | ![Yellow Kestrel 4×4](assets/kestrel.jpg) | ![Teal Gannet pickup](assets/gannet.jpg) | ![Red Viper rock racer](assets/viper.jpg) |
 | **Expedition 4×4** · The heaviest rig, with a roof rack and rear-mounted spare. Ease it over ledges in low range. | **Trail pickup** · A single cab, open bed and the most engine torque in the lineup. Feed in throttle gently on loose climbs. | **Rock racer** · A low, light tubular cage with exposed suspension. The tightest steering makes quick line changes possible. |
 
-[View the vehicle and trail selector](docs/garage.jpg)
+**Thar 126** · Arjun Rao’s open-top trial truck has a raised winch, blue beadlocks and a right-hand-drive cockpit. The [dashboard view](http://127.0.0.1:43185/?vehicle=thar&trail=kiln&view=dash) shows the instruments, pedals and twin levers.
+
+[View the vehicle and trail selector](docs/review-selection.jpg)
 
 ## Trails
 
@@ -84,11 +92,12 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 | --- | --- | --- | --- |
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
 | **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
-| **Space** | Handbrake | **C** | Cycle chase, wide, hood, spotter and cabin views |
+| **Space** | Handbrake | **C** | Cycle views, including the Thar exterior and dashboard |
 | **L** | Cycle 4H, 4L and 2H below 5 km/h | **Drag** | Orbit the camera |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
 | **R** | Recover to the last gate | **M** | Mute or restore sound |
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
+| **F / B** | Attach or release winch / cycle anchors | **Hold E** | Reel in winch |
 | **Arrow keys** | Drive and steer | **Esc / P** | Pause, restart or change graphics |
 
 ## Underbody
@@ -116,9 +125,9 @@ npm test
 npm run bench
 ```
 
-Tests cover all 27 vehicle and route pairings, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
+Tests cover all 36 vehicle and route pairings, sound at idle, vehicle geometry, traction, suspension, controls and recovery. The Node benchmark measures simulation time. Use the browser profile above to measure rendering.
 
-Editable Blender sources are included for [Kestrel](blender/Kestrel.blend), [Gannet](blender/Gannet.blend) and [Viper](blender/Viper.blend). To regenerate a model with Blender 4.5 LTS on your PATH, pass `kestrel`, `gannet` or `viper` to [build.py](blender/build.py).
+Editable Blender sources are included for [Kestrel](blender/Kestrel.blend), [Gannet](blender/Gannet.blend), [Viper](blender/Viper.blend) and [Thar 126](blender/Thar.blend). To regenerate a model with Blender 4.5 LTS on your PATH, pass `kestrel`, `gannet`, `viper` or `thar` to [build.py](blender/build.py).
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P blender/build.py -- gannet

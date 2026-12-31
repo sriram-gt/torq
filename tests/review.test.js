@@ -10,7 +10,7 @@ test('Six trial courses have unique stations, artwork and drivers assigned to ea
   const {stat}=await import('node:fs/promises')
   const trials=trails.filter(t=>t.biome)
   assert.equal(trials.length,6)
-  assert.equal(new Set(vehicles.map(v=>v.driver)).size,3)
+  assert.equal(new Set(vehicles.map(v=>v.driver)).size,vehicles.length)
   for(const t of trials){
     assert.ok(t.gates.length>=60)
     assert.ok(t.km>=8&&t.km<=10)

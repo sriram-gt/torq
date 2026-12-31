@@ -57,60 +57,70 @@ function build(ctx){
   return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,splatter}
 }
 
-export function makeSound(){
-  let ctx,mix,enabled=true,audible=false,sleepTimer
+export function makeSound(onState=()=>{}){
+  let ctx,mix,enabled=true,audible=false,paused=false,sleepTimer
   let lastContacts,lastSpeed,lastPeak,lastRange,lastLock,impact=0
-  function mute(){
-    if(!audible&&sleepTimer)return
-    audible=false;lastContacts=null;impact=0
-    mix.master.setTargetAtTime(0,ctx.currentTime,.012)
-    // Let the fade finish before handing back the audio hardware.
-    sleepTimer=setTimeout(()=>{if(!audible)ctx.suspend().catch(()=>{})},150)
+  // Create the graph during loading. The first simulation frame fades in
+  // the idle RPM even if the player never touches a driving control.
+  const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
+  try{
+    ctx=new Audio()
+    mix=build(ctx)
+  }catch{
+    ctx?.close()
+    onState('unavailable')
+    return {toggle:()=>false,pause(){},update(){}}
   }
-  function start(){
-    if(!enabled)return false
-    if(ctx?.state==='running')return true
-    if(!ctx){
-      const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
-      if(!Audio)return false
-      try{
-        ctx=new Audio()
-        mix=build(ctx)
-      }catch{
-        ctx?.close();ctx=null
-        return false
-      }
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)mute()})
+  const active=()=>enabled&&!paused&&!document.hidden
+  function report(){
+    const waiting=active()&&ctx.state!=='running'
+    onState(!enabled?'muted':waiting?'waiting':'on')
+  }
+  function wake(){
+    clearTimeout(sleepTimer)
+    if(ctx.state!=='running')ctx.resume().catch(report)
+  }
+  function sync(){
+    if(active())wake()
+    else{
+      audible=false;lastContacts=null;impact=0
+      mix.master.setTargetAtTime(0,ctx.currentTime,.012)
+      // Let the fade finish before handing back the audio hardware.
+      clearTimeout(sleepTimer)
+      sleepTimer=setTimeout(()=>{if(!active())ctx.suspend().catch(()=>{})},150)
     }
-    clearTimeout(sleepTimer);sleepTimer=null
-    ctx.resume().catch(()=>{})
-    return true
+    report()
+  }
+  function pause(value){
+    if(paused===value)return
+    paused=value
+    sync()
   }
   function toggle(){
+    // If the browser blocked playback, the first click should start it.
+    if(active()&&ctx.state!=='running'){wake();return true}
     enabled=!enabled
-    if(!enabled){if(ctx)mute();return false}
-    if(!start())enabled=false
+    sync()
     return enabled
   }
-  // Browser autoplay policies can require a gesture before AudioContext starts.
-  const events=['pointerdown','keydown','touchend']
-  function unlock(){
-    if(enabled&&start()&&ctx.state==='running'){
-      for(const event of events)removeEventListener(event,unlock,true)
-    }
+  // Tabs with autoplay restrictions can resume on any permitted gesture.
+  // Leave the speaker and M to toggle() so a single press never toggles twice.
+  function unlock(e){
+    if(!active()||ctx.state==='running'||e.code==='KeyM'||e.target?.closest?.('#audio'))return
+    wake()
   }
-  for(const event of events)addEventListener(event,unlock,true)
-  function update(car,input,dt,paused,mode){
-    if(!enabled||!ctx)return
-    if(paused||document.hidden){mute();return}
+  ctx.addEventListener('statechange',report)
+  document.addEventListener('visibilitychange',sync)
+  for(const event of ['pointerdown','keydown','touchend'])addEventListener(event,unlock,true)
+  sync()
+  function update(car,input,dt,mode){
+    if(!active()||ctx.state!=='running')return
     const now=ctx.currentTime
     if(!audible){
-      clearTimeout(sleepTimer);sleepTimer=null
-      if(ctx.state!=='running')ctx.resume().catch(()=>{})
       audible=true
       mix.master.setTargetAtTime(.68,now,.04)
     }
-    const hood=mode===2,cabin=mode===4&&vehicle.id!=='viper'
+    const hood=mode===2,cabin=mode===4&&!vehicle.open
     const damp=cabin?.56:1
     const speed=Math.hypot(car.speed,car.slide),travel=unit(speed/19)
     const revs=unit((car.rpm-820)/3780)
@@ -158,5 +168,5 @@ export function makeSound(){
     mix.thump.gain.setTargetAtTime(1.85*impact,now,.009)
     mix.thump.hz.setTargetAtTime(85+90*impact,now,.012)
   }
-  return {toggle,update}
+  return {toggle,pause,update}
 }

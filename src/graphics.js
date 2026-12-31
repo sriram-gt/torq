@@ -3,7 +3,7 @@ import {CSM} from 'three/addons/csm/CSM.js'
 import {postPipeline} from './post.js'
 import {sunDir,moonDir} from './materials.js'
 import {clamp} from './sim.js'
-import {trail,forest,coast} from './catalog.js'
+import {trail,forest,coast,vehicle} from './catalog.js'
 
 // Vehicle AO is projected into the actual trail fragment. A plane beneath
 // the body would cut through sandstone or float when the suspension extends.
@@ -80,11 +80,21 @@ export function graphics(canvas,gpu){
   const post=gpu?gpu.pipeline(scene,camera):postPipeline(renderer,camera)
   const hemi=new T.HemisphereLight()
   scene.add(hemi)
-  let inside=false,preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
+  let cameraMode=0,inside=false,preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
   const benchmarking=new URLSearchParams(location.search).get('profile')==='run'
+  function fieldOfView(){
+    const tall=camera.aspect<1
+    // Keep the same camera distance across aspect ratios. Moving away
+    // from the vehicle in portrait would take the lens behind the trees.
+    if(cameraMode===5)return T.MathUtils.radToDeg(2*Math.atan(Math.max(.166,.27/camera.aspect)))
+    if(!inside)return tall?66:53
+    if(cameraMode===6)return T.MathUtils.clamp(T.MathUtils.radToDeg(2*Math.atan(.74/camera.aspect)),62,92)
+    if(tall)return 87
+    return vehicle.id==='thar'?77:72
+  }
   function resize(){
     camera.aspect=benchmarking?16/9:innerWidth/innerHeight
-    camera.fov=inside?(camera.aspect<1?87:72):camera.aspect<1?66:53
+    camera.fov=fieldOfView()
     // Auto starts at a 1080p pixel budget even on high-DPI laptop displays.
     const budget=preset==='Quality'?3686400:2073600
     const ratio=Math.min(devicePixelRatio,1.56,Math.sqrt(budget/(innerWidth*innerHeight)))*scale
@@ -243,10 +253,11 @@ export function graphics(canvas,gpu){
     renderer.info.reset()
     post.render(scene,scene.background?0:night,dt,speed)
   }
-  function cabin(enabled){
-    if(inside===enabled)return
+  function cabin(enabled,mode=0){
+    if(inside===enabled&&mode===cameraMode)return
+    cameraMode=mode
     inside=enabled
-    camera.fov=inside?(camera.aspect<1?87:72):camera.aspect<1?66:53
+    camera.fov=fieldOfView()
     camera.updateProjectionMatrix()
     csm.updateFrustums()
   }

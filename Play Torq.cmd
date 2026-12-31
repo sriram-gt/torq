@@ -14,6 +14,10 @@ if not exist "node_modules\three\build\three.module.js" (
 )
 setlocal
 set PORT=43185
-node launch.js
+if /i "%~1"=="thar" (
+  node launch.js thar
+) else (
+  node launch.js
+)
 if errorlevel 1 pause
 endlocal

@@ -19,6 +19,15 @@ import {windshield} from './windshield.js'
 import {rainfall} from './rain.js'
 import {vehicle,trail,vehicles,trails,winter,isWinter} from './catalog.js'
 
+const sound=makeSound(state=>{
+  const button=$('audio'),on=state==='on'
+  button.dataset.state=state
+  button.disabled=state==='unavailable'
+  button.title={on:'Mute (M)',muted:'Enable sound (M)',waiting:'Start sound (M)',unavailable:'Sound unavailable'}[state]
+  button.setAttribute('aria-label',button.title)
+  button.setAttribute('aria-pressed',on)
+  $('waves').setAttribute('d',on?'M16 8q4 4 0 8m3-11q7 7 0 14':'m17 10 4 4m0-4-4 4')
+})
 let canvas=$('view')
 document.title='Torq — '+trail.name+' / '+vehicle.name
 $('trailName').textContent=trail.name.toUpperCase()
@@ -102,21 +111,29 @@ scene.add(truck)
 const effects=makeEffects(scene,truck,tracks)
 applyFinishes(truck)
 const cabin=buildCabin(rig.body)
-const recovery=vehicle.id==='kestrel'?winch(scene,rig.body,car,notice):null
+const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
-const wipe=vehicle.id==='viper'?null:windshield(rig.body,vehicle.id==='gannet')
+const wipe=vehicle.id==='viper'?null:windshield(rig.body,vehicle.id)
 const rain=winter?null:rainfall(scene)
 const refreshMirrors=mirrors(renderer,scene,rig.body)
 const inspection=inspectionCamera(camera,truck,rig.body)
-const view=followCamera(camera,obstacles,params.get('view')==='cabin'?4:0)
+const startView=vehicle.id==='thar'?{cabin:4,front:5,dash:6}:{cabin:4}
+const selectedView=params.get('view')
+const view=followCamera(camera,obstacles,Object.hasOwn(startView,selectedView)?startView[selectedView]:0)
 function setCabin(){
-  const inside=!inspecting&&view.mode===4
+  const inside=!inspecting&&(view.mode===4||view.mode===6)
   document.body.classList.toggle('cabin',inside)
-  gfx.cabin(inside)
-  cabin(car,inside,performance.now())
+  document.body.classList.toggle('showroom',!inspecting&&view.mode>=5)
+  $('photoHint').hidden=inspecting||view.mode<5
+  if(view.mode>=5){
+    const name=view.mode===5?'Thar 126 · Open top':'Thar 126 · Dashboard'
+    const guide=matchMedia('(pointer:coarse)').matches?'Drag to look · Tap camera to switch':'Drag to look · C to switch · W to drive'
+    $('photoHint').textContent=name+'    /    '+guide
+  }
+  gfx.cabin(inside,inspecting?0:view.mode)
+  cabin(car,inside,performance.now(),!inspecting&&view.mode===6)
   recovery?.update(inspecting)
 }
-const sound=makeSound()
 await loading('Preparing vehicle and trail…')
 let paused=false,idle=0,toastTimer,quality=0
 let inspecting=false,night=params.get('time')==='night'
@@ -198,11 +215,16 @@ function period(dark){
   $('day').setAttribute('aria-pressed',!dark)
   $('night').setAttribute('aria-pressed',dark)
 }
+function setPaused(open){
+  paused=open
+  sound.pause(paused||inspecting)
+  input.clear()
+  idle=0
+}
 function garage(){
   if(inspecting||picker.open)return
   wasPaused=paused
-  paused=true
-  input.clear()
+  setPaused(true)
   rainButton('rainChoice',car.weather.raining)
   selectVehicle();selectTrail();period(night)
   picker.showModal()
@@ -211,7 +233,7 @@ $('garage').onclick=$('choose').onclick=garage
 $('day').onclick=()=>period(false)
 $('night').onclick=()=>period(true)
 $('cancelDrive').onclick=()=>picker.close()
-picker.onclose=()=>{paused=wasPaused;input.clear();idle=0}
+picker.onclose=()=>setPaused(wasPaused)
 $('startDrive').onclick=()=>{
   const options=new URLSearchParams({vehicle:$('vehicles').dataset.id,trail:$('trails').dataset.id,
     time:$('night').getAttribute('aria-pressed')==='true'?'night':'day',quality:presets[quality]})
@@ -221,6 +243,7 @@ $('startDrive').onclick=()=>{
   options.set('markers',scene.userData.flags?'flags':'posts')
   if(params.get('profile')==='live')options.set('profile','live')
   if(view.mode===4)options.set('view','cabin')
+  else if(options.get('vehicle')==='thar')options.set('view',view.mode===6?'dash':'front')
   location.search=options.toString()
 }
 function notice(message){
@@ -230,7 +253,7 @@ function notice(message){
   toastTimer=setTimeout(()=>$('toast').hidden=true,1760)
 }
 function menu(open){
-  paused=open;input.clear();idle=0
+  setPaused(open)
   $('menu').hidden=!open
   $('resume').hidden=$('reset').hidden=car.finished
   $('menu').querySelector('h1').textContent=car.finished?'Trail complete':'Paused'
@@ -255,8 +278,7 @@ focusButtons.forEach((b,i)=>b.onclick=()=>focusPart(i))
 function inspect(){
   gpu?.cut()
   inspecting=!inspecting
-  input.clear()
-  idle=0
+  setPaused(paused)
   document.body.classList.toggle('inspecting',inspecting)
   $('inspection').hidden=!inspecting
   $('menu').hidden=inspecting||!paused
@@ -290,12 +312,7 @@ const actions={
   cabin(){changeView(view.mode===4?0:4)},
   winch(){if(!paused&&!inspecting&&recovery){recovery.toggle();idle=0}},
   cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.toggle(true);idle=0}},
-  sound(){
-    const on=sound.toggle()
-    $('audio').title=on?'Mute (M)':'Enable sound (M)'
-    $('audio').setAttribute('aria-pressed',on)
-    $('waves').setAttribute('d',on?'M16 8q4 4 0 8m3-11q7 7 0 14':'m17 10 4 4m0-4-4 4')
-  },
+  sound(){sound.toggle()},
   range(){
     if(paused||inspecting)return
     if(!car.cycleRange())return notice('Slow to 5 km/h to shift range')
@@ -357,7 +374,8 @@ function frame(now){
   then=now
   const cmd=profile?.run?profile.drive(car):input.read()
   if(!inspecting)advanceLight(dt)
-  sound.update(car,cmd,dt,paused||inspecting,view.mode)
+  if(view.mode>=5&&cmd.gas&&!paused&&!inspecting)changeView(view.mode===6?4:0)
+  sound.update(car,cmd,dt,view.mode)
   if(inspecting||paused){
     if(!idle){
       if(inspecting)inspection.update()
@@ -385,7 +403,7 @@ function frame(now){
   if(idle<3.5){
     idle+=dt
     rig.update(car,cmd,dt)
-    cabin(car,view.mode===4,now)
+    cabin(car,view.mode===4||view.mode===6,now,view.mode===6,cmd)
     recovery?.update(false)
     effects.update(car,dt)
     scene.userData.tide?.(dt)
@@ -393,7 +411,7 @@ function frame(now){
     rain?.(car,dt,phase)
     wipe?.(car.weather.rain,car.speed,dt)
     view.update(car,rig.body,dt)
-    refreshMirrors(view.mode===4,now)
+    refreshMirrors(view.mode===4||view.mode===6,now)
     hud(car,camera,now)
     const renderStart=performance.now()
     gfx.render(dt,car.speed)

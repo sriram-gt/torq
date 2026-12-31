@@ -6,6 +6,7 @@ import {vehicle} from './catalog.js'
 const mounts={
   kestrel:[1.225,1.797,-.595,.196,.156],
   gannet:[1.213,1.761,-.588,.19,.13],
+  thar:[1.123,1.829,-.756,.173,.173],
   viper:[1.121,1.755,-.673,.13,.084]
 }
 export function mirrors(renderer,scene,body){
@@ -14,7 +15,7 @@ export function mirrors(renderer,scene,body){
   eye.layers.enable(1)
   const panels=[-1,1].map(side=>{
     const target=new T.RenderTarget(224,Math.round(224*h/w),{type:T.HalfFloatType})
-    const face=new T.PlaneGeometry(w,h)
+    const face=vehicle.id==='thar'?new T.CircleGeometry(w/2,48):new T.PlaneGeometry(w,h)
     const uv=face.attributes.uv
     for(let i=0;i<uv.count;i++){
       uv.setX(i,1-uv.getX(i))

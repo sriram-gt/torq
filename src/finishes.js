@@ -47,6 +47,7 @@ const finishes={
   'Steel':[.25,.027,.38,.13], 'Brushed skid alloy':[.45,.062,.94,.39],
   'Cast iron':[.32,.16,.26,.52], 'Heat stained stainless':[.36,.05,.33,.34],
   'Graphite':[.21,.07,.19,.27], 'Forged bronze':[.15,.04,.2,.21],
+  'Cobalt alloy':[.13,.031,.16,.12], 'Drawn tube':[.13,.046,.11,.19],
   'Recovery':[.22,.074,.21,.15], 'Spring enamel':[.089,.03,.11,.09]
 }
 export function applyFinishes(truck){

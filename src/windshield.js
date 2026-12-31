@@ -22,23 +22,25 @@ function bead(){
   return new T.CanvasTexture(canvas)
 }
 
-// Glazing dimensions and rakes match the two enclosed Blender bodies.
+// Glazing dimensions and rakes match the Blender bodies.
 // Drops live in pane coordinates so the blade can physically clear its arc.
-export function windshield(body,pickup){
+export function windshield(body,id){
+  const pickup=id==='gannet',thar=id==='thar'
   const pane=new T.Group()
   pane.name='Windshield weather'
-  pane.rotation.x=(pickup?29:25)*Math.PI/180
-  pane.position.set(0,pickup?1.83:1.858,pickup?-1.006:-.959)
-  pane.translateZ(pickup?-.031:-.016)
+  pane.rotation.x=(thar?10:pickup?29:25)*Math.PI/180
+  pane.position.set(0,thar?1.968:pickup?1.83:1.858,thar?-.772:pickup?-1.006:-.959)
+  pane.translateZ(thar?-.029:pickup?-.031:-.016)
   body.add(pane)
-  const width=pickup?1.85:1.75,height=pickup?.70:.59,radius=height*.96
-  const pivots=pickup?[-.73,.115]:[-.665,.12]
+  const width=thar?1.65:pickup?1.85:1.75,height=thar?.545:pickup?.70:.59,radius=height*.96
+  const park=thar ? .244 : .105, sweep=thar ? .739 : .81
+  const pivots=thar?[-.681,.126]:pickup?[-.73,.115]:[-.665,.12]
   const metal=new T.MeshStandardMaterial({color:0x242933,metalness:.65,roughness:.36})
   const rubber=new T.MeshStandardMaterial({color:0x10141b,roughness:.8})
   const arms=pivots.map(x=>{
     const pivot=new T.Group()
     pane.add(pivot);pivot.position.set(x,-height/2+.029,0)
-    pivot.rotation.z=.105
+    pivot.rotation.z=park
     function part(material,x,y,z,length,h,d,angle=0){
       const m=new T.Mesh(new T.BoxGeometry(length,h,d),material)
       m.position.set(x,y,z);m.rotation.z=angle
@@ -57,14 +59,14 @@ export function windshield(body,pickup){
   drops.visible=drops.frustumCulled=false
   pane.add(drops)
   const water=[],rnd=random(7753),matrix=new T.Matrix4(),tau=2*Math.PI
-  let cycle=0,prev=.105
+  let cycle=0,prev=park
   return (rain,speed,dt)=>{
     if(!rain&&!cycle&&!water.length)return
     if(rain>.12||cycle){
       cycle+=dt*(.52+.44*rain)*tau
       if(cycle>=tau)cycle=rain>.12?cycle-tau:0
     }
-    const angle=.105+.81*(1-Math.cos(cycle))
+    const angle=park+sweep*(1-Math.cos(cycle))
     for(const pivot of arms)pivot.rotation.z=angle
     for(let i=Math.floor(dt*rain*(440+Math.abs(speed)*9)+rnd());i>0&&water.length<1100;i--){
       water.push({x:width*(rnd()-.5),y:height*(rnd()-.5),r:.0035+.009*rnd()**3,age:0})
