@@ -3,6 +3,7 @@ import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,en
 import {weightsAt,frost} from './surfaces.js'
 import {forest,coast,trail,winter} from './catalog.js'
 import {soilAt} from './moisture.js'
+import {verge} from './verge.js'
 import {edgeFlags} from './flags.js'
 import {recoveryTrees} from './trees.js'
 import {ridges,firs,ocean} from './biomes.js'
@@ -124,7 +125,9 @@ function dirt(scene,grain,contacts){
 function cliffs(scene,mat,obstacles,contacts){
   const rng=random(186+trail.seed),R=(l,h)=>mix(l,h,rng())
   const groups=new Map()
+  const shoals=[]
   function block(x,s,y,rx,rz,h,angle,detail){
+    if(coast&&y<0&&y+h>0)shoals.push({x,s,rx,rz,angle})
     const id=detail+':'+Math.sign(x)+':'+Math.floor(s/(detail===2?66:150))
     if(!groups.has(id))groups.set(id,buffer())
     const data=groups.get(id),origin=data.p.length/3
@@ -147,18 +150,24 @@ function cliffs(scene,mat,obstacles,contacts){
       const t=j===0?-.69:j===rows?1:j===rows-1?.974:(j-1)*.924/(rows-2)
       const alluvium=1-smooth(-.14,.39,t)
       const face=mix(.927,cap,smooth(.14,.93,t))+.365*alluvium
+      // Resistant beds overhang softer sediment. Adjacent ribs share
+      // elevations, while joints eat back into the vertical faces.
+      const ledge=!(forest||coast)&&j>1&&j<rows-1
+      const bed=(j+Math.floor(seed))%(3+Math.floor(seed%3))
+      const capRow=ledge&&bed===2
       const profile=face-(j===rows?.091:j===rows-1?.013:0)
+        +(ledge?(capRow?.048:bed===1?-.034:.012):0)
       for(let k=0;k<cols;k++){
         const {u,v,radial,lip,split}=ribs[k]
         const n=noise(seed+u*4.1+t*2.06,v*4.6+t*4.1)
         const scallop=.041*noise(seed+u*1.6+t*1.31,v*1.9+t*3.5)
         const d=radial*profile+scallop+.033*n
         const X=rx*(d*u+lean*t),Z=rz*(d*v+shear*t)
-        const Y=h*(t+lip*(.53+.47*t)+(coast?.069:.014)*n)
+        const Y=h*(t-(capRow?(.51+.14*Math.sin(seed+j))/rows:0)+lip*(.53+.47*t)+(coast?.069:.014)*n)
         data.p.push(x+X*ca-Z*sa,y+Y,-s+Z*ca+X*sa)
         const ao=(1-.354*split)*(.842+.152*smooth(0,.54,t))*(1+.079*n)
-        const f=hue*ao
-        if(winter&&t>.78)data.c.push(.72*f,.78*f,.89*f)
+        const f=hue*ao*(ledge&&bed===1?.68:capRow?1.13:1)
+        if(winter&&j===rows)data.c.push(.72*f,.78*f,.89*f)
         else if(forest||coast)data.c.push(.146*f,.152*f,.15*f)
         else data.c.push(.411*f,.144*f,.071*f)
         if(j){
@@ -239,6 +248,7 @@ function cliffs(scene,mat,obstacles,contacts){
     const group=add(scene,nearby?'Sandstone fins':'Distant escarpment',geometry(data),mat,nearby||forest||coast)
     if(trail.km)group.userData={center:(Number(key.split(':')[2])+.5)*(nearby?66:150),radius:490}
   }
+  return shoals
 }
 
 // Pointed tufts, woody saltbush and folded agave leaves use explicit geometry
@@ -315,7 +325,9 @@ function stoneGeometry(detail){
     const d=1+.22*noise(x*2.65+z,y*2.13+detail)+.09*noise(y*7.1,x*6.4-z)
     pos.setXYZ(i,x*d+.11*y,Math.min(.789,y*d)+.129*x,z*d-.066*y)
     const ao=.373+.644*smooth(-.31,.69,y)+.068*noise(x*5,z*7)
-    c.push(ao,ao,ao)
+    const powder=winter?smooth(.33,.86,y+.13*noise(x*6,z*5)):1
+    const value=ao*(winter?.24+1.36*powder:1)
+    c.push(value,value,value)
   }
   g.setAttribute('color',new T.Float32BufferAttribute(c,3))
   g.computeVertexNormals()
@@ -458,10 +470,11 @@ export function landscape(scene){
   const obstacles=[]
   sky(scene,grain)
   dirt(scene,grain,contacts)
-  cliffs(scene,rockMat,obstacles,contacts)
+  const shoals=cliffs(scene,rockMat,obstacles,contacts)
   scatter(scene,rockMat,obstacles,contacts)
+  verge(scene)
   if(forest){ridges(scene);firs(scene,obstacles,contacts)}
-  if(coast)ocean(scene,grain)
+  if(coast)ocean(scene,grain,shoals)
   recoveryTrees(scene,obstacles,contacts)
   markers(scene,contacts)
   return obstacles

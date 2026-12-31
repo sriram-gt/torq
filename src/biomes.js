@@ -2,6 +2,7 @@ import * as T from 'three'
 import {base,clamp,random,noise,road,offset,ground,smooth,end} from './sim.js'
 import {trail,winter} from './catalog.js'
 import {frost} from './surfaces.js'
+import {sprayMap} from './sprays.js'
 import {sunDir} from './materials.js'
 
 // Ragged granite ridgelines. Elevation, exposure and local slope determine
@@ -30,41 +31,6 @@ export function ridges(scene){
   scene.add(range)
 }
 
-// Coverage and needle tone for a single whorl. The lower-left texel is
-// reserved for solid trunk geometry, including its shadow pass.
-function needles(){
-  const rng=random(411),n=256,data=new Uint8Array(n*n*4)
-  function stem(x,y,u,v,w,value){
-    const steps=Math.ceil(Math.hypot(x-u,y-v))
-    for(let j=0;j<=steps;j++){
-      const f=j/steps,a=Math.round(x+(u-x)*f),b=Math.round(y+(v-y)*f)
-      const r=Math.round(w*(1-f*.86))
-      for(let i=a-r;i<=a+r;i++)for(let k=b-r;k<=b+r;k++){
-        if(i<0||i>=n||k<0||k>=n)continue
-        const l=4*(i+n*k)
-        data[l]=data[l+1]=data[l+2]=value
-        data[l+3]=255
-      }
-    }
-  }
-  stem(127,0,128,255,14,146)
-  for(const sign of [-1,1])for(let i=0;i<37;i++){
-    const y=5+i*6,dx=sign*(1-y/270)*(.71+.42*rng())*148,dy=(.6+.31*rng())*Math.abs(dx)
-    stem(128,y,128+dx,y+dy,3,149)
-    for(let k=0;k<42;k++){
-      const t=k/42,x=128+t*dx,h=y+t*dy
-      const length=(.46+rng())*(1-t*.66)*(24-y*.069)
-      stem(x,h,x+(k%2?-.13:1.14)*sign*length,h+length*(k%2?1:.17),2,118+136*rng())
-    }
-  }
-  stem(3,0,3,8,6,230)
-  const texture=new T.DataTexture(data,n,n)
-  texture.generateMipmaps=texture.needsUpdate=true
-  texture.magFilter=T.LinearFilter
-  texture.minFilter=T.LinearMipmapLinearFilter
-  return texture
-}
-
 // Overlapping sprays with a bright leading edge, drooping tips and deep shade
 // at the trunk. All firs in a stand share one of two instanced meshes.
 function fir(rng,near){
@@ -74,7 +40,7 @@ function fir(rng,near){
     const a=j*Math.PI/4
     for(const [y,r] of [[-.17,.023],[.89,.006]]){
       point(r*Math.cos(a),y,r*Math.sin(a),.14,.068,.032)
-      uv.push(.012,.012)
+      uv.push(.018,.026)
     }
     const k=2*j,l=(k+2)%16
     index.push(k,k+1,l,l,k+1,l+1)
@@ -86,19 +52,31 @@ function fir(rng,near){
       const a=(j+.46*rng())*Math.PI*2/arms+i*1.7
       const r=(.202-.178*t)*(.65+.61*rng()),y=.157+t*.828+rng()*.067
       const u=Math.cos(a),v=Math.sin(a),shade=(.6+.48*t)*(.71+.42*rng())
-      function leaf(d,h,w,f){
+      // Alternate the pitch and twist of neighbouring boughs. Each half
+      // folds down from a ridge, with an irregular skirt of hanging tips.
+      const fall=(.042+.063*(1-t))*(.85+.33*Math.sin(7*a+i))
+      const tilt=.14*Math.sin(13*a),breadth=near?.45:.62
+      function leaf(d,w,h,f){
         const col=f*shade
-        uv.push(.5+.96*w,d-.43*Math.abs(w))
-        const cap=winter&&h>0?(trail.id==='summit'?.82:.49)*shade:0
-        return point((u*d-v*w)*r,y+h,(v*d+u*w)*r,.094*col+cap,.169*col+cap,.078*col+cap*1.1)
+        uv.push(.5+.5*w,d)
+        const cap=winter?(trail.id==='summit'?.84:.39)*shade*(h<0?.38:1):0
+        const width=w*breadth
+        return point((u*d-v*width)*r,y+(.43-d)*fall+(h+w*tilt)*r,(v*d+u*width)*r,
+          .11*col+cap,.235*col+cap*1.04,.094*col+cap*1.14)
       }
-      const stem=leaf(0,.114*(1-t)+.065,0,.23)
-      const l=leaf(.63,-.019,-.46,.7),rr=leaf(.63,-.021,.46,.53)
-      const apex=leaf(.56,.042,0,1.07),tip=leaf(1,-.075*(1-t),0,1.43)
-      index.push(stem,l,apex,stem,apex,rr,l,tip,apex,apex,tip,rr)
-      if(near)for(const d of [-1,1]){
-        const ear=leaf(.71+rng()*.15,-.082*(1-t),.51*d,1.29)
-        index.push(d===1?rr:l,ear,apex)
+      const base=leaf(0,0,0,.34),tip=leaf(1,0,.046,1.67)
+      for(const side of [-1,1]){
+        const root=leaf(0,side,-.17,.64)
+        const end=leaf(1,side,-.21,1.14)
+        if(side<0)index.push(base,tip,end,base,end,root)
+        else index.push(base,end,tip,base,root,end)
+      }
+      if(near){
+        const shadow=leaf(0,.03,-.02,.41)
+        const low=leaf(1,.09,-.38,.77)
+        const a=leaf(.17,-.93,-.21-rng()*.09,.83)
+        const b=leaf(.14,.93,-.18-rng()*.09,.98)
+        index.push(shadow,low,a,shadow,b,low)
       }
     }
   }
@@ -112,7 +90,7 @@ function fir(rng,near){
 
 export function firs(scene,obstacles,contacts){
   const rng=random(90489),obj=new T.Object3D()
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:needles(),alphaTest:.39})
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:sprayMap('fir'),alphaTest:.35})
   mat.name='Silver fir'
   const types=[fir(rng,true),fir(rng,false)]
   for(let start=-80;start<end+80;start+=32){
@@ -145,51 +123,97 @@ export function firs(scene,obstacles,contacts){
 
 // Shore distance is sampled from the same elevation function as the tires.
 // The foam band follows each inlet as the wind shifts the short ripples.
-export function ocean(scene,grain){
-  const uniforms={time:{value:0},wave:{value:grain},dark:{value:0},source:{value:sunDir}}
+export function ocean(scene,grain,shoals=[]){
+  const uniforms={time:{value:0},storm:{value:0},wave:{value:grain},dark:{value:0},source:{value:sunDir}}
   const mat=new T.ShaderMaterial({
     uniforms,vertexShader:`
       attribute float bed;
+      uniform float time;
       varying vec3 surface;
       void main(){
         surface=vec3(position.xz,bed);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec3 p=position;
+        p.y+=.19*sin(dot(p.xz,vec2(.28,.086))+time*1.59)+.0855*sin(dot(p.xz,vec2(.23,-.39))+time*2.05);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       varying vec3 surface;
       uniform sampler2D wave;
       uniform float time;
-      uniform float dark;
+      uniform float dark,storm;
       uniform vec3 source;
       void main(){
+        vec3 eye=cameraPosition-vec3(surface.x,0.,surface.y);
         vec2 p=surface.xy;
-        vec3 eye=cameraPosition-vec3(p.x,0.,p.y);
-        float d=length(eye);
-        vec3 v=eye/d;
-        vec4 a=texture2D(wave,p*vec2(.029,.015)+vec2(.014*time,.001*time));
-        vec4 b=texture2D(wave,p*vec2(.094,.043)+vec2(-.018*time,.012*time));
-        vec4 ripple=texture2D(wave,mat2(.21,.07,-.04,.19)*p+vec2(.014*time,-.03*time)+.07*b.r);
-        float phase=1.7*p.x+.34*p.y+time*1.04+11.*a.r+4.*b.r;
-        vec2 slope=(a.ba-.5)*.22+(b.ba-.5)*.26+(ripple.ba-.5)*.37;
-        slope+=vec2(.033,.016)*cos(phase)+vec2(.006,.028)*sin(2.*p.y+time+7.*b.r);
-        vec3 n=normalize(vec3(slope.x,1.,slope.y));
-        float fresnel=pow(1.-max(0.,dot(v,n)),4.)*.73;
-        float depth=surface.z+1.81*(a.r-.5)+.31*sin(phase);
-        vec3 water=mix(vec3(.043,.38,.332),vec3(.006,.105,.159),smoothstep(0.,4.5,depth));
-        vec3 haze=mix(vec3(1.28,1.1,.91),vec3(.065,.108,.19),dark);
-        vec3 col=mix(water*(.49+.6*a.r+.4*b.r)*(mix(1.,.143,dark)),haze*vec3(.37,.62,.92),fresnel*.66);
-        float foam=1.-smoothstep(.11,.93,depth+2.*(b.r-.5));
-        col=mix(col,vec3(mix(.92,.164,dark)),foam);
-        col+=vec3(1.,.89,.77)*pow(max(0.,dot(reflect(-v,n),source)),311.)*(mix(5.6,.94,dark));
-        gl_FragColor=vec4(mix(col,haze,smoothstep(38.,341.,d)),1.);
+        float distanceToEye=max(.001,length(eye));
+        vec3 v=eye/distanceToEye;
+        vec4 a=texture2D(wave,p*vec2(.021,.014)+vec2(.009,.001)*time);
+        vec4 b=texture2D(wave,p*vec2(.078,.047)+vec2(-.013,.009)*time);
+        vec4 c=texture2D(wave,mat2(.21,.07,-.04,.19)*p+vec2(.014,-.03)*time+.07*b.r);
+        float roll=dot(p,vec2(.28,.086))+time*1.59;
+        float crossSea=dot(p,vec2(.23,-.39))+time*2.05;
+        float breaker=sin(roll)+.45*sin(crossSea);
+        float depth=surface.z+.19*breaker+1.46*(a.r-.5);
+        float fine=1.0-smoothstep(.09,.78,fwidth(p.x)+fwidth(p.y));
+        vec2 slope=vec2(.0532,.01634)*cos(roll)+vec2(.01967,-.03335)*cos(crossSea)
+              +(a.ba-.5)*.24+(b.ba-.5)*.26+(c.ba-.5)*.41*fine;
+        vec3 n=normalize(vec3(-slope.x,1.0,-slope.y));
+        vec3 reflected=reflect(-v,n);
+        float fresnel=.021+.979*pow(1.0-clamp(dot(v,n),0.0,1.0),5.0);
+        float path=max(0.0,depth)/max(.38,v.y);
+        vec3 water=mix(vec3(.006,.073,.119),vec3(.035,.46,.393),exp(-.14*path));
+        float luminous=mix(1.0,.128,dark)*(1.0-.61*storm);
+        float sun=clamp(dot(-v,source),0.0,1.0);
+        float nearSun=pow(sun,4.0);
+        vec3 lit=mix(vec3(.76,.90,1.04),vec3(1.72,1.26,.89),nearSun)
+          +vec3(1.0,.78,.51)*.33*pow(sun,8.0);
+        vec3 horizon=mix(lit,vec3(.065,.108,.19),dark)
+          +vec3(1.26,.34,.066)*4.0*dark*(1.0-dark)*(.14+.86*nearSun);
+        vec3 haze=mix(horizon,vec3(.52,.63,.75)*(1.0-.93*dark),storm);
+        vec3 sky=mix(haze,vec3(.07,.26,.51)*luminous,smoothstep(.0,.6,reflected.y));
+        vec3 waterLight=water*(.59+.63*a.r+.26*b.r+.093*breaker)*luminous;
+        vec3 col=mix(waterLight,sky*(.36+.36*clamp(reflected.y,0.0,1.0)),fresnel);
+        // Whitewater breaks over shoals and wraps around the actual stack footprints.
+        float wash=depth+.73*sin(2.45*depth+1.64*time+4.0*a.r)+2.8*(b.r-.5);
+        float crest=smoothstep(1.13,1.54,breaker+.54*(b.r-.5)+.53*(a.r-.5));
+        float lace=smoothstep(.23,.72,c.r+.31*(b.r-.5));
+        float foam=(1.0-smoothstep(.36,3.25,wash))*(.49+.51*lace)+crest*(.02+.33*lace)*smoothstep(.32,.69,a.r);
+        col=mix(col,vec3(.84,.96,1.0)*luminous,clamp(foam,0.0,1.0));
+        float glint=clamp(dot(reflected,source),0.0,1.0);
+        col+=mix(vec3(1.0,.84,.64),vec3(.57,.76,1.0),dark)*
+              (pow(glint,256.0)*4.5+pow(glint,46.0)*.36)*(1.0-.85*storm)*(1.0-.61*dark);
+        gl_FragColor=vec4(mix(col,haze,smoothstep(64.0,462.0,distanceToEye)),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   })
   for(let start=-520;start<end+520;start+=256){
-    const geo=new T.PlaneGeometry(884,256,196,64).rotateX(-Math.PI/2).translate(354,0,-start-128)
-    const p=geo.attributes.position,bed=[]
-    for(let i=0;i<p.count;i++)bed.push(p.getX(i)>86?9:clamp(-ground(p.getX(i),-p.getZ(i)),-3,9))
+    // Concentrate samples in the first 200 m and stretch the far grid into haze.
+    const nx=196,nz=88
+    const geo=new T.PlaneGeometry(1,256,nx,nz).rotateX(-Math.PI/2).translate(0,0,-start-128)
+    const p=geo.attributes.position,bed=new Float32Array(p.count)
+    for(let i=0;i<p.count;i++){
+      const col=i%(nx+1),x=-88+col*1.6+Math.max(0,col-165)**2*.6
+      p.setX(i,x)
+      bed[i]=x>86?9:clamp(-ground(x,-p.getZ(i)),-3,9)
+    }
+    // Stamp the same oriented footprints as the basalt fins. Extend the
+    // apron beyond the waterline so displaced waves break against the rock.
+    for(const {x,s,rx,rz,angle} of shoals){
+      const radius=Math.max(rx,rz)*1.45+8
+      if(s+radius<start||s-radius>start+256)continue
+      const ca=Math.cos(angle),sa=Math.sin(angle)
+      const row=(start+256-s)*nz/256
+      const l=Math.max(0,Math.floor((x-radius+88)/1.6)),r=Math.min(nx,Math.ceil((x+radius+88)/1.6))
+      for(let j=Math.max(0,Math.floor(row-radius*nz/256));j<=Math.min(nz,row+radius*nz/256);j++){
+        for(let k=l;k<=r;k++){
+          const i=j*(nx+1)+k,dx=p.getX(i)-x,dz=p.getZ(i)+s
+          const a=(dx*ca+dz*sa)/rx,b=(dz*ca-dx*sa)/rz
+          const shore=(Math.hypot(a,b)-1.09)*Math.min(rx,rz)
+          bed[i]=Math.min(bed[i],Math.max(-2,shore*.76))
+        }
+      }
+    }
     geo.setAttribute('bed',new T.Float32BufferAttribute(bed,1))
     const sea=new T.Mesh(geo,mat)
     sea.name='Coastal waters'
@@ -197,7 +221,8 @@ export function ocean(scene,grain){
     scene.add(sea)
   }
   scene.userData.tide=dt=>uniforms.time.value+=dt
-  scene.userData.lightSea=(dark,source)=>{
+  scene.userData.lightSea=(dark,source,rain)=>{
+    uniforms.storm.value=rain
     uniforms.dark.value=dark
     uniforms.source.value=source
   }

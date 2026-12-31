@@ -4,7 +4,7 @@
 
 **Four vehicles · Nine trails · Up to 75 checkpoints**
 
-[Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md)
+[Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md) · [Graphics comparison](docs/graphics-review.md)
 
 ![Viper at the start of Basalt Coast under moonlight](docs/coast-night.jpg)
 

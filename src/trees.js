@@ -1,26 +1,26 @@
 import * as T from 'three'
+import {sprayMap} from './sprays.js'
 import {road,dir,ground,random,checkpoints} from './sim.js'
 import {forest,coast,trail,winter} from './catalog.js'
 
 // Batch the standing timber into a single mesh. Each anchor owns the same
 // station, trunk radius and strap elevation used by collision and recovery.
 export function recoveryTrees(scene,obstacles,contacts){
-  const shade=random(319),rand=random(529+trail.seed),p=[],colors=[],indices=[]
+  const shade=random(319),rand=random(529+trail.seed),p=[],colors=[],indices=[],uv=[]
   const trunk=new T.CylinderGeometry(1,1.28,1,9)
-  const leaves=new T.IcosahedronGeometry(1,1),sprig=new T.IcosahedronGeometry(1,0)
+  const twig=new T.CylinderGeometry(.62,1,1,4,1,true)
+  const shoots=random(trail.seed+763)
   const v=new T.Vector3(),up=new T.Vector3(0,1,0),axis=new T.Vector3(),q=new T.Quaternion()
   const tint=new T.Color()
-  function stamp(g,point,scale,color,rough=0){
+  function stamp(g,point,scale,color){
     const first=p.length/3
     tint.set(color)
     for(let i=0;i<g.attributes.position.count;i++){
       v.fromBufferAttribute(g.attributes.position,i)
-      const f=.76+.21*v.y+shade()*.2
-      if(rough){
-        // Displace shared corners identically to keep the canopy closed.
-        const edge=Math.sin(v.x*14+v.z*13+v.y*6)
-        v.multiplyScalar(1+rough*edge*.31)
-      }
+      // Bark has longitudinal fissures. Woven straps keep their bright finish.
+      const bark=scale.y>.22
+      const f=bark?.69+.16*v.y+shade()*.24+.22*Math.sin(24*v.x+15*v.z):1.16
+      uv.push(.018,.026)
       v.multiply(scale).applyQuaternion(q).add(point)
       p.push(v.x,v.y,v.z)
       colors.push(tint.r*f,tint.g*f,tint.b*f)
@@ -33,7 +33,25 @@ export function recoveryTrees(scene,obstacles,contacts){
     axis.subVectors(b,a)
     const length=axis.length()
     q.setFromUnitVectors(up,axis.normalize())
-    stamp(trunk,a.clone().lerp(b,.5),vec(r,length,r),color)
+    stamp(r<.05?twig:trunk,a.clone().lerp(b,.5),vec(r,length,r),color)
+  }
+  // Each shoot unfolds around a branch node. A curved ridge catches sky
+  // light and keeps the separate sprays readable when seen from below.
+  function spray(start,azimuth,length,rise){
+    const ca=Math.cos(azimuth),sa=Math.sin(azimuth),width=length*(.35+.23*shoots())
+    const roll=shoots()-.5
+    const hue=shoots()
+    tint.set(winter?0x97aeb8:forest?0x3d672c:coast?0x657843:0x938536)
+      .lerp(new T.Color(winter?0xf8fcff:forest?0x90aa45:coast?0xb2af55:0xd2b855),hue*hue)
+    const k=p.length/3
+    for(const d of [0,1])for(const side of [-1,0,1]){
+      const w=side*width
+      const f=(.83+1.06*d)*(.82+.19*shoots())*(side?1:1.22)
+      p.push(start.x+length*d*ca-w*sa,start.y+rise*d+w*roll-.47*Math.abs(w),start.z+length*d*sa+w*ca)
+      uv.push((side+1)*.5,d)
+      colors.push(tint.r*f,tint.g*f,tint.b*f)
+    }
+    for(const i of [k,k+1])indices.push(i,i+1,i+3,i+3,i+1,i+4)
   }
   const stands=new Map()
   let template
@@ -67,12 +85,14 @@ export function recoveryTrees(scene,obstacles,contacts){
       for(let k=-1;k<=1;k++){
         const tip=pt(a*reach+b*k*.46,h+.28+rand()*(forest?2.6:1.3),b*reach-a*k*.46)
         limb(joint,tip,.039)
-        q.identity()
-        stamp(leaves,tip,vec(.81,forest?1.21:.48,.78),winter?0x768995:forest?0x385134:coast?0x626948:0x797436,.72)
-        for(let n=0;n<3;n++){
-          const angle=theta+2.1*n
-          const bud=tip.clone().add(vec(Math.cos(angle)*.74,.17,Math.sin(angle)*.71))
-          stamp(sprig,bud,vec(.285,.22,.36),winter?0xe0e9f2:forest?0x537047:coast?0x839156:0x979549,.92)
+        for(let t=0;t<6;t++){
+          const a=theta+2.4*t+shoots()*.6
+          const node=tip.clone().lerp(joint,t===0?.65:shoots()*.28)
+          const elbow=node.clone().add(vec(.25*Math.cos(a),.07+.14*shoots(),.25*Math.sin(a)))
+          limb(node,elbow,.017)
+          const lift=forest?.75:coast?.49:.35
+          spray(elbow,a,.61+.46*shoots(),lift*(.52+shoots()))
+          spray(elbow,a+1.56,.43+.34*shoots(),lift*(.26+shoots()))
         }
       }
     }
@@ -83,19 +103,27 @@ export function recoveryTrees(scene,obstacles,contacts){
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(indices);g.computeVertexNormals()
   if(!template)return
   g.translate(-template.x,-template.y,-template.z)
-  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88})
+  // Turn leaf normals away from the heart of the crown, independent of card winding.
+  const n=g.attributes.normal
+  for(let i=0;i<n.count;i++)if(uv[i*2]!==.018){
+    v.set(p[3*i]-template.x,1.9,p[3*i+2]-template.z).normalize()
+    n.setXYZ(i,v.x,v.y,v.z)
+  }
+  const material=new T.MeshLambertMaterial({vertexColors:true,map:sprayMap('leaf'),side:T.DoubleSide,alphaTest:.39})
+  material.name='Recovery canopy'
   for(const [tile,locations] of stands){
     const mesh=new T.InstancedMesh(g,material,locations.length)
     locations.forEach(([x,y,z],i)=>{
-      mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(z*1.13).setPosition(x,y,z))
+      mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(z*1.13).scale(vec(1+.067*Math.sin(z),1,1+.07*Math.cos(z))).setPosition(x,y,z))
     })
     mesh.castShadow=mesh.receiveShadow=true
     mesh.name='Recovery trees'
     mesh.userData={center:tile*128+64,radius:385}
     scene.add(mesh)
   }
-  trunk.dispose();leaves.dispose();sprig.dispose()
+  trunk.dispose();twig.dispose()
 }

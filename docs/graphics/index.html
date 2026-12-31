@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torq · Graphics comparison</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101416;color:#f6f5ef;font:16px/1.4 system-ui,sans-serif}
+main{width:min(94%,1280px,calc(146vh - 140px));min-width:min(94%,560px);margin:3vh auto}
+header,footer,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(20px,2vw,26px);margin:0;letter-spacing:-.03em}
+strong{color:#ffc043;font-weight:950;font-style:italic;letter-spacing:-.07em;margin-right:.55em}
+small,footer{font-size:14px;color:#bbc4cb}
+nav{margin:18px 0 12px}
+button{font:600 14px system-ui;color:inherit;background:#20272c;border:1px solid #41484c;border-radius:6px;padding:9px 12px;cursor:pointer}
+button:hover{border-color:#ffc043}
+button[aria-pressed=true]{color:#16191a;background:#ffc043;border-color:#ffc043}
+figure{--cut:46%;aspect-ratio:16/9;position:relative;overflow:hidden;background:#20272c;margin:0 0 12px;border-radius:8px}
+img,input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+i{position:absolute;left:var(--cut);top:0;height:100%;width:2px;background:white;box-shadow:0 0 8px #0007}
+i:before{content:'‹  ›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);border-radius:50%;background:#ffc043;color:#14191b;font:900 22px/38px system-ui;text-align:center;width:38px;box-shadow:0 2px 12px #0006}
+input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within,button:focus-visible{outline:3px solid #ffc043;outline-offset:3px}
+#caption{color:white}
+</style>
+<main>
+  <header><h1><strong>TORQ</strong> Graphics comparison</h1><small>WebGPU · Quality · 1280 × 720</small></header>
+  <nav aria-label="Choose a scene"></nav>
+  <figure>
+    <img id="after" alt="">
+    <img id="before" alt="">
+    <i aria-hidden="true"></i>
+    <input type="range" aria-label="Percentage showing the previous build" min="0" max="100" value="46">
+  </figure>
+  <footer><span id="caption" aria-live="polite"></span><span>Before on the left · Drag or use arrow keys · After on the right</span></footer>
+</main>
+<script>
+const scenes=[
+  ['summit','Fir Summit','Thar 126 on scuffed ice beneath snow-laden firs'],
+  ['pine','Pine Divide','Gannet on the forest climb'],
+  ['kiln','Sunken Kiln','Kestrel on wet clay in the rain'],
+  ['coast','Basalt Coast','Viper above the surf'],
+  ['ebb','Ebb Point','Thar 126 on a moonlit coastal shelf'],
+  ['mesa','Red Mesa','Kestrel between sandstone formations'],
+  ['thar','Thar 126','Open-top Thar 126 at Sunken Kiln'],
+  ['cedar','Cabin','Gannet on the snowy approach to Cedar Basin']
+]
+const nav=document.querySelector('nav'),range=document.querySelector('input')
+range.oninput=()=>range.parentElement.style.setProperty('--cut',range.value+'%')
+for(const [id,title,caption] of scenes){
+  const button=document.createElement('button')
+  button.textContent=title
+  button.onclick=()=>{
+    for(const b of nav.children)b.setAttribute('aria-pressed',b===button)
+    for(const side of ['before','after']){
+      const image=document.getElementById(side)
+      image.src=id+'-'+side+'.jpg'
+      image.alt=caption+' '+side+' the graphics update'
+    }
+    document.getElementById('caption').textContent=caption
+  }
+  nav.append(button)
+}
+nav.firstChild.click()
+</script>
+</html>

@@ -5,7 +5,8 @@ const port=Number(process.env.PORT||43184)
 http.createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const file=path==='/'?'/index.html':path
-  if(!/^\/(?:index\.html|style\.css|src\/[\w.-]+\.js|assets\/[\w.-]+\.(?:glb|jpg)|node_modules\/three\/(?:build|examples\/jsm)\/[\w./-]+\.js)$/.test(file)||file.includes('..')){
+  const comparison=/^\/docs\/graphics\/(?:index\.html|[a-z]+-(?:before|after)\.jpg)$/.test(file)
+  if(!comparison&&(!/^\/(?:index\.html|style\.css|src\/[\w.-]+\.js|assets\/[\w.-]+\.(?:glb|jpg)|node_modules\/three\/(?:build|examples\/jsm)\/[\w./-]+\.js)$/.test(file)||file.includes('..'))){
     res.writeHead(404).end();return
   }
   try{

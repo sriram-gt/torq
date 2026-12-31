@@ -16,7 +16,7 @@ import {applyFinishes} from './finishes.js'
 import {makeTracks} from './tracks.js'
 import {Weather} from './moisture.js'
 import {windshield} from './windshield.js'
-import {rainfall} from './rain.js'
+import {rainfall,snowfall} from './rain.js'
 import {vehicle,trail,vehicles,trails,winter,isWinter} from './catalog.js'
 
 const sound=makeSound(state=>{
@@ -109,12 +109,12 @@ const {scene:truck}=await asset
 const rig=createVehicle(truck)
 scene.add(truck)
 const effects=makeEffects(scene,truck,tracks)
-applyFinishes(truck)
+const wetFinish=applyFinishes(truck)
 const cabin=buildCabin(rig.body)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
 const wipe=vehicle.id==='viper'?null:windshield(rig.body,vehicle.id)
-const rain=winter?null:rainfall(scene)
+const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
 const refreshMirrors=mirrors(renderer,scene,rig.body)
 const inspection=inspectionCamera(camera,truck,rig.body)
 const startView=vehicle.id==='thar'?{cabin:4,front:5,dash:6}:{cabin:4}
@@ -381,7 +381,7 @@ function frame(now){
     return
   }
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
-  if(car.weather.water||car.weather.rain||car.weather.raining||scene.userData.flags||moving||car.line||profile||scene.userData.tide||gpu)idle=0
+  if(winter||car.weather.water||car.weather.rain||car.weather.raining||scene.userData.flags||moving||car.line||profile||scene.userData.tide||gpu)idle=0
   const previous=car.gate,rolled=car.rolled
   const simStart=performance.now()
   accumulator+=dt
@@ -401,10 +401,11 @@ function frame(now){
     recovery?.update(false)
     effects.update(car,dt)
     scene.userData.tide?.(dt)
+    wetFinish(car.weather.rain,car.weather.water)
     light.update(dt)
-    rain?.(car,dt,phase)
     wipe?.(car.weather.rain,car.speed,dt)
     view.update(car,rig.body,dt)
+    precipitation(car,dt,phase,camera)
     refreshMirrors(view.mode===4||view.mode===6,now)
     hud(car,camera,now)
     const renderStart=performance.now()

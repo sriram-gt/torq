@@ -127,7 +127,10 @@ export function createVehicle(truck){
     stop.emissiveIntensity=stopping?3.6:0
     Reverse.emissiveIntensity=reversing?3.3:0
     tail.color.set(reversing?0xffedda:0xff1003)
-    tail.intensity=night*(reversing?8:stopping?3.1:.72)
+    tail.intensity=night*(reversing?13:stopping?4.8:1.04)
+    tail.distance=reversing?9.2:5.8
+    tail.angle=reversing?.82:1.07
+    tail.target.position.z=reversing?6.75:5.1
   }
   function setNight(value){
     night=value

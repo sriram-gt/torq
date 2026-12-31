@@ -41,10 +41,13 @@ export function mirrors(renderer,scene,body){
     for(const p of panels)p.mirror.visible=false
     const previous=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate
     renderer.shadowMap.autoUpdate=false
-    renderer.setRenderTarget(target)
-    renderer.render(scene,eye)
-    renderer.setRenderTarget(previous)
-    renderer.shadowMap.autoUpdate=shadows
-    for(const p of panels)p.mirror.visible=true
+    try{
+      renderer.setRenderTarget(target)
+      renderer.render(scene,eye)
+    }finally{
+      renderer.setRenderTarget(previous)
+      renderer.shadowMap.autoUpdate=shadows
+      for(const p of panels)p.mirror.visible=true
+    }
   }
 }

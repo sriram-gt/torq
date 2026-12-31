@@ -141,7 +141,8 @@ export function graphics(canvas,gpu){
     const reflectors=scene.getObjectByName('Trail reflectors').material
     let lastRain=-1
     function update(dt=0){
-      scene.userData.trailMaterial.water.value.set(car.weather.rain,car.weather.water)
+      sky.clock.value+=dt
+      scene.userData.trailMaterial.water.value.set(car.weather.rain,car.weather.water,sky.clock.value)
       if(csm&&lastRain!==car.weather.rain){
         lastRain=car.weather.rain
         illuminate(night,csm.lights)
@@ -149,10 +150,11 @@ export function graphics(canvas,gpu){
       const detail=preset==='Performance'?.67:1
       for(const batch of batches)batch.visible=Math.abs(batch.userData.center-car.s)<batch.userData.radius*detail
       scene.userData.updateLandscape?.(car.s)
+      scene.userData.updateVerge?.(car.s,preset==='Performance')
       scene.userData.updateMarkers(car.s,dt)
       shade(car)
     }
-    const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff9e55)
+    const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff8343)
     function illuminate(dark,lights){
       const rain=car.weather.rain
       sky.storm.value=rain
@@ -161,16 +163,16 @@ export function graphics(canvas,gpu){
       direction.y*=1-.74*twilight
       sky.night.value=dark
       sky.source.value=direction.normalize()
-      scene.userData.lightSea?.(dark,direction)
+      scene.userData.lightSea?.(dark,direction,rain)
       scene.fog.color.set(trail.fog).lerp(endColor.set(0x475e81),dark).lerp(dusk,twilight*.27)
       scene.fog.color.lerp(endColor.set(0x99abb8),rain*(1-.84*dark))
       scene.fog.density=trail.haze+(.0081-trail.haze)*dark+rain*.006
       hemi.color.set(0xc5dfff).lerp(endColor.set(0x96bbff),dark)
       hemi.groundColor.set(forest?0xb4b89a:coast?0xcebeaa:0xd8a17b).lerp(endColor.set(0x928aa1),dark)
-      hemi.intensity=(.91-.48*dark)*(1+.17*rain)
+      hemi.intensity=(.88-.46*dark)*(1+.21*rain)
       for(const light of lights){
         light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.76*twilight)
-        light.intensity=(.68+3.4*(1-dark)**2)*(1-.79*rain)
+        light.intensity=(.68+3.4*(1-dark)**2)*(1-.86*rain)
       }
     }
     // Capture two original linear HDR panoramas of the selected trail before the vehicle,

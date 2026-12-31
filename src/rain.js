@@ -18,7 +18,7 @@ export function rainfall(scene){
   const streaks=new T.LineSegments(geo,new T.LineBasicMaterial({
     color:0xd5e8f9,transparent:true,depthWrite:false
   }))
-  const rings=new T.InstancedMesh(new T.RingGeometry(.76,1,12),
+  const rings=new T.InstancedMesh(new T.RingGeometry(.87,1,16),
     new T.MeshBasicMaterial({color:0xcbe6ef,transparent:true,depthWrite:false}),160)
   rings.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const impacts=Array.from({length:rings.count},()=>({time:0,point:new T.Object3D()}))
@@ -52,7 +52,7 @@ export function rainfall(scene){
     pos.needsUpdate=true
     streaks.material.opacity=(.27-.13*night)*Math.min(1,rain*4)
     rings.count=Math.floor(impacts.length*rain)
-    rings.material.opacity=.32*water*(1-.65*night)
+    rings.material.opacity=.19*water*(1-.65*night)
     for(let i=0;i<rings.count;i++){
       const hit=impacts[i],p=hit.point
       hit.time-=dt
@@ -68,5 +68,45 @@ export function rainfall(scene){
       rings.setMatrixAt(i,p.matrix)
     }
     rings.instanceMatrix.needsUpdate=true
+  }
+}
+
+// One draw for a sparse, world-anchored flurry. Keep the wrap invisible
+// by shrinking crystals at the field edges and close to the camera.
+export function snowfall(scene,dense){
+  const count=dense?1850:650,rnd=random(361),size=38
+  const flakes=new T.InstancedMesh(new T.CircleGeometry(1,6),
+    new T.MeshBasicMaterial({color:0xe5f2ff,transparent:true,depthWrite:false}),count)
+  flakes.name='Drifting snow'
+  flakes.frustumCulled=false
+  flakes.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(flakes)
+  const particles=Array.from({length:count},()=>({
+    x:rnd()*size,y:rnd()*15,z:rnd()*size,speed:.58+rnd()*.85,radius:.007+rnd()*.018
+  }))
+  const m=new T.Matrix4(),axis=new T.Vector3(),point=new T.Vector3()
+  const wrap=(x,s)=>x-s*Math.floor(x/s+.5)
+  let time=0
+  return (car,dt,night,camera)=>{
+    time+=dt
+    const wind=.75+.56*Math.sin(time*.49)
+    flakes.material.opacity=.72-.31*night
+    let n=0
+    for(const f of particles){
+      f.x+=dt*wind
+      f.y-=dt*f.speed
+      const dx=wrap(f.x-car.x,size)+.36*Math.sin(time*1.4+f.z)
+      const dy=wrap(f.y-car.y-4,15)+4
+      const dz=wrap(f.z+car.s,size)+.21*Math.cos(time*1.75+f.x)
+      if(dy<2.55&&dx*dx+dz*dz<7.8)continue
+      point.set(car.x+dx,car.y+dy,dz-car.s)
+      const fade=Math.min(1,(19-Math.hypot(dx,dz))*.32,7.5-Math.abs(dy-4),point.distanceTo(camera.position)-.8)
+      if(fade<=0)continue
+      const r=fade*f.radius
+      m.compose(point,camera.quaternion,axis.set(r,r*1.26,r))
+      flakes.setMatrixAt(n++,m)
+    }
+    flakes.count=n
+    flakes.instanceMatrix.needsUpdate=true
   }
 }

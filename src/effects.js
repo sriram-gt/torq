@@ -16,7 +16,7 @@ if(forest||coast)for(const material of Object.values(surface)){
   material.dust*=forest?.42:.74
 }
 
-surface.snow={print:1,dust:1.28,chips:.03,soil:.03,tint:new T.Color(0xd8edff)}
+surface.snow={print:1,dust:1.28,chips:.03,soil:.41,tint:new T.Color(0xd8edff)}
 surface.ice={print:.08,dust:.11,chips:0,soil:0,tint:new T.Color(0xc2e7f9)}
 
 // A shared texture stores fine specks, low-frequency streaks and the soft,
@@ -54,12 +54,13 @@ function coatPanels(truck,map){
     mat.customProgramCacheKey=()=>key+'-panel-dust'
     mat.onBeforeCompile=(shader,renderer)=>{
       compile.call(mat,shader,renderer)
+      shader.uniforms.soilTint={value:mat.panelCoating.film}
       shader.uniforms.soilAmount=deposits
       shader.uniforms.soilMap={value:map}
       const vary='varying vec3 panelPoint;\n'
       shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\npanelPoint=position;')
-      shader.fragmentShader=vary+'uniform vec4 soilAmount; uniform sampler2D soilMap;\n'+shader.fragmentShader.replace(
+      shader.fragmentShader=vary+'uniform vec4 soilTint; uniform vec4 soilAmount; uniform sampler2D soilMap;\n'+shader.fragmentShader.replace(
         '#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         vec3 pDust=panelPoint;
         vec2 axles=mix(soilAmount.xy,soilAmount.zw,smoothstep(-.35,1.2,pDust.z));
@@ -72,9 +73,9 @@ function coatPanels(truck,map){
         float specks=smoothstep(.61,.93,grains.x*.76+dust.x*.24);
         float mask=1.-smoothstep(line-.28,line+.27,pDust.y-.36*specks);
         float coating=min(.96,deposit*(.13+.69*mask+.31*specks*mask));
-        vec3 earth=vec3(.335,.159,.072)*(.63+.52*dust.y+.27*grains.x);
+        vec3 earth=soilTint.rgb*(.63+.52*dust.y+.27*grains.x);
         diffuseColor.rgb=mix(diffuseColor.rgb,earth,coating);
-        roughnessFactor=mix(roughnessFactor,.94,coating);
+        roughnessFactor=mix(roughnessFactor,.94-.51*soilTint.a,coating);
         metalnessFactor*=1.-coating;`)
     }
   })

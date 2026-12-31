@@ -131,7 +131,9 @@ function trailMaterial(scene,shadow){
   const rut=smoothstep(.076,.415,d.sub(1.035).abs().add(fine.r.sub(.5).mul(.19))).oneMinus()
   const tread=smoothstep(.14,.78,st.y.mul(39).sub(d.sub(1.04).abs().mul(12)).add(fine.r.mul(2)).sin())
     .mul(smoothstep(5,22,distance).oneMinus())
-  const tracks=rut.mul(tread.mul(.158).add(.244)).mul(stone.mul(.72).oneMinus())
+  // Stretch the grain in trail space so compacted lines follow bends.
+  const scour=texture(grain,vec2(lane.mul(.84),st.y.mul(.094))).r.sub(.5)
+  const tracks=rut.mul(tread.mul(.17).add(.28).add(scour.mul(.36))).mul(stone.mul(.72).oneMinus())
   const band=p.y.add(soil.r.mul(.21)).add(large.r.mul(1.8)).add(st.x.mul(.082)).sub(st.y.mul(.053))
   const seams=texture(grain,vec2(st.x.mul(.034),band.mul(.315)))
   const vein=seams.r.sub(.5).mul(.59).add(1).sub(smoothstep(.014,.065,seams.r.sub(.51).abs()).oneMinus().mul(.18))
@@ -158,7 +160,8 @@ function trailMaterial(scene,shadow){
     const snow=smoothstep(.15,.86,coverage)
     const veinIce=smoothstep(.004,.022,soil.r.add(chips.r.mul(.06)).sub(.52).abs()).oneMinus()
     const powder=mix(vec3(.50,.65,.79),vec3(.92,.95,1),large.r.mul(.5).add(.36).add(edge.mul(.22)).clamp())
-    const glaze=vec3(.083,.234,.353).add(large.r.mul(.12)).add(veinIce.mul(.11))
+    const glaze=vec3(.066,.172,.258).add(large.r.mul(.12)).add(veinIce.mul(.15))
+      .add(smoothstep(.1,.28,scour).mul(rut).mul(.21)).add(edge.mul(.09))
     bed=mix(bed,mix(powder,glaze,ice),snow)
     wet=mix(wet,ice,snow)
   }
@@ -167,20 +170,31 @@ function trailMaterial(scene,shadow){
   const water=storm.y.mul(retention.x).min(1)
   const mud=smoothstep(.13,.82,water).mul(retention.y)
   const sheen=water.mul(retention.y.mul(.48).add(.52)).add(storm.x.mul(.28)).min(1)
-  const pools=smoothstep(.59,.92,water.add(speckle.mul(.28))).mul(retention.y)
+  const pools=smoothstep(.465,.695,water.add(speckle.mul(.38)).add(rut.mul(.096)))
+    .mul(smoothstep(.16,.68,retention.y)).mul(smoothstep(.24,.58,storm.y))
   bed=mix(bed,vec3(.112,.056,.026).mul(soil.r.mul(.63).add(.67)),mud.mul(.91))
     .mul(sheen.mul(.38).oneMinus())
-  bed=mix(bed,vec3(.082,.072,.058),pools)
+  bed=mix(bed,vec3(.067,.058,.042).add(soil.r.mul(.025)),pools)
   const ambient=texture(contacts.map,st.add(vec2(96,50)).div(vec2(192,contacts.length))).r
-  const shade=large.r.sub(.5).mul(.36).add(speckle.mul(.52)).add(1).mul(tracks.oneMinus()).mul(edge.mul(.126).oneMinus())
+  const shade=large.r.sub(.5).mul(.36).add(speckle.mul(.69)).add(1).mul(tracks.oneMinus()).mul(edge.mul(.126).oneMinus())
   const flecks=chips.g.sub(.5).mul(gravel.mul(1.13).add(.69).sub(sand.mul(.43))).add(fine.g.sub(.5).mul(.79))
-  mat.colorNode=bed.mul(shade).mul(ambient).mul(flecks.add(1).max(.36)).mul(shadow)
+  mat.colorNode=bed.mul(shade).mul(ambient).mul(flecks.mul(pools.mul(.81).oneMinus()).add(1).max(.36)).mul(shadow)
     .mul(impressions(scene.userData.prints,st,distance))
-  const relief=chips.ba.sub(.5).mul(gravel.mul(.96).add(.71).sub(sand.mul(.47)))
-    .add(soil.ba.sub(.5).mul(stone.mul(.42).add(.31))).add(fine.ba.sub(.5).mul(.4)).mul(wet.mul(.66).oneMinus()).mul(pools.mul(.83).oneMinus())
+  let relief=chips.ba.sub(.5).mul(gravel.mul(.96).add(.71).sub(sand.mul(.47)))
+    .add(soil.ba.sub(.5).mul(stone.mul(.42).add(.31))).add(fine.ba.sub(.5).mul(.4)).mul(wet.mul(.66).oneMinus()).mul(pools.mul(.96).oneMinus())
+  if(!winter){
+    // Perturb the reflection with expanding drops. Stagger each cell in
+    // space and time, fading the wave before it reaches the cell edge.
+    const cell=st.mul(1.73),seed=cell.floor().dot(vec2(17.17,37.21)).sin().mul(317.5).fract()
+    const q=cell.fract().sub(.5).add(vec2(seed,seed.mul(43).fract()).sub(.5).mul(.22))
+    const age=storm.z.mul(1.83).add(seed.mul(8)).fract(),delta=q.length().sub(age.mul(.31))
+    const ring=delta.mul(87).sin().mul(smoothstep(.008,.069,delta.abs()).oneMinus())
+    relief=relief.add(q.mul(ring).mul(age.oneMinus()).mul(storm.x).mul(pools)
+      .mul(smoothstep(6,22,distance).oneMinus()).mul(.63))
+  }
   mat.normalNode=perturbed(vec3(relief.x,0,relief.y.negate()))
   const rough=sand.mul(.09).add(.87).add(gravel.mul(.045)).sub(stone.mul(.22)).sub(tracks.mul(.13)).add(chips.g.sub(.5).mul(.14))
-  const dryRoughness=mix(mix(rough.clamp(.52,1),.245,wet),.125,ice)
+  const dryRoughness=mix(mix(rough.clamp(.52,1),.245,wet),scour.mul(.13).add(.103),ice)
   mat.roughnessNode=mix(mix(dryRoughness,.27,sheen.mul(.83)),.078,pools)
   return mat
 }
@@ -188,11 +202,14 @@ function trailMaterial(scene,shadow){
 function foliage(source,kind,clock){
   const mat=new T.MeshLambertNodeMaterial({vertexColors:true,side:T.DoubleSide,map:source.map,alphaTest:source.alphaTest})
   const tree=kind==='Fir stand',rigid=kind==='Saguaro'
+  // The two faces of a thin blade sample the same upward skylight.
+  if(kind==='Verge'||kind==='Recovery trees'||tree)mat.normalNode=normalViewGeometry
   // positionLocal already includes the instance matrix. Use the original
   // vertex height for root pinning and world position for coherent gusts.
+  if(kind==='Recovery trees')return mat
   const p=positionLocal,v=positionGeometry
   const height=v.y.max(0).min(1)
-  const bend=height.mul(height).mul(tree?.24:rigid?.009:kind==='Agave'?.031:.123)
+  const bend=height.mul(height).mul(tree?.24:rigid?.009:kind==='Agave'?.031:kind==='Verge'?.045:.123)
   const phase=p.xz.dot(vec2(.52,.27)).sub(clock.mul(2.12))
   const gust=phase.sin().mul(.54).add(phase.mul(.41).sub(clock).sin().mul(.4)).add(.53)
   const flutter=clock.mul(5.4).add(p.x.mul(3.8)).add(p.y.mul(2.7)).sin().mul(tree?.08:.15)
@@ -217,7 +234,7 @@ export function gpuLandscape(scene,wind){
     if(!m)continue
     if(m===scene.userData.trailMaterial)o.material=terrain
     else if(m===rockMat)o.material=rock
-    else if(m.name==='Desert foliage'||m.name==='Silver fir'){
+    else if(m.name==='Desert foliage'||m.name==='Silver fir'||m.name==='Recovery canopy'){
       if(!plants.has(o.name))plants.set(o.name,foliage(m,o.name,wind))
       o.material=plants.get(o.name)
     }else if(o.name==='Desert sky')o.material=skyMaterial(m.uniforms)

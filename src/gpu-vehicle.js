@@ -15,22 +15,33 @@ function finishMaterial(m,source){
   let color=materialColor.rgb,rough=materialRoughness,metal=materialMetalness
   const p=positionGeometry
   if(source.surfaceDetail){
-    const {map,finish}=source.surfaceDetail
+    const {map,finish,film,beads,glass}=source.surfaceDetail
+    const tint=uniform(film)
     const k=uniform(new T.Vector4(...finish))
     const q=p.mul(1.58),weights=normalGeometry.abs().pow(4)
     const w=weights.div(weights.dot(vec3(1)).max(.001))
     const patina=texture(map,q.zy).mul(w.x).add(texture(map,q.zx).mul(w.y)).add(texture(map,q.xy).mul(w.z))
     const wear=patina.b.mul(k.z),grime=smoothstep(.43,.88,patina.a).mul(k.w)
-    color=mix(mix(color,vec3(.21,.101,.048),grime.mul(.68)),vec3(.54,.49,.41),wear.mul(.69))
+    color=mix(mix(color,tint.rgb,grime.mul(.68)).mul(tint.a.mul(.132).oneMinus()),vec3(.54,.49,.41),wear.mul(.69))
     rough=rough.add(patina.rga.sub(.5).dot(vec3(.65,.8,.78)).mul(k.x)).add(grime.mul(.42)).sub(wear.mul(.22)).clamp(.12,1)
     metal=metal.mul(grime.oneMinus())
-    const height=patina.rgb.dot(vec3(.83,.43,-.48)).mul(.0015).mul(k.y)
+    let height=patina.rgb.dot(vec3(.83,.43,-.48)).mul(.0015).mul(k.y)
+    let wet=tint.a.mul(.59)
+    if(beads){
+      const coords=vec2(q.x.add(q.z),q.y.add(q.z.mul(.88).mul(w.y)))
+      const bead=texture(beads,coords.mul(1.27)).r.mul(tint.a).mul(glass?w.z.oneMinus():1)
+      height=height.add(bead.mul(.00125))
+      wet=wet.add(tint.a.mul(.35).mul(bead))
+    }
+    rough=mix(rough,.092,wet)
     const dx=positionView.dFdx(),dy=positionView.dFdy(),n=normalViewGeometry
     const tx=dy.cross(n),ty=n.cross(dx),det=dx.dot(tx)
     m.normalNode=n.sub(tx.mul(height.dFdx()).add(ty.mul(height.dFdy())).mul(det.sign()).div(det.abs().max(1e-9))).normalize()
+    if(m.clearcoat>0)m.clearcoatNormalNode=m.normalNode
   }
   if(source.panelCoating){
-    const {map,deposits}=source.panelCoating
+    const {map,deposits,film}=source.panelCoating
+    const soil=uniform(film)
     const amount=uniform(deposits.value)
     const axles=mix(amount.xy,amount.zw,smoothstep(-.35,1.2,p.z))
     const dirt=mix(axles.x,axles.y,smoothstep(-.5,.5,p.x))
@@ -41,8 +52,8 @@ function finishMaterial(m,source){
     const specks=smoothstep(.61,.93,grains.r.mul(.76).add(dust.r.mul(.24)))
     const mask=smoothstep(line.sub(.28),line.add(.27),p.y.sub(specks.mul(.36))).oneMinus()
     const coating=dirt.mul(mask.mul(specks.mul(.31).add(.69)).add(.13)).min(.96)
-    color=mix(color,vec3(.335,.159,.072).mul(dust.g.mul(.52).add(.63).add(grains.r.mul(.27))),coating)
-    rough=mix(rough,.94,coating)
+    color=mix(color,soil.rgb.mul(dust.g.mul(.52).add(.63).add(grains.r.mul(.27))),coating)
+    rough=mix(rough,soil.a.mul(-.51).add(.94),coating)
     metal=metal.mul(coating.oneMinus())
   }
   m.colorNode=color
