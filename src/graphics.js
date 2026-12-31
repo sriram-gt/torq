@@ -1,4 +1,5 @@
 import {closeup} from './camera.js'
+import {glassFilm} from './glass-film.js'
 import * as T from 'three'
 import {CSM} from 'three/addons/csm/CSM.js'
 import {postPipeline} from './post.js'
@@ -78,7 +79,8 @@ export function graphics(canvas,gpu){
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.info.autoReset=false
-  const post=gpu?gpu.pipeline(scene,camera):postPipeline(renderer,camera)
+  const film=glassFilm()
+  const post=gpu?gpu.pipeline(scene,camera,film.texture):postPipeline(renderer,camera,film.texture)
   const hemi=new T.HemisphereLight()
   scene.add(hemi)
   let cameraMode=0,inside=false,preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
@@ -254,6 +256,7 @@ export function graphics(canvas,gpu){
   }
   function render(dt=0,speed=0){
     camera.updateMatrixWorld()
+    film.project(inside&&post.hdr?scene.userData.windshield:null,camera)
     csm.update()
     renderer.info.reset()
     post.render(scene,scene.background?0:night,dt,speed)
@@ -266,5 +269,5 @@ export function graphics(canvas,gpu){
     camera.updateProjectionMatrix()
     csm.updateFrustums()
   }
-  return {scene,camera,renderer,resize,prepare,quality,balance,render,cabin}
+  return {scene,camera,renderer,resize,prepare,quality,balance,render,cabin,refraction:post.hdr}
 }

@@ -1,3 +1,4 @@
+import {splitLine} from './lines.js'
 import * as T from 'three'
 import {base,clamp,random,noise,road,offset,ground,smooth,end} from './sim.js'
 import {trail,winter} from './catalog.js'
@@ -175,7 +176,7 @@ export function firs(scene,obstacles,contacts){
     const stands=[[],[]]
     for(let i=0;i<167;i++){
       const s=start+32*rng(),x=road(s)+(rng()-.5)*175,d=Math.abs(offset(x,s))
-      if(d<5.3||noise(x*.106,s*.081)<-.44||d<14&&rng()<.48)continue
+      if(d<5.3+(atlas?Math.abs(splitLine(s))*.6:0)||noise(x*.106,s*.081)<-.44||d<14&&rng()<.48)continue
       const h=3.1+Math.pow(rng(),.71)*11.6,w=h*(.73+rng()*.47)
       const y=ground(x,s)
       obj.position.set(x,y-.11,-s)

@@ -43,13 +43,16 @@ export function edgeFlags(scene,contacts){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,side:T.DoubleSide})
   mat.emissive.setRGB(.039,.021,.008)
   const groups=new Map(),obj=new T.Object3D()
-  const spacing=trail.terrain?36:16
-  const width=trail.terrain==='shelf'?2.91:trail.terrain==='gorge'?3.06:4.25
-  for(let s=trail.terrain?26:12;s<finish;s+=spacing){
-    if(checkpoints.some(t=>Math.abs(t-s)<6))continue
+  const width=trail.terrain==='shelf'?2.71:trail.terrain==='gorge'?3.06:4.25
+  // Sparse survey pennants replace the two lines of flags in Offroad.
+  const stations=trail.km?checkpoints.filter((s,i)=>i%3===0&&s<finish):[]
+  if(!trail.km)for(let s=12;s<finish;s+=16){
+    if(!checkpoints.some(t=>Math.abs(t-s)<6))stations.push(s)
+  }
+  for(const s of stations){
     const tile=Math.floor(s/128)
     if(!groups.has(tile))groups.set(tile,[])
-    for(const sign of [-1,1]){
+    for(const sign of trail.km?[(Math.floor(s)%2?1:-1)]:[-1,1]){
       const x=road(s)+sign*width/Math.cos(dir(s))
       contacts?.stamp(x,s,.41,.64)
       obj.position.set(x,ground(x,s),-s)

@@ -28,7 +28,10 @@ export function createPicker(running=()=>false,configure=()=>{}){
       return button
     })
     function select(item){
-      if(!item.gates)$('selectedCar').textContent=item.name
+      if(!item.gates){
+        $('selectedCar').textContent=item.name
+        $('setup').textContent=item.setup.mass.toLocaleString('en-US')+' kg · '+item.setup.character
+      }
       choices.set(item[key],item)
       parent.dataset.id=item.id
       if(item.gates){

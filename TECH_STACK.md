@@ -50,7 +50,11 @@ The [solver](src/dynamics.js) steps at **120 Hz**. Each wheel has its own suspen
 | Gannet | 2,030 kg | 490 N·m | 0.97 m | 1.09 |
 | Viper | 1,660 kg | 472 N·m | 0.88 m | 0.81 |
 
-The three originals share the same 3 m wheelbase, four 64 kg unsprung corners and a common set of underbody attachment points. The values are gameplay tuning parameters. Shell contacts approximate rollover and chassis impact. Extreme travel can cause visual clipping, and individual components do not take damage.
+The three originals share a 3 m wheelbase and common underbody attachment points. [Handling profiles](src/handling.js) set hub mass, tread width, clearance, loose-ground grip, steering response and low-range gearing. Running mass includes all four hubs. Wheel load and tyre footprint affect sinkage and grip. Water forces use the velocity of each wheel relative to the local current. The values are gameplay tuning parameters. Shell contacts approximate rollover and chassis impact. Extreme travel can cause visual clipping, and individual components do not take damage.
+
+[Route features](src/lines.js) distribute obstacles, steps and washouts along each course. [Hazards](src/hazards.js) use the same positions for geometry and collision. The automated driver follows a reference path around solid obstacles. Manual driving has no steering assistance. On Offroad maps a 12 m radius clears intermediate checkpoints. All finishes and short course checkpoints use 4.6 m.
+
+The river uses a prescribed channel and current field. A travel-time coordinate moves surface detail along bends. Depth and flow vary by location. There is no full fluid simulation. The [windscreen film](src/glass-film.js) projects the remaining water from the curved pane and refracts the rendered scene. WebGL devices without HDR targets use direct highlights on the pane.
 
 Blender uses metres, +Y forward and +Z up. The exported scene uses +Y up with the vehicle facing −Z. Keep the origins and names of Body, FL, FR, RL, RR, Spare, axles, knuckles, dampers, shafts, springs and steering links when editing. [vehicle.js](src/vehicle.js) reads link lengths from glTF extras. The road wheels share rotor geometry, while calipers follow the knuckles. The generator saves the editable scene before batching meshes for the browser.
 

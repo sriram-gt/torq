@@ -1,10 +1,10 @@
-import {depthAt} from './expedition.js'
+import {depthAt,flowAt} from './expedition.js'
 // World space is in metres. s increases along the valley, towards world -Z.
 import {Weather} from './moisture.js'
 import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
 import {clamp,dir,checkpoints,road,end,offset} from './world.js'
-import {coast,vehicle,scrambler} from './catalog.js'
+import {coast,vehicle,scrambler,trail} from './catalog.js'
 export * from './world.js'
 export {ground} from './surfaces.js'
 const track=vehicle.track,axle=vehicle.base/2
@@ -73,6 +73,7 @@ export class Car{
       this.wheels[i]=w.terrain=ground(x,s)-w.rut
       w.depth=depthAt(x,s,w.terrain)
       if(w.depth>0){
+        flowAt(x,s,w)
         w.wet=Math.max(w.wet,clamp(w.depth*14))
         w.mud*=1-clamp(w.depth*6)
       }
@@ -97,7 +98,10 @@ export class Car{
       if(this.s< -25||this.s>end||Math.abs(this.x-road(this.s))>65||coast&&this.y<.12)this.recover()
       this.sample(tick)
       const goal=checkpoints[this.gate]
-      if(Math.hypot(this.s-goal,this.x-road(goal))<4.6){
+      // Offroad sectors accept a bank or alternate line through the same
+      // valley. The final gate and the short courses retain a precise finish.
+      const radius=trail.km&&this.gate<checkpoints.length-1?12:4.6
+      if(Math.hypot(this.s-goal,this.x-road(goal))<radius){
         this.gate++
         this.finished=this.gate===checkpoints.length
         if(this.finished)this.line=null

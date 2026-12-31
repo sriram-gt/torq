@@ -7,7 +7,7 @@ import {graphics} from './graphics.js'
 import {mirrors} from './mirrors.js'
 import {buildCabin} from './cabin.js'
 import {winch} from './winch.js'
-import {hud,$} from './hud.js'
+import {hud,$,bearing} from './hud.js'
 import {makeProfiler} from './profile.js'
 import {followCamera,inspectionCamera} from './camera.js'
 import {createVehicle} from './vehicle.js'
@@ -113,7 +113,8 @@ const wetFinish=applyFinishes(truck)
 const cabin=vehicle.imported&&vehicle.id!=='roxx'?nativeCabin(rig,vehicle):buildCabin(rig.body)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
-const wipe=windshield(rig.body,vehicle.id)
+const wipe=windshield(rig.body,vehicle.id,undefined,!!gfx.refraction)
+scene.userData.windshield=wipe?.film
 const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
 const snowOnGlass=winter ? (trail.id==='summit' ? .38 : .16) : 0
 const refreshMirrors=mirrors(renderer,scene,rig,camera,vehicle,wetFinish.glass,gpu?.wingGlass)
@@ -237,6 +238,7 @@ function zoom(amount){
 canvas.addEventListener('wheel',e=>zoom(e.deltaY*.001))
 const actions={
   garage,
+  bearing(){if(trail.km&&!paused&&!inspecting)bearing()},
   pause(){if(picker.open)picker.close();else if(inspecting)inspect();else if(!car.finished)menu(!paused)},
   inspect,
   rain(){
@@ -345,7 +347,7 @@ function frame(now){
   const stepMs=performance.now()-simStart
   if(car.finished)menu(true)
   else if(rolled!==car.rolled&&car.rolled)notice('Rolled over  ·  R to recover')
-  else if(previous!==car.gate)notice('Checkpoint '+car.gate+' cleared')
+  else if(previous!==car.gate&&(!trail.km||car.gate%5===0))notice('Checkpoint '+car.gate+' cleared')
   rig.update(car,cmd,dt)
   cabin(car,view.mode===4||view.mode===6,now,cmd)
   recovery?.update(false)

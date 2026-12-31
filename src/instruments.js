@@ -76,6 +76,25 @@ export function instruments(){
         rect(x-125,264,250,6,accent)
       })
       type(vehicle.name.toUpperCase()+'    /    '+(race?'RALLY':'OVERLAND'),320,349,32,accent)
+    }else if(trail.km){
+      const target=checkpoints[Math.min(c.gate,checkpoints.length-1)]
+      const dx=road(target)-c.x,ds=target-c.s
+      const bearing=Math.atan2(dx,ds)
+      const depth=Math.round(100*Math.max(...c.contacts.map(w=>w.depth)))
+      ctx.save()
+      ctx.translate(154,219)
+      ctx.rotate(-c.angle)
+      for(let i=0;i<36;i++){
+        rect(-2,-123,4,i%9===0?22:11,i%9===0?ivory:muted)
+        ctx.rotate(Math.PI/18)
+      }
+      ctx.rotate(bearing)
+      ctx.beginPath();ctx.moveTo(0,-96);ctx.lineTo(-29,43);ctx.lineTo(0,19);ctx.lineTo(29,43)
+      ctx.fillStyle=accent;ctx.fill();ctx.restore()
+      type('BEARING',320,135,29,muted,'left')
+      type(String((Math.round(bearing*180/Math.PI)+360)%360).padStart(3,'0')+'°',320,210,68,ivory,'left')
+      type(Math.round(Math.hypot(dx,ds))+' m',320,269,41,accent,'left')
+      type(depth?'FORD   '+depth+' cm':'GRADE   '+Math.round(c.incline*57.3)+'°',320,339,31,muted,'left')
     }else{
       ctx.save();ctx.translate(315,293);ctx.rotate(-c.angle)
       ctx.lineCap='round'

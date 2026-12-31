@@ -5,7 +5,8 @@ import {vehicle} from './catalog.js'
 
 // SI units. Each corner carries its own hub mass, vertical speed and wheel
 // inertia. The body has separate heave, pitch, roll and planar yaw dynamics.
-const G=9.81, BODY=vehicle.body, HUB=vehicle.id==='polaris'?21:vehicle.body<1300?43:64, MASS=BODY+4*HUB
+const setup=vehicle.setup
+const G=9.81,BODY=vehicle.body,HUB=setup.hub,MASS=setup.mass
 const R=vehicle.radius, INERTIA=9.5*(R/.521)**2*HUB/64, CG=vehicle.cg
 const scale=BODY/2160,atv=vehicle.id==='polaris'
 const ROLL=atv?98:1830*scale,PITCH=atv?226:4380*scale,YAW=atv?240:4680*scale
@@ -23,7 +24,7 @@ const surfaces={
 }
 export function makeContact(u,v){
   return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
-    steer:0,slip:0,depth:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
+    steer:0,slip:0,depth:0,flowX:0,flowS:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
 }
 
 // A compliant tire pushes the unsprung mass up. The opposing force goes
@@ -120,7 +121,7 @@ const ratios=[0,19.3,14.1,10.2,7.6,5.85]
 function share(c,w){return c.rearDrive?(w.v<0?.5:0):.25}
 function transmission(c,gas,braking,dt){
   const speed=Math.abs(c.speed), low=c.lowRange
-  const range=low?2.42:1
+  const range=low?setup.reduction:1
   const reverse=c.speed<-.12||(speed<=.12&&gas<0)
   const old=c.gear
   c.shiftTime=Math.max(0,c.shiftTime-dt)
@@ -178,8 +179,11 @@ function tires(c,gas,handbrake,dt,pull){
     // Contact patches saturate under peak landing loads. The excess load
     // still supports the chassis but doesn't yield proportionate tire grip.
     const load=w.grounded?w.load/(1+.18*Math.max(0,w.load/STATIC-1)):0
-    const grip=1-.23*w.wet-.42*w.mud
-    const resistance=surface.drag+.145*w.mud+.85*w.rut
+    const deformable=w.surface==='sand'||w.surface==='snow'?1:w.surface==='gravel'?.26:0
+    const softness=Math.max(w.mud,deformable)
+    const stress=setup.pressure*clamp(w.load/STATIC,.46,1.45)
+    const grip=(1-.23*w.wet-.42*w.mud)*(1+softness*(setup.bite-1+.12*(1-stress)))
+    const resistance=surface.drag*(1+.41*deformable*(stress-1))+.145*w.mud*stress+.85*w.rut
     const capacity=load*surface.drive*grip
     const stopped=handbrake&&w.v<0
     const braking=brake?(stopped?6100:4200):0
@@ -210,12 +214,13 @@ function tires(c,gas,handbrake,dt,pull){
     // Pressure drag grows with the immersed tyre area and relative speed.
     // Water also pushes across the tyre when fording at an angle.
     if(w.depth>0){
-      const area=Math.min(w.depth,2*R)*.27
-      const flow=.72
-      const vf=along+flow*Math.cos(c.angle+w.steer)
-      const vt=cross-flow*Math.sin(c.angle+w.steer)
-      fx-=clamp(476*area*vf*Math.abs(vf),-MASS*.68,MASS*.68)
-      fy-=clamp(684*area*vt*Math.abs(vt),-MASS*.48,MASS*.48)
+      const flood=Math.max(0,w.depth-setup.clearance)
+      const area=Math.min(w.depth,2*R)*setup.width+.36*vehicle.track*flood
+      const theta=c.angle+w.steer,ca=Math.cos(theta),sa=Math.sin(theta)
+      const vf=along-w.flowS*ca-w.flowX*sa
+      const vt=cross-w.flowX*ca+w.flowS*sa
+      fx-=clamp(387*area*vf*Math.abs(vf),-MASS*.68,MASS*.68)
+      fy-=clamp(521*(area+flood*vehicle.base*.25)*vt*Math.abs(vt),-MASS*.54,MASS*.54)
     }
     const longitudinal=fx*cs-fy*sn,lateral=fx*sn+fy*cs
     side+=lateral;drive+=longitudinal;turn+=lateral*w.v-longitudinal*w.u
@@ -275,7 +280,7 @@ function collide(c,a,b){
 export function updateVehicle(c,input,dt){
   const v=c.speed
   const steer=clamp(input.turn||0,-1,1)*vehicle.steer/(1+.003*v*v)
-  c.steer=mix(c.steer,steer,1-Math.exp(-9*dt))
+  c.steer=mix(c.steer,steer,1-Math.exp(-setup.response*dt))
   suspension(c,dt)
   const pull=winchForce(c,input.reel,dt)
   // Apply the service brakes as the line drops, letting the tyres and slope

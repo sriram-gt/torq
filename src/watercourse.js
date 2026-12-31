@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {centre,halfWidth,gorge} from './expedition.js'
+import {centre,halfWidth,gorge,current,travelTime} from './expedition.js'
 import {clamp,base,random,smooth} from './world.js'
 import {ground} from './surfaces.js'
 
@@ -89,7 +89,7 @@ function spray(scene){
 const span=16,rows=80,cols=gorge?36:68
 function section(start,rocks){
   const g=new T.BufferGeometry()
-  const count=(rows+1)*(cols+1)
+  const count=(rows+1)*(cols+1),drift=new Float32Array(rows+1)
   const pos=new T.BufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
   const color=new T.BufferAttribute(new Float32Array(count*4),4).setUsage(T.DynamicDrawUsage)
   const uv=new T.BufferAttribute(new Float32Array(count*2),2)
@@ -98,10 +98,11 @@ function section(start,rocks){
   for(let j=0;j<=rows;j++){
     const s=start+j*span/rows,mid=centre(s),width=halfWidth(s)*1.16
     levels[j]=base(s)
+    drift[j]=current(s)
     for(let k=0;k<=cols;k++){
       const i=j*(cols+1)+k,u=(2*k/cols-1)*width,x=mid+u
       pos.setXYZ(i,x,levels[j],-s)
-      uv.setXY(i,u*.44,s*.34)
+      uv.setXY(i,u*.44,travelTime(s)*.34)
       depth[i]=levels[j]-ground(x,s)
       turbulence[i]=.14+.24*(1-smooth(.04,.23,depth[i]))
       if(j&&k)faces.push(i-cols-2,i-cols-1,i,i-cols-2,i,i-1)
@@ -127,10 +128,12 @@ function section(start,rocks){
     for(let j=0;j<=rows;j++){
       const s=start+j*span/rows
       const fade=1-smooth(16,32,Math.abs(s-station))
+      // Vary whitewater and wave height with the local current.
+      const energy=drift[j]
       const near=wheels.length&&Math.abs(s-station)<7
       for(let k=0;k<=cols;k++){
         const i=j*(cols+1)+k,x=pos.getX(i),churn=turbulence[i]
-        const a=Math.sin(2.76*x+5.43*s+t*3.8)
+        const a=Math.sin(2.76*x+5.43*s+t*3.8+1.48*energy*Math.sin(1.6*t+.23*s))
         const b=Math.cos(6.78*x-9.7*s-t*6.91+1.7*a)
         const wave=a*.72+b*.48
         let wake=0
@@ -143,9 +146,9 @@ function section(start,rocks){
           const d=side-.29-.46*Math.max(0,back)
           wake+=w.force*Math.exp(-7*d*d-Math.max(0,back)*.84+Math.min(0,back)*5)
         }
-        const froth=clamp(churn*(.74+.64*b+.26*a)*fade+.97*wake)
+        const froth=clamp(churn*(.64+.37*energy)*(.74+.64*b+.26*a)*fade+.97*wake)
         const foam=smooth(.49,1,froth)*(.78+.22*Math.sin(42*x+31*s+5*a))
-        const h=fade*wave*(.013+.038*churn+.01*rain)+wake*(.146+.05*b)
+        const h=fade*wave*(.008+.007*energy+.032*churn+.01*rain)+wake*(.146+.05*b)
         pos.setY(i,levels[j]+h)
         // Depth is the actual bed elevation below the mean surface. Estimate
         // extinction through that column, preserving visible gravel in shallows.
@@ -172,7 +175,7 @@ export function watercourse(scene){
   let time=0,previousContacts
   scene.userData.updateRiver=(car,dt)=>{
     time+=dt
-    normalMap.offset.y=time*.27%1
+    normalMap.offset.y=(normalMap.offset.y+dt*.34)%1
     const a=Math.sin(car.angle),b=Math.cos(car.angle)
     for(const w of sources){
       const tyre=car.contacts[w.id]

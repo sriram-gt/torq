@@ -1,3 +1,4 @@
+import {longRelief,featureRelief} from './lines.js'
 import {compound,relief as expeditionHeight} from './expedition.js'
 // A single material field drives the terrain shader, tire forces and debris.
 // Evaluate in world space so patches continue over both shoulders.
@@ -6,11 +7,6 @@ import {coast,forest,trail,winter} from './catalog.js'
 
 function band(s, a, b, blend=3) {
   return smooth(a-blend,a+blend,s)*(1-smooth(b-blend,b+blend,s))
-}
-// Vary the distance between features along the long courses. Crossing a
-// period boundary is harmless because all features taper out before it.
-function section(s){
-  return trail.km&&s>436?(s-436+19*Math.sin((s-436)*.014))%436:s
 }
 // Packed snow gives way to exposed ice in drainage channels. Both renderers
 // interpolate these same fields at the vertices used for wheel heights.
@@ -25,7 +21,16 @@ export function frost(x,s,u){
 }
 export function weightsAt(x,s,out=[0,0,0]) {
   if(trail.terrain)return compound(x,s,offset(x,s),out)
-  const n=noise(x*.17,s*.14), v=section(s)+(trail.biome?12*Math.sin(.05*s+trail.seed):0)+n*3+noise(x*.53,s*.64)*.64
+  const n=noise(x*.17,s*.14),v=s+n*3+noise(x*.53,s*.64)*.64
+  if(trail.km){
+    const slope=noise(.044*s+.024*x,trail.seed+.18)+.41*n
+    const basin=noise(.019*s,trail.seed+.039*x)+.24*n
+    const gravel=noise(.081*s+.185,.11*x+trail.seed)+.23*n
+    const rock=smooth(.16,.73,slope+(trail.id==='flint'?.23:coast?.07:-.05))
+    const sand=smooth(.19,.67,basin+(trail.id==='kiln'?.12:forest?-.18:0))*(1-rock)
+    out[0]=sand;out[1]=(1-sand-rock)*smooth(-.16,.51,gravel);out[2]=rock
+    return out
+  }
   const shoulder=smooth(2.4,5.6,Math.abs(offset(x,s))+n)
   const stone=forest?band(v,116,143)+band(v,277,318)+band(v,391,405):
     coast?band(v,54,85)+band(v,151,193)+band(v,312,359):
@@ -62,7 +67,7 @@ const shelves=[
 ]
 export function relief(x,s,u) {
   const station=s
-  s=section(s)
+  if(trail.km)return longRelief(x,s,u)
   let h=0
   const verge=1-smooth(6,20,Math.abs(u))
   if(forest){
@@ -101,22 +106,7 @@ export function ground(x,s){
   const u=offset(x,s),d=Math.abs(u),m=smooth(3,15,d)
   if(trail.terrain)return expeditionHeight(x,s,u)
   let h=base(s)+.13*noise(x*.61,s*.57)+.042*noise(x*2,s*2)+.21*noise(x*.19,s*.25)
-  if(trail.biome){
-    const lane=1-smooth(3,9,d),t=section(s)
-    switch(trail.id){
-      case 'flint':
-        for(const start of [121,211,372]){
-          const line=t-start+.57*u
-          h+=lane*(smooth(0,1.6,line)+smooth(4,5.6,line)+smooth(9,10.5,line))*.31*(1-smooth(12,26,line))
-        }
-        break
-      case 'cedar': h+=lane*band(t,167,274)*(.14*Math.sin(1.81*s-.8*u)-.21*Math.exp(-6*(d-1)**2));break
-      case 'cape': h+=lane*.105*u*Math.sin(.099*s);break
-      case 'kiln': h+=lane*(.043*u*u+.18*Math.sin(.85*s+.47*u)*band(t,120,209));break
-      case 'summit': h+=lane*(.11*Math.cos(.85*s+1.3*u)+2.6*band(t,151,195,12));break
-      case 'ebb': h+=lane*.12*Math.sin(.92*s)*Math.cos(1.2*u);break
-    }
-  }
+  h+=featureRelief(s,u)
   h+=.115*clamp(d-2,0,3)-.06*Math.exp(-12*(d-1.12)**2)
   if(winter){
     const cold=frost(x,s,u),ice=clamp(cold-1)

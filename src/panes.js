@@ -27,35 +27,51 @@ export function onGlass(glass,x,s,lift,out){
   return out.set(x,y+dy+lift*slope/scale,depth-lift/scale)
 }
 
-// Each blade sweeps its own sector. Left and right hand drive use opposite
-// linkages. Split windscreens use top-mounted, short pendulum blades.
+// Nominal rubber length in mm, transverse pivot as a fraction of glass
+// width, spindle-to-tip radius in mm, park and sweep in degrees. The two
+// sides can have different pivot heights, leverage and end stops.
+const assemblies={
+  //                          Driver                    Passenger
+  kestrel: ['frame',-1,.87,1.33,[457,.352,556,7,92], [432,-.046,529,4,81]],
+  gannet:  ['hybrid',-1,.91,1.58,[559,.342,666,4,97],[457,-.055,581,7,79]],
+  viper:   ['beam',-1,1.16,.84,[635,.328,722,6,93],[483,-.064,612,3,88]],
+  scorpio: ['hybrid',1,1.01,1.57,[559,.365,668,6,94],[457,-.056,562,3,84]],
+  roxx:    ['frame',1,.97,1.84,[356,.315,448,5,104],[356,-.113,436,4,98]],
+  xuv:     ['beam',1,1.09,1.22,[610,.351,757,7,96],[381,-.083,547,3,84]],
+  lc300:   ['beam',-1,.94,1.14,[600,.378,655,5,93],[550,-.033,619,3,82]],
+  fortuner:['hybrid',1,.96,1.72,[550,.373,658,5,93],[400,-.054,556,3,83]],
+  hilux:   ['frame',1,.92,1.95,[550,.345,675,7,98],[400,-.085,521,4,87]],
+  wrangler:['frame',-1,1.03,1.52,[400,.329,444,4,105],[400,-.098,433,6,99]],
+  willys:  ['pendulum',-1,.68,2.84,[229,.25,275,43,91],[229,.25,275,46,88]],
+  jay:     ['pendulum',-1,.78,2.17,[254,.25,319,48,87],[254,.25,314,47,90]],
+  buggy:   ['beam',-1,1.13,1.02,[330,.329,401,6,102],[305,-.11,382,3,93]]
+}
 export function linkage(id){
+  if(!assemblies[id])return []
   const {width:w,height:h}=panes[id]
-  if(id==='willys'||id==='jay'){
-    return [-1,1].map(side=>({x:side*w*.25,s:h+.011,r:h*.965,from:.17,
-      dir:side,vertical:-1,park:.82,sweep:1.5}))
-  }
-  const hand=['scorpio','xuv','roxx','fortuner','hilux'].includes(id)?1:-1
-  return [0,1].map(i=>{
-    const x=hand*w*(i?-.048:.35)
-    const r=Math.min(h*(i ? .88:.95),w*(i ? .435:.504))
-    return {x,s:.014,r,from:.16,dir:-hand,vertical:1,park:i ? .057:.095,
-      sweep:i?1.48:1.717}
+  const [style,hand,,,driver,passenger]=assemblies[id]
+  const split=style==='pendulum',rad=Math.PI/180
+  return [driver,passenger].map(([rubber,pivot,radius,park,sweep],i)=>{
+    const side=i?1:-1
+    return {style,x:(split?side:hand)*w*pivot,s:split?h+.009:i?.012:.017,r:radius/1000,
+      from:1-rubber/radius,dir:split?side:-hand,vertical:split?-1:1,
+      park:park*rad,sweep:sweep*rad,phase:i?(split?.19:.038):0}
   })
 }
 
-// A crank completes a return stroke before the motor parks. The dwell
-// between strokes disappears in sustained rain and shrinks with road speed.
-export function motor(){
+// Two gear speeds with intermittent dwell and an uninterrupted return to
+// park. The real linkage slows at both ends of the crank, even at full rain.
+export function motor(id='kestrel'){
+  const [,,rate,dwell]=assemblies[id]
   let phase=0,delay=0
   return (rain,speed,dt)=>{
     delay=Math.max(0,delay-dt)
-    if(phase===0&&(rain<.07||delay>0))return 0
-    const demand=Math.min(1,rain*(.86+Math.abs(speed)*.035))
-    phase+=dt*(.68+.36*demand)
+    if(phase===0&&(rain<.045||delay>0))return 0
+    const demand=Math.min(1,rain*(.88+Math.abs(speed)*.038))
+    phase+=dt*rate*(.74+.455*demand)
     if(phase>=1){
       phase=0
-      delay=Math.max(0,1.65-2.4*demand)
+      delay=dwell*Math.max(0,1-1.34*demand)**1.45
     }
     return .5-.5*Math.cos(phase*2*Math.PI)
   }

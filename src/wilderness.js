@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {trail} from './catalog.js'
+import {splitLine} from './lines.js'
 import {random,noise,road,offset,dir,ground,end,base,clamp} from './sim.js'
 import {shelf,gorge,stream,channel,centre,halfWidth,wheelLine} from './expedition.js'
 
@@ -162,7 +163,7 @@ export function backcountry(scene,obstacles,contacts){
     for(let i=0;i<(shelf?34:gorge?27:8);i++){
       const s=start+length*rng(),sign=shelf?-1:rng()<.5?-1:1
       const r=rand(1.1,shelf?4.8:3.25)
-      const run=shelf?2.9:gorge?3.75:12
+      const run=shelf?2.9:gorge?3.75+Math.abs(splitLine(s))*.7:12
       const d=run+r*1.29+rng()**2*(shelf?13:gorge?8:17)
       const x=road(s)+sign*d/Math.cos(dir(s))
       const y=ground(x,s),rise=r*rand(1.12,2.3)
@@ -176,6 +177,7 @@ export function backcountry(scene,obstacles,contacts){
       const s=start+length*rng(),bed=stream&&rng()<.52
       const x=bed?centre(s)+rand(-1.23,1.23)*halfWidth(s):road(s)+rand(-15,15)
       const u=offset(x,s),d=Math.abs(wheelLine(x,s,u))
+      if(shelf&&u>0&&u<2.6+splitLine(s)||stream&&d<2.58&&Math.abs(splitLine(s))>.52)continue
       const y=ground(x,s),depth=stream?Math.max(0,base(s)-y):0
       const radius=d<1.65?rand(.024,.099):d<2.55?rand(.06,.25):.055+(gorge?1.08:1.14)*rng()**5.57
       if(d<1.6&&rng()<.52)continue

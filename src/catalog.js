@@ -1,3 +1,4 @@
+import {handling} from './handling.js'
 import {imports} from './fleet.js'
 // One immutable selection per drive. Reloading releases the previous GPU resources.
 export const vehicles=[
@@ -86,6 +87,7 @@ for(const v of vehicles){
   v.radius??=.521
   v.track??=1.017
   v.base??=3
+  v.setup=handling(v)
 }
 const query=new URLSearchParams(globalThis.location?.search)
 export const vehicle=vehicles.find(v=>v.id===(query.get('vehicle')==='thar'?'roxx':query.get('vehicle')))||vehicles[0]

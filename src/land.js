@@ -1,3 +1,4 @@
+import {hazards} from './hazards.js'
 import * as T from 'three'
 import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,end} from './sim.js'
 import {weightsAt,frost} from './surfaces.js'
@@ -442,7 +443,7 @@ function markers(scene,contacts){
     block(0,2.19,.01,.63,1.54,.13,metal)
     for(let i=0;i<3;i++)for(const j of [-1,1])block(.113*j,1.78+.377*i,.084,.32,.11,.02,stripe,-j*.71)
   }
-  for(const s of checkpoints)for(const i of [-1,1]){
+  for(const s of trail.km?checkpoints.slice(-1):checkpoints)for(const i of [-1,1]){
     const a=dir(s)
     const width=shelf?2.62:gorge?2.8:4.3
     gate(road(s)+i*width*Math.cos(a),s-i*width*Math.sin(a),a)
@@ -478,6 +479,7 @@ export function landscape(scene){
     if(forest){ridges(scene);firs(scene,obstacles,contacts)}
     if(coast)ocean(scene,grain,shoals)
   }
+  hazards(scene,obstacles,contacts,stoneGeometry)
   verge(scene)
   recoveryTrees(scene,obstacles,contacts)
   markers(scene,contacts)

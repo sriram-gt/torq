@@ -37,7 +37,7 @@ test('Parked Scrambler rejects range changes before and after a restart',()=>{
 test('Ford depth follows the four individual contacts and adds drag',()=>{
   const c=new Car(),control=new Car()
   for(const car of [c,control]){
-    car.place(6)
+    car.place(20)
     car.speed=6
     assert.ok(car.contacts.every(w=>w.depth>.1&&w.wet===1))
     assert.ok(Math.abs(car.contacts[0].depth-car.contacts[1].depth)>.05)

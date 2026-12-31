@@ -1,11 +1,21 @@
 import {vehicle} from './catalog.js'
-import {stream,centre,halfWidth} from './expedition.js'
+import {stream,centre,halfWidth,current} from './expedition.js'
 // All sources run in the Web Audio graph. The game loop only sets targets.
 const unit=x=>Math.min(1,Math.max(0,x))
 const surface={
   // Tire noise centre frequency and relative level
   dirt:[490,.72], gravel:[950,1], sand:[315,.60], rock:[670,.82], snow:[275,.69], ice:[1710,.38]
 }
+// Synthesised firing pulses per two crank revolutions, pulse unevenness,
+// exhaust cutoff and induction resonance. These are listening presets.
+const voices={
+  kestrel:[8,.024,225,158],gannet:[6,.033,192,137],viper:[8,.046,342,197],
+  scorpio:[4,.024,231,148],roxx:[4,.033,262,156],xuv:[4,.013,297,181],
+  lc300:[6,.019,188,124],fortuner:[4,.027,224,141],hilux:[4,.038,205,132],
+  wrangler:[6,.031,316,172],willys:[4,.064,357,208],jay:[4,.052,319,191],
+  buggy:[6,.058,392,231],polaris:[2,.095,521,309]
+}
+const [cylinders,uneven,cutoff,resonance]=voices[vehicle.id]
 function build(ctx){
   const master=ctx.createGain()
   master.gain.value=0
@@ -18,13 +28,12 @@ function build(ctx){
     return {hz:filter.frequency,gain:amp.gain}
   }
 
-  // A two-revolution firing cycle. Uneven bank pulses give the exhaust
-  // a lower burble underneath the dominant eight combustion events.
+  // Uneven firing strength leaves low harmonics under the firing order.
   const real=new Float32Array(65),imag=new Float32Array(65)
   const pulses=[1,.53,.86,.60,.49,.95,.62,.91]
   for(let k=2;k<real.length;k++){
-    for(let i=0;i<pulses.length;i++){
-      const phase=2*Math.PI*k*(i+.024*(i%3))/8
+    for(let i=0;i<cylinders;i++){
+      const phase=2*Math.PI*k*(i+uneven*(i%3))/cylinders
       const strength=pulses[i]/(1+.005*k*k)
       real[k]+=strength*Math.cos(phase)
       imag[k]+=strength*Math.sin(phase)
@@ -130,9 +139,9 @@ export function makeSound(onState=()=>{}){
     const load=input.brake?0:unit(car.engineLoad??0)
     const flutter=Math.sin(15*now)*.007+Math.sin(27*now)*.004
     mix.rpm.setTargetAtTime(car.rpm/120*vehicle.pitch*(1+flutter*(1-revs)),now,.023)
-    mix.exhaust.hz.setTargetAtTime((225+435*revs+310*load)*damp,now,.07)
+    mix.exhaust.hz.setTargetAtTime((cutoff+435*revs+310*load)*damp,now,.07)
     mix.exhaust.gain.setTargetAtTime((.102+.086*load+.025*revs)*(hood?.84:damp),now,.05)
-    mix.combustion.hz.setTargetAtTime(158+275*revs+load*90,now,.043)
+    mix.combustion.hz.setTargetAtTime(resonance+275*revs+load*90,now,.043)
     mix.combustion.gain.setTargetAtTime((.14+.29*load)*(hood?1.35:1),now,.05)
 
     let contact=0,hz=0,level=0,slip=0,peak=0
@@ -157,7 +166,7 @@ export function makeSound(onState=()=>{}){
     if(mix.rapids){
       const distance=Math.max(0,Math.abs(centre(car.s)-car.x)-halfWidth(car.s))
       const ford=car.contacts.reduce((q,w)=>q+unit(w.depth*5)*.25,0)
-      const eddy=.88+.12*Math.sin(3*now+.78*Math.sin(1.49*now))
+      const eddy=(.88+.12*Math.sin(3*now+.78*Math.sin(1.49*now)))*(.56+.45*current(car.s))
       mix.rapids.gain.setTargetAtTime(damp*(.052*eddy/(1+distance*.38)+ford*.174*unit(speed/8)),now,.08)
       mix.rapids.hz.setTargetAtTime(692*eddy+ford*95*Math.min(speed,16),now,.11)
     }

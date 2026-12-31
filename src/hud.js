@@ -1,4 +1,4 @@
-import {stream,centre,halfWidth} from './expedition.js'
+import {stream,centre,halfWidth,barCentre,barWidth} from './expedition.js'
 import * as T from 'three'
 import {road,checkpoints,ground,clamp} from './sim.js'
 import {trail} from './catalog.js'
@@ -6,7 +6,17 @@ import {surfaceAt} from './surfaces.js'
 export const $=id=>document.getElementById(id)
 const route=$('route').getContext('2d'), dial=$('dial').getContext('2d'), marker=new T.Vector3()
 const gold='#ffbf37',tau=Math.PI*2
+let bearingTime=0,lastHud=0
+export function bearing(){bearingTime=5600;dirty=true}
 if(trail.km){
+  const map=$('map')
+  map.setAttribute('role','button')
+  map.setAttribute('aria-label','Check next bearing (H)')
+  map.title='Check next bearing (H)'
+  map.tabIndex=0
+  map.onclick=bearing
+  map.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.stopPropagation();e.preventDefault();bearing()}}
+  $('keys').lastElementChild.innerHTML='<kbd>H</kbd> Bearing'
   $('mileage').hidden=false
   $('progress').classList.add('long')
 }
@@ -33,6 +43,17 @@ function mapTile(s){
     ink.closePath()
     ink.fillStyle='#3d9fbead';ink.fill()
     ink.lineWidth=.55;ink.strokeStyle='#97d6eca1';ink.stroke()
+    for(let s=origin-120;s<=origin+120;s++){
+      if(barWidth(s)<.3)continue
+      const first=s
+      ink.beginPath()
+      while(s<=origin+120&&barWidth(s)>=.3){
+        ink.lineTo(barCentre(s)-barWidth(s),-s)
+        s++
+      }
+      for(let k=s-1;k>=first;k--)ink.lineTo(barCentre(k)+barWidth(k),-k)
+      ink.closePath();ink.fillStyle='#85755b';ink.fill()
+    }
   }
   const contours=new Path2D()
   for(let x=-156;x<156;x+=3)for(let s=origin-120;s<origin+120;s+=3){
@@ -60,10 +81,12 @@ function minimap(car){
   c.save();c.scale(3.1,3.1);c.translate(-car.x,car.s)
   if(origin===undefined||Math.abs(car.s-origin)>52)mapTile(car.s)
   c.drawImage(atlas,-156,-origin-120,312,240)
-  c.beginPath()
-  for(let s=Math.floor(car.s)-90;s<=Math.min(car.s+90,checkpoints.at(-1));s++)c.lineTo(road(s),-s)
-  for(let [col,w] of [['#211f1a',7],['#e2d5b6',5.4],['#8e836f',4.4],[gold,2.65]]){
-    c.strokeStyle=col;c.lineWidth=w;c.stroke()
+  if(!trail.km){
+    c.beginPath()
+    for(let s=Math.floor(car.s)-90;s<=Math.min(car.s+90,checkpoints.at(-1));s++)c.lineTo(road(s),-s)
+    for(let [col,w] of [['#211f1a',7],['#e2d5b6',5.4],['#8e836f',4.4],[gold,2.65]]){
+      c.strokeStyle=col;c.lineWidth=w;c.stroke()
+    }
   }
   if(car.line){
     const t=car.line.tree
@@ -71,10 +94,15 @@ function minimap(car){
     c.strokeStyle='#ff7220';c.lineWidth=1.6;c.stroke()
     circle(c,t.x,-t.s,3.8,'#ff7220')
   }
-  for(let s of checkpoints){
+  for(let s of trail.km?checkpoints.slice(car.gate,car.gate+1):checkpoints){
     circle(c,road(s),-s,4.4,'#282420')
     circle(c,road(s),-s,3.2,'white')
     circle(c,road(s),-s,2,gold)
+  }
+  if(trail.km&&!car.finished){
+    const s=checkpoints[car.gate],x=road(s)-car.x,z=s-car.s
+    const f=53/Math.max(53,Math.hypot(x,z))
+    if(f<1)circle(c,x*f,-z*f,3.6,gold)
   }
   c.restore()
   c.translate(0,-157);c.rotate(car.angle)
@@ -137,12 +165,16 @@ function placeFlag(x,y){
 }
 let last=0
 export function hud(car,camera,now){
+  // Count presented drive time. A pause, camera cut or first shader
+  // compilation should not spend the driver's whole bearing check.
+  bearingTime=Math.max(0,bearingTime-Math.max(0,Math.min(120,now-lastHud)))
+  lastHud=now
   const id=Math.min(car.gate,checkpoints.length-1),s=checkpoints[id],x=road(s)
   const dist=Math.hypot(car.x-x,car.s-s)
   marker.set(x,ground(x,s)+4.4,-s).project(camera)
   const behind=marker.z>1
-  $('marker').hidden=car.finished
-  if(!car.finished)placeFlag((1+marker.x*(behind?-1:1))*.5*innerWidth,
+  $('marker').hidden=car.finished||!!trail.km&&!bearingTime&&id<checkpoints.length-1
+  if(!$('marker').hidden)placeFlag((1+marker.x*(behind?-1:1))*.5*innerWidth,
     clamp(.5-marker.y*.5,document.body.classList.contains('cabin')?.34:.24,behind?.36:.52)*innerHeight)
   $('distance').textContent=Math.round(dist)+' m'
   if(now-last<44)return

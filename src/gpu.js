@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {pass,mrt,output,velocity,vec2,vec4,uniform,emissive,renderOutput,int,mix} from 'three/tsl'
+import {pass,mrt,output,velocity,vec2,vec4,uniform,emissive,renderOutput,int,mix,screenUV,texture,smoothstep} from 'three/tsl'
 import {CSMShadowNode} from 'three/addons/csm/CSMShadowNode.js'
 import {smaa} from 'three/addons/tsl/display/SMAANode.js'
 import {motionBlur} from 'three/addons/tsl/display/MotionBlur.js'
@@ -52,7 +52,7 @@ export async function initGPU(canvas){
   const wind=uniform(0),exposure=uniform(0)
   let resetMotion=true,blurEnabled=true
   function cut(){resetMotion=true}
-  function pipeline(scene,camera){
+  function pipeline(scene,camera,rainFilm){
     const pipeline=new T.RenderPipeline(renderer)
     const scenePass=pass(scene,camera)
     // One HDR scene draw. Pack the glow selector with the two velocity channels.
@@ -73,7 +73,14 @@ export async function initGPU(canvas){
     // Disocclusions and transparent spray can have invalid motion vectors.
     // Fade those out to keep the moving wheel edges intact.
     const bounded=delta.mul(delta.length().smoothstep(.009,.028).oneMinus())
-    const beauty=motionBlur(color,bounded,int(taps)).rgb.mul(ambient).add(lamps.rgb)
+    const sceneColor=motionBlur(color,bounded,int(taps)).rgb
+    const film=texture(rainFilm,screenUV)
+    const tilt=film.rg.mul(2).sub(film.bb)
+    const z=uniform(camera.near).div(depth.r.mul(camera.near/camera.far-1).add(1))
+    const visible=smoothstep(-.012,.008,z.mul(film.b).sub(film.a.mul(2.5)))
+    const refracted=color.sample(screenUV.add(tilt.mul(vec2(.017,.027)))).rgb
+    const wet=refracted.mul(tilt.y.mul(-.28).add(1)).add(tilt.y.negate().max(0).mul(.085))
+    const beauty=mix(sceneColor,wet,visible.mul(film.b)).mul(ambient).add(lamps.rgb)
     // SMAA's contrast test needs display-referred color. Keep the HUD outside.
     pipeline.outputColorTransform=false
     pipeline.outputNode=smaa(renderOutput(vec4(beauty,1),T.ACESFilmicToneMapping,T.SRGBColorSpace))

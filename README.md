@@ -22,7 +22,11 @@ Press **G** to choose from 14 vehicles in four groups. **V** opens the driver's 
 
 ## Offroad
 
-Open [Offroad](http://127.0.0.1:43185/?mode=offroad) to pick a map. A water depth reading appears when the tyres enter a stream.
+Open [Offroad](http://127.0.0.1:43185/?mode=offroad) and pick a line. The map shows contours, streams and the bearing to your next checkpoint. Press **H** or tap the map for a brief marker. Intermediate checkpoints allow a 12 m radius so you can pick your own way past a boulder, take the bank or ford the stream. The finish has a marked gate.
+
+On [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler), look for shallow gravel bars, fast bends and dry terraces between crossings. The depth readout shows the deepest wheel. Try the wide-tyred Mountain Buggy on soft ground, then take the heavier Land Cruiser through a cross-current. The garage lists the simulated running mass and handling traits of each vehicle.
+
+[Approaching a crossing](docs/ford-bank.jpg) · [Inside the channel](docs/ford-channel.jpg) · [Kestrel in rain](docs/cabin-rain.jpg) · [Wiper fitments](docs/fleet.md#front-blade-references)
 
 | Granite Pass | Boulder Run | Fern Gorge |
 | --- | --- | --- |
@@ -46,7 +50,7 @@ Use **T** or the pause menu to toggle rain on any snow-free route, including the
 
 [Drive the Scorpio-N in rain](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin&trail=mesa&weather=rain) · [Scorpio-N mirrors](docs/review-glass.jpg) · [Split-screen Willys wipers](docs/review-willys.jpg)
 
-On vehicles with selectable ranges, **L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark both edges of every trail.
+On vehicles with selectable ranges, **L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark the edges in Trails. Offroad has occasional single pennants.
 
 The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 
@@ -106,6 +110,7 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
 | **R** | Recover to the last gate | **M** | Mute or restore sound |
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
+| **H** | Show the next Offroad bearing briefly | **Tap map** | Show the same bearing |
 | **Hold F** | Attach and reel | **B / Q** | Next anchor / unhook |
 | **Arrow keys** | Drive and steer | **Esc / P** | Pause, restart or change graphics |
 

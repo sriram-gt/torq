@@ -1,4 +1,4 @@
-import {winter} from './catalog.js'
+import {winter,vehicle} from './catalog.js'
 import {clamp,noise,smooth,base} from './world.js'
 
 // The same water retention and fines fractions feed the contact solver and
@@ -37,9 +37,9 @@ export class Weather{
     const saturation=clamp(this.water*catchment)
     w.wet=clamp(saturation*(.52+.48*fines)+.28*this.rain)
     w.mud=fines*smooth(.13,.82,saturation+.18*churn)
-    w.rut=.06*churn*w.mud
+    w.rut=.06*clamp(churn*vehicle.setup.pressure)*w.mud
     if(w.grounded&&dt&&w.mud>.05&&w.slip>.03){
-      const dig=clamp(w.load/6000)*w.mud*clamp(w.slip)*dt
+      const dig=clamp(w.load/6000*vehicle.setup.pressure)*w.mud*clamp(w.slip)*dt
       this.ruts.set(key,clamp(churn+1.6*dig))
     }
   }

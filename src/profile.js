@@ -1,15 +1,16 @@
+import {testLine} from './lines.js'
 // Optional, read-only counters except for the explicitly requested repeatable drive.
 // ?profile=run fixes the drawing buffer and samples 360 frames after a warmup.
 // ?profile=live keeps player control and the normal viewport.
 import {trail,winter,vehicle} from './catalog.js'
-import {dir,road,clamp} from './sim.js'
+import {dir,clamp} from './sim.js'
 // Service brake (opposite pedal) keeps all four wheels steering on ice.
 // The handbrake locks the rears and will swing the pickup on a descent.
 export function drive(car){
   const atv=vehicle.id==='polaris',short=vehicle.base<2.3
   const look=(atv?4.3:5.3)*Math.cos(dir(car.s))
   const target=atv?6.2:winter?5.9:short?6.2:trail.km?7:8
-  const turn=clamp((Math.atan2(road(car.s+look)-car.x,look)-car.angle)*(atv?1.65:short?2.35:2.9)-(short?car.yaw*.17:0),-1,1)
+  const turn=clamp((Math.atan2(testLine(car.s+look)-car.x,look)-car.angle)*(atv?1.65:short?2.35:2.9)-(short?car.yaw*.17:0),-1,1)
   const gas=winter||short?clamp(.21+(target-car.speed)*.55,-.4,.8):car.speed<target?1:0
   return {turn,gas,brake:!winter&&car.speed>target+1.5}
 }

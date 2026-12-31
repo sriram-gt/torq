@@ -65,7 +65,7 @@ const reduce=`
   }`
 
 const composite=depth+`
-  uniform sampler2D beauty, obscured, glow1, glow2, glow3, glow4;
+  uniform sampler2D beauty, obscured, glow1, glow2, glow3, glow4, rainFilm;
   uniform vec2 texel;
   uniform float strength;
   vec3 blur(sampler2D layer){
@@ -90,13 +90,18 @@ const composite=depth+`
       ao=mix(1.,result.x/result.y,clamp(sceneColor.a,0.,1.));
     }
     vec3 glow=.42*blur(glow1)+.29*blur(glow2)+.19*blur(glow3)+.1*blur(glow4);
-    gl_FragColor=vec4(sceneColor.rgb*ao+strength*glow,1.);
+    vec4 film=texture2D(rainFilm,vec2(vUv.x,1.-vUv.y));
+    vec2 tilt=film.rg*2.-film.bb;
+    float visible=smoothstep(-.012,.008,z*film.b-2.5*film.a);
+    vec3 behind=texture2D(beauty,vUv+tilt*vec2(.017,-.027)).rgb;
+    vec3 wet=behind*(1.-.28*tilt.y)+vec3(max(0.,-tilt.y)*.085);
+    gl_FragColor=vec4(mix(sceneColor.rgb,wet,visible*film.b)*ao+strength*glow,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     #include <dithering_fragment>
   }`
 
-export function postPipeline(renderer,camera){
+export function postPipeline(renderer,camera,rainFilm){
   const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
   if(!hdr)return {resize(){},render(scene){renderer.render(scene,camera)}}
   const target=(options={})=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,...options})
@@ -114,7 +119,7 @@ export function postPipeline(renderer,camera){
   }
   const ssao=pass(obscurance,{...shared,pixel:{value:new T.Vector2()},projection:{value:new T.Vector2()},samples:{value:12}})
   const down=pass(reduce,{source:{value:null},stepSize:{value:new T.Vector2()},extract:{value:false}})
-  const output=pass(composite,{...shared,beauty:{value:frame.texture},obscured:{value:ao.texture},
+  const output=pass(composite,{...shared,rainFilm:{value:rainFilm},beauty:{value:frame.texture},obscured:{value:ao.texture},
     glow1:{value:chain[1].texture},glow2:{value:chain[2].texture},glow3:{value:chain[3].texture},
     glow4:{value:chain[4].texture},texel:{value:new T.Vector2()},strength:{value:1}},true)
   const quad=new FullScreenQuad()

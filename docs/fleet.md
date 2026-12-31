@@ -32,4 +32,21 @@ Press **V** to enter the cabin and drag to check the opposite wing. Each visible
 
 [Scorpio-N on Red Mesa](review-glass.jpg) · [Willys in rain](review-willys.jpg)
 
+## Front blade references
+
+These dimensions guided the game models. The glass curvature, pivots, motor timings and end stops were tuned to the supplied meshes. Catalogue listings vary by market and trim. The dimensions below describe the in-game fit.
+
+| Vehicle | Driver / passenger rubber (mm) | Reference |
+| --- | ---: | --- |
+| Scorpio-N | 559 / 457 | [German Purje, 2022](https://www.germanpurje.com/collections/mahindra-scorpio-n-tgdi-2022/products/buy-front-wiper-blade-set-for-mahindra-scorpio-n-tgdi-2022-2218-inch-at-best-price-in-india) |
+| Thar ROXX | 356 / 356 | [Zuko India, conventional pair](https://zukoindia.in/products/zuko-india-thar-roxx-mahindra-wiper-blade) |
+| XUV700 | 610 / 381 | [Prootto, vehicle-specific pair](https://prootto.com/products/mahindra-xuv700-wiper-blades) |
+| Land Cruiser 300 | 600 / 550 | [Wiper Blades Direct, 300 Series](https://wiperbladesdirect.com.au/pages/toyota-landcruiser-300-series-wiper-blades-size-guide) |
+| Fortuner | 550 / 400 | [Uniwiper, 2015–26](https://www.uniwiper.com.au/wiper-blade/toyota/fortuner/2015-2026/) |
+| Hilux | 550 / 400 | [Acatana, 2015–22](https://www.acatana.com.au/windscreen-wiper-blades-for-toyota-fortuner-gun156) |
+| Wrangler | 400 / 400 | [JL replacement guide](https://www.paulstravelpictures.com/2018-2023-Jeep-Wrangler-Windshield-Wiper-Blades-Replacement-Guide/) |
+| Willys MB | 229 / 229 | [Crown electric conversion](https://www.quadratec.com/products/crown-automotive-9-wiper-blade-willys-cj-series-electric-wiper-conversion-wshb1) |
+
+The original three vehicles, Mountain Buggy and Jay-Artist Willys have custom dimensions. The two split-screen Willys models use independent upper pivots. See [panes.js](../src/panes.js) for all thirteen linkages and the parked positions.
+
 The older open-top Thar 126 is retired from the game. Its Blender sources and historical graphics comparisons remain archived. Old vehicle links redirect to the five-door ROXX.
