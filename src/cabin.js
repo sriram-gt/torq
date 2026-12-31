@@ -1,19 +1,20 @@
-import * as T from 'three'
-import {coat,group,piece,box,oval,rim,disk,panel,batch} from './cabin-parts.js'
+import {coat,group,box,oval,rim,disk,panel,batch} from './cabin-parts.js'
 import {tharCabin} from './thar-cabin.js'
 import {vehicle} from './catalog.js'
 import {instruments} from './instruments.js'
 
 const race=vehicle.id==='viper',pickup=vehicle.id==='gannet'
 const vintage=vehicle.id==='thar'
-const X=vintage ? .402 : -.427
+const X=-.427
 const palettes={
-  kestrel:[0xeba126,0x694937,0xd4bf92,0xf2e3b9,0x394859],
-  gannet:[0x3ed0cb,0x263a47,0x227f91,0x218998,0xe2d5ba],
-  thar:[0x2363b5,0x293530,0x666543,0xefe4c6,0x253643],
-  viper:[0xff3721,0x251e24,0xb51c22,0xcf1522,0x171922]
+  kestrel:[0xeba126,0x694937],
+  gannet:[0x3ed0cb,0x263a47],
+  viper:[0xff3721,0x251e24]
 }
-function modernCabin(root,{iron,alloy,accent,rubber,dark,trim,pad}){
+function modernCabin(root){
+  const [accent,trim]=palettes[vehicle.id].map(c=>coat(c))
+  const iron=coat(0x616b73,.78,.33),alloy=coat(0xb6c1c8,.8,.27),rubber=coat(0x14171a)
+  const dark=coat(0x262b31),pad=coat(0x373f48)
   const dash=group(root),instrumentsPanel=instruments()
   const {cluster,screen,badge}=instrumentsPanel
   const face=race?-.383:pickup?-.52:-.494
@@ -157,7 +158,7 @@ function modernCabin(root,{iron,alloy,accent,rubber,dark,trim,pad}){
   panel(wheel,badge,0,0,.035,.093,.02)
   for(const part of [dash,pod,console])batch(part)
   let drawn=false
-  return {wheel,R,update(c,inside,now){
+  return {wheel,update(c,inside,now){
     if(pickup){
       needles[0].rotation.z=-c.pitch*2.5
       needles[1].rotation.z=-c.roll*2.5
@@ -168,121 +169,15 @@ function modernCabin(root,{iron,alloy,accent,rubber,dark,trim,pad}){
 }
 
 export function buildCabin(body){
-  const [accent,trim,suit,lid,stripe]=palettes[vehicle.id].map(c=>coat(c))
-  const iron=coat(0x616b73,.78,.33),alloy=coat(0xb6c1c8,.8,.27),rubber=coat(0x14171a)
-  const dark=coat(0x262b31),pad=coat(0x373f48),glass=coat(race?0x7f331c:vintage?0x654028:0x233c57,.66,.12)
   const root=group(body)
-  const {wheel,R,update}=vintage?tharCabin(root):modernCabin(root,{iron,alloy,accent,rubber,dark,trim,pad})
+  root.name=vehicle.name+' cabin'
+  const {wheel,update}=vintage?tharCabin(root):modernCabin(root)
+  batch(wheel)
   const glazing=[]
   body.traverse(o=>{if(o.material?.name==='Tint')glazing.push(o)})
-  root.name=vehicle.driver+' / '+vehicle.name
-  // Seat-specific safety gear and helmet liveries.
-  function piping(parent,mat,points,radius){
-    const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
-    piece(parent,new T.TubeGeometry(path,20,radius,8,false),mat,0,0,0)
-  }
-  const helmet=group(root,X,1.863,.197),torso=group(root,X,1.49,.201)
-  oval(torso,suit,0,0,0,.224,.283,.162)
-  oval(torso,rubber,0,.198,0,.111,.125,.103)
-  for(const sign of [-1,1]){
-    const belt=race?accent:rubber
-    box(torso,belt,sign*.109,-.021,-.14,.053,.352,.027,.01).rotation.z=-sign*.13
-    box(torso,belt,sign*.128,.184,-.062,.052,.034,.192,.012).rotation.x=-.47
-    for(const k of [-1,1]){
-      box(torso,iron,sign*.112+k*.02,.063,-.154,.003,.139,.003,0).rotation.z=-sign*.13
-      box(torso,alloy,sign*.113,.087+k*.019,-.16,.061,.008,.011)
-    }
-    box(torso,stripe,sign*.117,.087,-.157,.039,.029,.008)
-    oval(torso,suit,sign*.181,.112,-.004,.084,.106,.099)
-    oval(torso,accent,sign*.222,.139,-.052,.043,.058,.044)
-    box(torso,alloy,sign*.108,-.034,-.155,.064,.053,.009)
-    oval(torso,suit,sign*.111,-.21,-.199,.098,.1,.29)
-    oval(torso,rubber,sign*.122,-.287,-.423,.084,.174,.076)
-    oval(helmet,iron,sign*.151,0,0,.026,.068,.061)
-    oval(helmet,accent,sign*.173,0,0,.009,.045,.042)
-    oval(helmet,dark,sign*.18,0,0,.007,.022,.021)
-    for(let k=-1;k<=1;k++)oval(helmet,alloy,sign*.186,k*.009,0,.003,.002,.011)
-    piping(helmet,stripe,[[sign*.159,-.03,.009],[sign*.133,-.081,-.103],[sign*.073,-.113,-.182],[0,-.118,-.196]],.006)
-    oval(helmet,stripe,sign*.058,.074,.016,.019,.119,.151)
-  }
-  oval(helmet,lid,0,0,0,.161,.188,.177)
-  oval(helmet,rubber,0,.01,-.077,.168,.106,.129)
-  oval(helmet,glass,0,.011,-.094,.165,.083,.127)
-  if(race){
-    box(helmet,stripe,0,.123,-.128,.156,.028,.057,.008).rotation.x=.39
-    for(let k=-3;k<=3;k++)box(helmet,iron,k*.017,.121,-.154,.009,.015,.007)
-    piping(helmet,rubber,[[.146,-.082,-.073],[.183,-.091,-.011],[.169,-.117,.09],[.155,-.211,.173]],.018)
-  }else if(vintage){
-    // Cream shell, amber visor, cobalt peak and brass visor pivots.
-    const brass=coat(0xd2af71,.67,.28)
-    for(const sign of [-1,1]){
-      oval(helmet,brass,sign*.154,.011,-.089,.012,.022,.022)
-      disk(helmet,iron,sign*.164,.011,-.089,.009,.007,6).rotation.y=1.57
-      for(let i=0;i<3;i++){
-        box(helmet,trim,sign*(.082+i*.011),-.095,-.18+i*.007,.006,.023,.012,.002).rotation.y=-sign*.51
-      }
-    }
-    box(helmet,accent,0,.093,-.152,.301,.017,.114,.008).rotation.x=-.09
-    box(helmet,lid,0,.094,-.21,.279,.005,.004,.002).rotation.x=-.09
-    for(let i=-1;i<=1;i++)disk(helmet,brass,.085*i,.095,-.21,.004,.006,8)
-    oval(helmet,accent,0,.156,0,.019,.037,.126)
-    for(const sign of [-1,1])piping(helmet,accent,[[sign*.08,.154,-.047],[sign*.1,.081,.119],[sign*.113,-.048,.103]],.012)
-  }else if(pickup){
-    piping(helmet,iron,[[.183,-.042,.015],[.194,-.096,-.063],[.155,-.106,-.172],[.08,-.098,-.205]],.005)
-    oval(helmet,rubber,.081,-.097,-.205,.029,.02,.018)
-  }else{
-    box(helmet,rubber,0,.131,-.126,.096,.057,.06,.013)
-    box(helmet,iron,0,.135,-.159,.081,.041,.009,.003)
-    for(let k=-1;k<=1;k++)disk(helmet,accent,k*.024,.135,-.168,.009,.009)
-  }
-  oval(helmet,lid,0,-.095,-.077,.141,.067,.129)
-  for(let i=-2;i<=2;i++)box(helmet,rubber,i*.017,-.099,-.204,.008,.027,.006)
-  if(!race&&!vintage)box(helmet,stripe,0,.092,-.136,.307,.015,pickup?.141:.116,.007).rotation.x=pickup?.17:-.08
-  if(pickup)box(helmet,rubber,.161,-.053,.049,.041,.121,.084,.02)
-  if(race)box(helmet,accent,0,.093,-.159,.257,.015,.059)
-  // Track the wrists between fixed shoulders and the rotating rim.
-  const sleeves=group(root),gloves=group(wheel)
-  for(const sign of [-1,1]){
-    oval(gloves,rubber,sign*R,.015,.003,.04,.062,.037)
-    oval(gloves,trim,sign*(R+.012),.016,.026,.034,.051,.018)
-    for(let j=0;j<4;j++)oval(gloves,dark,sign*(R-.006),.054-.021*j,-.017,.033,.013,.019)
-    oval(gloves,rubber,sign*(R-.024),.042,.016,.017,.034,.019).rotation.z=sign*.57
-    for(let j=0;j<3;j++)box(gloves,j===0?accent:rubber,sign*(R+.011),.025-j*.013,.045,.031,.006,.003)
-    oval(gloves,stripe,sign*(R+.019),-.019,.028,.031,.026,.012)
-  }
-  const arms=[]
-  for(const sign of [-1,1]){
-    const shoulder=new T.Vector3(X+sign*.192,1.596,.186)
-    const elbow=new T.Vector3(),hand=new T.Vector3()
-    function segment(m,r){
-      return piece(sleeves,new T.CylinderGeometry(r*.79,r,1,18),m,0,0,0)
-    }
-    const upper=segment(suit,.081),fore=segment(stripe,.068),cuff=segment(accent,.056)
-    const joint=oval(sleeves,suit,0,0,0,.073,.076,.078)
-    const axis=new T.Vector3(),up=new T.Vector3(0,1,0),wrist=new T.Vector3()
-    function between(mesh,a,b){
-      axis.subVectors(b,a)
-      mesh.position.lerpVectors(a,b,.5)
-      mesh.scale.y=axis.length()
-      mesh.quaternion.setFromUnitVectors(up,axis.normalize())
-    }
-    arms.push(()=>{
-      hand.set(sign*R,.015,.018).applyQuaternion(wheel.quaternion).add(wheel.position)
-      elbow.lerpVectors(shoulder,hand,.46)
-      elbow.y-=.123;elbow.x+=sign*.066
-      joint.position.copy(elbow)
-      wrist.lerpVectors(hand,elbow,.14)
-      between(upper,shoulder,elbow);between(fore,elbow,wrist);between(cuff,wrist,hand)
-    })
-  }
-  for(const part of [wheel,helmet,torso,gloves])batch(part)
-  return (c,inside,now,detail=false,input)=>{
-    helmet.visible=torso.visible=!inside
-    sleeves.visible=gloves.visible=!detail
+  return (c,inside,now,input)=>{
     for(const pane of glazing)pane.visible=!inside
     wheel.rotation.z=-c.steer*1.62
-    helmet.rotation.set(c.pitchVelocity*.035,-c.steer*.47,-c.roll*.24)
-    for(const arm of arms)arm()
     update(c,inside,now,input)
   }
 }

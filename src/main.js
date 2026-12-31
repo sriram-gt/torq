@@ -131,7 +131,7 @@ function setCabin(){
     $('photoHint').textContent=name+'    /    '+guide
   }
   gfx.cabin(inside,inspecting?0:view.mode)
-  cabin(car,inside,performance.now(),!inspecting&&view.mode===6)
+  cabin(car,inside,performance.now())
   recovery?.update(inspecting)
 }
 await loading('Preparing vehicle and trail…')
@@ -175,15 +175,9 @@ function selectCards(group,items,active){
     const caption=document.createElement('span')
     const detail=document.createElement('em')
     caption.textContent=item.name
-    detail.textContent=item.driver||item.type
-    if(item.driver){
-      const portrait=document.createElement('img')
-      portrait.src='./assets/'+item.id+'-driver.jpg'
-      portrait.alt=''
-      button.append(portrait)
-    }
+    detail.textContent=item.type
     if(item.gates)button.dataset.gates=(item.km?item.km+' KM  ·  ':'')+item.gates.length+' GATES'
-    button.title=item.name+' · '+item.type+(item.driver?' · '+item.driver:'')
+    button.title=item.name+' · '+item.type
     button.append(caption,detail)
     button.style.backgroundImage='linear-gradient(transparent 36%,#090d12ef), url(./assets/'+item.id+'.jpg)'
     button.onclick=()=>select(item)
@@ -403,7 +397,7 @@ function frame(now){
   if(idle<3.5){
     idle+=dt
     rig.update(car,cmd,dt)
-    cabin(car,view.mode===4||view.mode===6,now,view.mode===6,cmd)
+    cabin(car,view.mode===4||view.mode===6,now,cmd)
     recovery?.update(false)
     effects.update(car,dt)
     scene.userData.tide?.(dt)

@@ -502,7 +502,7 @@ def viper():
     box((0,-1.606,1.126),(1.167,1.479,.162),trim,.035)
     box((0,-.166,2.228),(1.608,1.45,.077),paint,.033)
     box((0,-.907,2.199),(.652,.058,.04),stop,.009)
-    # Animated driver, controls and instruments are installed in cabin.js.
+    # Controls and instruments are installed in cabin.js.
     for s in (-1,1):
         x=s*.796
         line('Main hoop',[(s*.852,-.786,.725),(s*.902,-.772,1.396),(x,-.817,2.094),

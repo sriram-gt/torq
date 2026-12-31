@@ -33,7 +33,7 @@ export function disk(parent,m,x,y,z,r,d,n=32){
 export function panel(parent,m,x,y,z,w,h){
   return piece(parent,new T.PlaneGeometry(w,h),m,x,y,z)
 }
-// Collapse static trim by material, preserving pivots for hands, steering and helmet.
+// Collapse static trim by material, preserving pivots for animated controls.
 export function batch(parent){
   const sets=new Map()
   for(const o of [...parent.children]){

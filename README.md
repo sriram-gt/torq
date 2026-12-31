@@ -2,7 +2,7 @@
 
 # TORQ
 
-**Four drivers · Nine trails · Up to 75 checkpoints**
+**Four vehicles · Nine trails · Up to 75 checkpoints**
 
 [Play locally](#play-locally) · [Garage](#garage) · [Trails](#trails) · [Controls](#controls) · [Underbody](#underbody) · [Engineering](TECH_STACK.md)
 
@@ -72,7 +72,7 @@ The exported vehicles are included. Once Three.js is installed, you can play off
 | ![Yellow Kestrel 4×4](assets/kestrel.jpg) | ![Teal Gannet pickup](assets/gannet.jpg) | ![Red Viper rock racer](assets/viper.jpg) |
 | **Expedition 4×4** · The heaviest rig, with a roof rack and rear-mounted spare. Ease it over ledges in low range. | **Trail pickup** · A single cab, open bed and the most engine torque in the lineup. Feed in throttle gently on loose climbs. | **Rock racer** · A low, light tubular cage with exposed suspension. The tightest steering makes quick line changes possible. |
 
-**Thar 126** · Arjun Rao’s open-top trial truck has a raised winch, blue beadlocks and a right-hand-drive cockpit. The [dashboard view](http://127.0.0.1:43185/?vehicle=thar&trail=kiln&view=dash) shows the instruments, pedals and twin levers.
+**Thar 126** · This open-top trial truck has a raised winch, blue beadlocks and a right-hand-drive cockpit. The [dashboard view](http://127.0.0.1:43185/?vehicle=thar&trail=kiln&view=dash) shows the instruments, pedals and twin levers.
 
 [View the vehicle and trail selector](docs/review-selection.jpg)
 

@@ -6,7 +6,7 @@
 
 The six extra trials use their own centerlines, elevations, ground features and checkpoint lists across the three existing environments. The selection screen separates them from the original routes. The HUD checks the projected flag against visible controls and uses the actual gate count throughout.
 
-Blender exports the open shells and winch hardware. The runtime adds drivers, controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The side mirrors alternate low-resolution rear renders. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
+Blender exports the open shells and winch hardware. The runtime adds controls, seats, displays and mirrors from [cabin.js](src/cabin.js), [instruments.js](src/instruments.js) and [mirrors.js](src/mirrors.js). Enter the cabin with V or add `view=cabin` to a drive URL. The side mirrors alternate low-resolution rear renders. The dashboard redraws at up to 20 Hz. Reduced-motion users get instant lighting changes.
 
 The [Thar generator](blender/thar.py) builds the open body, cage, front hoop, recovery equipment, wheels and suspension details from the supplied reference views. The rear storage layout and vehicle dimensions are approximations. [Livery](src/thar-livery.js) and the [right-hand-drive cabin](src/thar-cabin.js) are fitted at runtime. The Thar adds two views, `view=front` for orbiting the truck and `view=dash` for inspecting the controls.
 
@@ -20,7 +20,7 @@ The trials span 8.3–9.6 km. The catalog measures distance on the 3D road cente
 
 [Wet cabin preview](docs/review-benchmark.jpg) · [Repeat this benchmark](http://127.0.0.1:43185/?trail=kiln&weather=rain&profile=run&view=cabin)
 
-The review build averaged 58.1 fps over 360 measured frames in headless Chrome with WebGPU at 1920×1080, driving the Kestrel on Sunken Kiln in rain. Median frame time was 16.70 ms and the 95th percentile was 25.10 ms. This samples the opening stretch. The performance measurements below describe the original release.
+The review build averaged 97.7 fps over 360 measured frames in headless Chrome with WebGPU at 1920×1080, driving the Kestrel on Sunken Kiln in rain. Median frame time was 8.40 ms and the 95th percentile was 16.70 ms. This samples the opening stretch. The performance measurements below describe the original release.
 
 ## Runtime
 

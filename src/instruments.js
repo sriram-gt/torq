@@ -75,7 +75,7 @@ export function instruments(){
         type(label,x,131,32,muted);type(value,x,232,78)
         rect(x-125,264,250,6,accent)
       })
-      type(vehicle.driver.toUpperCase()+'    /    '+(race?'RALLY':'OVERLAND'),320,349,32,accent)
+      type(vehicle.name.toUpperCase()+'    /    '+(race?'RALLY':'OVERLAND'),320,349,32,accent)
     }else{
       ctx.save();ctx.translate(315,293);ctx.rotate(-c.angle)
       ctx.lineCap='round'

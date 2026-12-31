@@ -6,11 +6,11 @@ import {attach,anchors,cableSpan} from '../src/recovery.js'
 import {Scene} from 'three'
 import {landscape} from '../src/land.js'
 
-test('Six trial courses have unique stations, artwork and drivers assigned to each rig',async()=>{
+test('Trial courses have unique stations and every course and vehicle has garage artwork',async()=>{
   const {stat}=await import('node:fs/promises')
   const trials=trails.filter(t=>t.biome)
   assert.equal(trials.length,6)
-  assert.equal(new Set(vehicles.map(v=>v.driver)).size,vehicles.length)
+  assert.equal(new Set(vehicles.map(v=>v.id)).size,vehicles.length)
   for(const t of trials){
     assert.ok(t.gates.length>=60)
     assert.ok(t.km>=8&&t.km<=10)
@@ -18,7 +18,7 @@ test('Six trial courses have unique stations, artwork and drivers assigned to ea
     assert.ok(t.gates.every((s,i)=>s>(t.gates[i-1]||0)+12&&s<=10000))
     assert.ok((await stat('assets/'+t.id+'.jpg')).size>5000)
   }
-  for(const v of vehicles)assert.ok((await stat('assets/'+v.id+'-driver.jpg')).size>5000)
+  for(const v of vehicles)assert.ok((await stat('assets/'+v.id+'.jpg')).size>5000)
 })
 test('A stationary Kestrel can reel toward a marked tree without engine torque',()=>{
   const c=new Car(landscape(new Scene()))

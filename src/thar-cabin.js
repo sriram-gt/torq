@@ -261,7 +261,7 @@ export function tharCabin(root){
   batch(dash)
   const livery=decorate(root)
   let previous
-  return {wheel,R,update(c,inside,now,input={}){
+  return {wheel,update(c,inside,now,input={}){
     for(const meter of meters)meter(c)
     const dt=previous===undefined?1:Math.min((now-previous)/1000,.12)
     previous=now
