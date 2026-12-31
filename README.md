@@ -14,7 +14,7 @@ Pick a line over sandstone shelves, carry momentum through wet ruts or brake bef
 
 ## Play locally
 
-Use **Node.js 24** and a browser with WebGL 2. Download the repository or clone it with Git.
+Use **Node.js 24** and a WebGPU-capable browser. Torq falls back to WebGL 2 on unsupported devices. Download the repository or clone it with Git.
 
 ```sh
 git clone https://github.com/sriram-gt/torq.git
@@ -73,7 +73,11 @@ Press **U** with a wheel on a rock to freeze the suspension under load. Select e
 
 **Auto** targets 60 FPS with a 1080p pixel budget and adaptive resolution. Use **Esc → Graphics** to switch to **Quality** for close inspection or **Performance** for a lighter render load. On a laptop with two GPUs, use the Windows launcher to request the discrete GPU.
 
-The renderer pairs physically based paint, rubber and metal finishes with day and night HDR environment captures filtered through PMREM. Three cascaded shadow maps, SSAO, selective lamp bloom and ACES filmic tone mapping complete the frame.
+**WebGPU** uses per-object motion vectors for speed blur and SMAA for smoother silhouettes. Press **Esc → Motion blur** to toggle it. Torq starts with blur off when your device requests reduced motion.
+
+Look closely at the loose stones in the trail and the bedding on vertical rock faces. Parallax mapping gives the ground depth, and triplanar textures wrap around the cliffs. Wind moves the grasses and firs. Tire shadows respond to the weight on each corner.
+
+The renderer pairs physically based paint, rubber and metal finishes with day and night HDR environment captures filtered through PMREM. Three shadow cascades, GTAO, selective lamp bloom and ACES filmic tone mapping complete the frame. WebGL 2 retains the earlier SSAO renderer.
 
 [Live frame counter](http://127.0.0.1:43184/?profile=live) · [Full 1080p drive](http://127.0.0.1:43184/?profile=run&full=1&trail=pine&vehicle=gannet&time=night) · [Benchmark results and render settings](TECH_STACK.md)
 

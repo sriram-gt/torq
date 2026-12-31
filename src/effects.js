@@ -45,6 +45,7 @@ function coatPanels(truck,map){
     if(!obj.isMesh||!panels.has(obj.material.name))return
     // Some panels share materials with suspension links and the spare.
     const source=obj.material, mat=obj.material=source.clone()
+    mat.panelCoating={map,deposits}
     const key=source.customProgramCacheKey(),compile=source.onBeforeCompile
     mat.customProgramCacheKey=()=>key+'-panel-dust'
     mat.onBeforeCompile=(shader,renderer)=>{
@@ -152,8 +153,8 @@ function gravel(scene,limit){
   return {write,commit}
 }
 
-export function makeEffects(scene,truck){
-  const map=dustMap(),dirt=coatPanels(truck,map),tracks=makeTracks(scene)
+export function makeEffects(scene,truck,tracks=makeTracks(scene)){
+  const map=dustMap(),dirt=coatPanels(truck,map)
   const puffs=Array.from({length:144},()=>({life:0}))
   const chips=Array.from({length:92},()=>({life:0}))
   const dust=clouds(scene,map,puffs.length),stones=gravel(scene,chips.length)

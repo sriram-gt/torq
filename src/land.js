@@ -414,6 +414,7 @@ function markers(scene,contacts){
 export function landscape(scene){
   scene.fog=new T.FogExp2(0xe3c9b8,.00593)
   const grain=grainTexture(),contacts=contactField(),rockMat=sandstoneMaterial(grain)
+  scene.userData.surfaces={grain,contacts,rockMat}
   const obstacles=[]
   sky(scene,grain)
   dirt(scene,grain,contacts)

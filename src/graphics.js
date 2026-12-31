@@ -71,13 +71,13 @@ function installCascades(scene,camera,truck){
   return csm
 }
 
-export function graphics(canvas){
+export function graphics(canvas,gpu){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.09,1400)
-  const renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false})
+  const renderer=gpu?.renderer??new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false})
   renderer.shadowMap.type=T.PCFShadowMap
   renderer.toneMapping=T.ACESFilmicToneMapping
   renderer.info.autoReset=false
-  const post=postPipeline(renderer,camera)
+  const post=gpu?gpu.pipeline(scene,camera):postPipeline(renderer,camera)
   const hemi=new T.HemisphereLight()
   scene.add(hemi)
   let preset='Auto',scale=1,samples=0,elapsed=0,csm,night=false,headroom=0
@@ -99,11 +99,14 @@ export function graphics(canvas){
     preset=value
     scale=value==='Performance'?.76:1
     const res=value==='Performance'?768:value==='Quality'?2048:1536
-    csm.shadowMapSize=res
-    for(const {shadow} of csm.lights){
-      if(shadow.mapSize.x===res)continue
-      shadow.mapSize.set(res,res)
-      shadow.map?.dispose();shadow.map=null
+    if(gpu)csm.setResolution(res)
+    else{
+      csm.shadowMapSize=res
+      for(const {shadow} of csm.lights){
+        if(shadow.mapSize.x===res)continue
+        shadow.mapSize.set(res,res)
+        shadow.map?.dispose();shadow.map=null
+      }
     }
     samples=elapsed=headroom=0
     resize()
@@ -122,7 +125,7 @@ export function graphics(canvas){
   }
   resize()
   function prepare(car){
-    const shade=vehicleShade(scene)
+    const shade=gpu?gpu.landscape(scene):vehicleShade(scene)
     const batches=scene.children.filter(o=>Number.isFinite(o.userData.radius))
     const sky=scene.getObjectByName('Desert sky').material.uniforms
     const reflectors=scene.getObjectByName('Trail reflectors').material
@@ -151,7 +154,7 @@ export function graphics(canvas){
     update()
     const key=new T.DirectionalLight()
     scene.add(key)
-    const generator=new T.PMREMGenerator(renderer)
+    const generator=gpu?gpu.generator():new T.PMREMGenerator(renderer)
     const position=new T.Vector3(car.x,car.y+2.2,-car.s)
     const probes=[false,true].map(dark=>{
       if(!post.hdr)return {texture:null}
@@ -165,7 +168,8 @@ export function graphics(canvas){
     scene.remove(key)
     renderer.shadowMap.enabled=true
     function connect(truck,rig){
-      csm=installCascades(scene,camera,truck)
+      gpu?.vehicle(scene,truck)
+      csm=gpu?gpu.cascades(scene):installCascades(scene,camera,truck)
       const dust=scene.getObjectByName('Windblown dust').material.uniforms
       const finishes=new Set()
       truck.traverse(o=>{if(o.material?.isMeshStandardMaterial)finishes.add(o.material)})
@@ -216,11 +220,11 @@ export function graphics(canvas){
     }
     return {update,connect}
   }
-  function render(){
+  function render(dt=0,speed=0){
     camera.updateMatrixWorld()
     csm.update()
     renderer.info.reset()
-    post.render(scene,night)
+    post.render(scene,night,dt,speed)
   }
   return {scene,camera,renderer,resize,prepare,quality,balance,render}
 }

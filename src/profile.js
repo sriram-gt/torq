@@ -24,7 +24,7 @@ export function makeProfiler(renderer, camera){
     const end=performance.now()
     if(count++>=48){
       frames.push(now-last);draw.push(end-renderStart);cpu.push(end-start);sim.push(physicsMs)
-      calls+=renderer.info.render.calls;tris+=renderer.info.render.triangles
+      calls+=renderer.info.render.drawCalls??renderer.info.render.calls;tris+=renderer.info.render.triangles
     }
     last=now
     const n=frames.length
@@ -37,7 +37,8 @@ export function makeProfiler(renderer, camera){
       fps.toFixed(1)+' fps · p50 '+stats(frames,.5)+' · p95 '+stats(frames,.95)+' ms',
       'CPU p50 '+stats(cpu,.5)+' · submit '+stats(draw,.5)+' · sim '+stats(sim,.5)+' ms',
       Math.round(calls/n)+' draws · '+Math.round(tris/n).toLocaleString('en-US')+' triangles',
-      's '+car.s.toFixed(1)+' m · '+Math.round(Math.abs(car.speed)*3.6)+' km/h'
+      's '+car.s.toFixed(1)+' m · '+Math.round(Math.abs(car.speed)*3.6)+' km/h',
+      renderer.domElement.dataset.backend
     ].join('\n')
     if(!run&&n>=360){frames.length=draw.length=cpu.length=sim.length=0;calls=tris=0}
   }

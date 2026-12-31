@@ -10,6 +10,7 @@ const rideHeight=.521
 function tireFlex(wheel){
   const load={value:0}
   function deform(material){
+    material.tireLoad=load
     material.onBeforeCompile=shader=>{
       shader.uniforms.tireLoad=load
       shader.vertexShader='uniform float tireLoad;\n'+shader.vertexShader.replace(

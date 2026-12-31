@@ -4,7 +4,7 @@
 
 ## Runtime
 
-Torq runs in a WebGL 2 browser. Node.js 24 serves files over loopback and runs the tests. The import map resolves Three.js **0.188.0** and its addons from the same installation. Three.js is the only npm dependency. Blender **4.5.9 LTS** is used for authoring and export.
+Torq selects Three.js **0.188.0** WebGPU on supported devices and keeps WebGL 2 as a fallback. WebGPU requires a secure browser context such as HTTPS or loopback. Node.js 24 serves files and runs the tests. The import map resolves the core modules, WebGPU, TSL and addons from the same installation. Three.js is the only npm dependency. Blender **4.5.9 LTS** is used for authoring and export.
 
 The [catalog](src/catalog.js) selects one vehicle and one landscape from URL parameters. Starting another drive reloads the page so the browser can release the previous scene. Only the selected GLB and its two lighting probes are needed for a run. Example configuration for [Pine Divide at night](http://127.0.0.1:43184/?vehicle=gannet&trail=pine&time=night&quality=Auto) follows.
 
@@ -40,8 +40,21 @@ Blender uses metres, +Y forward and +Z up. The exported scene uses +Y up with th
 ## Rendering
 
 1. [graphics.js](src/graphics.js) captures the landscape and sky at the starting position before adding the vehicle. Three.js PMREM filters each 256-pixel half-float HDR cube face for different material roughness levels. Day and night have separate fixed probes. Switching time also updates the sky, fog, direct light, exposure, reflectors and vehicle lights.
-2. [finishes.js](src/finishes.js) maps fine scratches, pits, brushed grain and oxidation in local mesh space. Three PCF shadow cascades split at 14, 46 and 135 m. Contact shading follows the tire loads. The far shadow map omits the vehicle.
-3. [post.js](src/post.js) renders linear color and depth once. SSAO reconstructs normals from depth, samples a rotated spiral and upsamples with depth weights. Emissive lenses mark the bloom mask in inverse alpha. Five downsample levels feed four blur scales into the final composite. ACES filmic tone mapping, display conversion and dithering precede the HTML instruments.
+2. [gpu-terrain.js](src/gpu-terrain.js) follows the eye ray through 4–9 layers of the terrain height field and refines the intersection. The effect fades out by 23 m. Cliff shaders blend world-space texture projections and reorient the relief gradients for each axis. A shared wind clock animates grass, shrubs and firs with a height-weighted bend. The soil shader projects an underframe shadow and four independent contact patches using wheel positions and loads.
+3. [gpu-vehicle.js](src/gpu-vehicle.js) shares the tire deflection, painted surface detail, mud accumulation and light states with the simulation. [gpu-weather.js](src/gpu-weather.js) shades the sky, clouds and coastal water. The three PCF shadow cascades split at 14, 46 and 135 m.
+4. [gpu.js](src/gpu.js) uses Three.js RenderPipeline. A single scene pass produces HDR color, depth, object velocity and a glow mask. GTAO reconstructs normals from depth. A speed-dependent shutter scales the motion vectors and limits streaks to 2.6% of the image in UV space. Stationary frames and camera cuts use a single tap. The composite adds bloom, applies ACES, transforms to sRGB and runs SMAA before the browser draws the instruments.
+
+| WebGPU preset | Shadow map side | GTAO scale per axis | GTAO sample setting | Motion blur taps |
+| --- | ---: | ---: | ---: | ---: |
+| Auto | 1536 px | 50% | 9 | 7 |
+| Quality | 2048 px | 75% | 16 | 11 |
+| Performance | 768 px | 37.5% | 6 | 5 |
+
+Use `?blur=off` to start with motion blur disabled. A reduced-motion preference also disables blur by default. In the pause menu, the WebGPU label identifies the active renderer.
+
+### WebGL 2 fallback
+
+Use `?renderer=webgl` to compare the previous renderer. [post.js](src/post.js) uses SSAO with depth-aware upsampling and an inverse alpha mask for lamp bloom. The WebGL path retains the original terrain relief, static vegetation and shadow footprint.
 
 | Preset | Shadow map side | SSAO scale per axis | Samples | MSAA ceiling |
 | --- | ---: | ---: | ---: | ---: |
@@ -59,18 +72,10 @@ For browser rendering, append `?profile=live` for a rolling counter during manua
 
 ### RTX 4050 Laptop GPU
 
-Headless Chrome with ANGLE D3D11, Auto graphics, fixed 1080p. The renderer string identified the NVIDIA GPU. The Windows launcher requests the same GPU preference through an isolated Chrome profile. Actual performance depends on power limits, display refresh, browser and the selected GPU.
-
-| 360-frame approach | Day average | Night average |
-| --- | ---: | ---: |
-| Kestrel · Red Mesa | 117.7 FPS | 120.0 FPS |
-| Gannet · Pine Divide | 120.0 FPS | 120.0 FPS |
-| Viper · Basalt Coast | 119.0 FPS | 119.3 FPS |
-
-Each full-route run below crossed all six gates. The links run the same drive on a local server.
+Headless Chrome used WebGPU on the NVIDIA Lovelace adapter, Auto graphics and a fixed 1080p drawing buffer. Each run crossed all six gates. Actual performance depends on power limits, refresh rate, browser and GPU selection. These measurements include motion blur, SMAA, the terrain and vegetation shaders, GTAO, shadows and bloom.
 
 | Full drive | Measured frames | Average FPS | 95th percentile frame time |
 | --- | ---: | ---: | ---: |
-| [Kestrel · Red Mesa · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=kestrel&trail=mesa) | 3,937 | 119.9 | 8.4 ms |
-| [Gannet · Pine Divide · night](http://127.0.0.1:43184/?profile=run&full=1&time=night&vehicle=gannet&trail=pine) | 4,000 | 119.7 | 8.4 ms |
-| [Viper · Basalt Coast · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=viper&trail=coast) | 3,814 | 119.8 | 8.5 ms |
+| [Kestrel · Red Mesa · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=kestrel&trail=mesa) | 3,937 | 115.4 | 8.5 ms |
+| [Gannet · Pine Divide · night](http://127.0.0.1:43184/?profile=run&full=1&time=night&vehicle=gannet&trail=pine) | 4,000 | 100.9 | 16.7 ms |
+| [Viper · Basalt Coast · day](http://127.0.0.1:43184/?profile=run&full=1&time=day&vehicle=viper&trail=coast) | 3,814 | 119.3 | 8.5 ms |

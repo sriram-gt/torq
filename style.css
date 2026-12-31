@@ -72,6 +72,9 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 #time[aria-pressed=false] .moon,#time[aria-pressed=true] .sun{display:none}
 #time[aria-pressed=true]{color:#bcdbff;background:#121d2bc9}
 #options{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#gpuSettings{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#gpuSettings small{font-size:11px;letter-spacing:1.4px}
+#gpuSettings #blur{width:55%;font-size:14px;padding:9px 0;margin:0}
 #options #period,#options #inspect{background:#ffffff0a;color:white;margin:0}
 #options #period{color:var(--gold)}
 #options button:hover{border-color:var(--gold)}

@@ -19,6 +19,7 @@ export function makeTracks(scene){
   field.addLayerUpdate(0) // allocate GPU storage without uploading the empty atlas
   pages.needsUpdate=field.needsUpdate=true
   const mat=scene.userData.trailMaterial
+  scene.userData.prints={pages,field,pixels,stride,width,height,size}
   const compile=mat.onBeforeCompile, key=mat.customProgramCacheKey()
   mat.customProgramCacheKey=()=>key+'-impressions'
   mat.onBeforeCompile=(shader,renderer)=>{

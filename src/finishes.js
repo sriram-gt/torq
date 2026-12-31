@@ -57,6 +57,7 @@ export function applyFinishes(truck){
     seen.add(m)
     const finish=finishes[m.name]
     if(!finish)return
+    m.surfaceDetail={map,finish}
     const previous=m.onBeforeCompile,key=m.customProgramCacheKey()
     m.customProgramCacheKey=()=>key+'-surface'
     m.onBeforeCompile=(shader,renderer)=>{

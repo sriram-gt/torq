@@ -1,0 +1,86 @@
+import * as T from 'three/webgpu'
+import {attribute,positionGeometry,normalGeometry,normalViewGeometry,positionView,materialColor,materialMetalness,
+  materialRoughness,modelWorldMatrixInverse,cameraProjectionMatrix,cameraViewMatrix,texture,uv,uniform,
+  vec2,vec3,vec4,mix,smoothstep} from 'three/tsl'
+
+function rubber(m,load){
+  const up=modelWorldMatrixInverse.mul(vec4(0,1,0,0)).xyz.normalize()
+  const p=positionGeometry,h=p.dot(up)
+  const deflection=uniform(0).onObjectUpdate(()=>load.value).mul(smoothstep(.23,.50,h.negate()))
+  const bulge=p.x.sign().mul(.013).mul(deflection).mul(smoothstep(.08,.19,p.x.abs()))
+  m.positionNode=p.add(vec3(bulge,0,0)).sub(up.mul(h.add(.521).clamp(0,deflection.mul(.023))))
+}
+
+function finishMaterial(m,source){
+  let color=materialColor.rgb,rough=materialRoughness,metal=materialMetalness
+  const p=positionGeometry
+  if(source.surfaceDetail){
+    const {map,finish}=source.surfaceDetail
+    const k=uniform(new T.Vector4(...finish))
+    const q=p.mul(1.58),weights=normalGeometry.abs().pow(4)
+    const w=weights.div(weights.dot(vec3(1)).max(.001))
+    const patina=texture(map,q.zy).mul(w.x).add(texture(map,q.zx).mul(w.y)).add(texture(map,q.xy).mul(w.z))
+    const wear=patina.b.mul(k.z),grime=smoothstep(.43,.88,patina.a).mul(k.w)
+    color=mix(mix(color,vec3(.21,.101,.048),grime.mul(.68)),vec3(.54,.49,.41),wear.mul(.69))
+    rough=rough.add(patina.rga.sub(.5).dot(vec3(.65,.8,.78)).mul(k.x)).add(grime.mul(.42)).sub(wear.mul(.22)).clamp(.12,1)
+    metal=metal.mul(grime.oneMinus())
+    const height=patina.rgb.dot(vec3(.83,.43,-.48)).mul(.0015).mul(k.y)
+    const dx=positionView.dFdx(),dy=positionView.dFdy(),n=normalViewGeometry
+    const tx=dy.cross(n),ty=n.cross(dx),det=dx.dot(tx)
+    m.normalNode=n.sub(tx.mul(height.dFdx()).add(ty.mul(height.dFdy())).mul(det.sign()).div(det.abs().max(1e-9))).normalize()
+  }
+  if(source.panelCoating){
+    const {map,deposits}=source.panelCoating
+    const amount=uniform(deposits.value)
+    const axles=mix(amount.xy,amount.zw,smoothstep(-.35,1.2,p.z))
+    const dirt=mix(axles.x,axles.y,smoothstep(-.5,.5,p.x))
+    const sheet=vec2(p.z.add(p.x.mul(.87)),p.y.add(p.z.mul(.16)).add(p.x.mul(.13)))
+    const dust=texture(map,sheet.mul(vec2(.5,1.47))),grains=texture(map,sheet.mul(vec2(1.89,1.21)))
+    const arches=smoothstep(.4,1,p.z.abs().sub(1.5).abs()).oneMinus()
+    const line=dirt.mul(.8).add(.41).add(arches.mul(.24)).add(dust.g.sub(.5).mul(.44)).add(grains.g.sub(.5).mul(.28))
+    const specks=smoothstep(.61,.93,grains.r.mul(.76).add(dust.r.mul(.24)))
+    const mask=smoothstep(line.sub(.28),line.add(.27),p.y.sub(specks.mul(.36))).oneMinus()
+    const coating=dirt.mul(mask.mul(specks.mul(.31).add(.69)).add(.13)).min(.96)
+    color=mix(color,vec3(.335,.159,.072).mul(dust.g.mul(.52).add(.63).add(grains.r.mul(.27))),coating)
+    rough=mix(rough,.94,coating)
+    metal=metal.mul(coating.oneMinus())
+  }
+  m.colorNode=color
+  m.roughnessNode=rough
+  m.metalnessNode=metal
+}
+
+function dustMaterial(u){
+  const m=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false,fog:false})
+  m.uniforms=u
+  const center=attribute('centerSize','vec4'),turn=attribute('turn','vec2'),color=attribute('tintAlpha','vec4')
+  const view=cameraViewMatrix.mul(vec4(center.xyz,1))
+  const fade=smoothstep(.55,2.9,view.z.negate())
+  const q=turn.mul(positionGeometry.x).add(vec2(turn.y.negate(),turn.x).mul(positionGeometry.y))
+  const xy=view.xy.add(q.mul(center.w).mul(vec2(1.09,.83)).mul(fade.sqrt()))
+  m.vertexNode=cameraProjectionMatrix.mul(vec4(xy,view.z,1))
+  const sample=texture(u.dustMap.value,uv())
+  m.colorNode=color.rgb.mul(uniform(u.dustLight.value)).mul(sample.g.mul(.34).add(.88))
+  m.opacityNode=color.a.mul(sample.b).mul(fade)
+  return m
+}
+
+export function gpuVehicle(scene,truck,renderer){
+  const cache=new Map()
+  truck.traverse(o=>{
+    if(!o.isMesh)return
+    const source=o.material
+    if(cache.has(source)){o.material=cache.get(source);return}
+    const m=renderer.library.fromMaterial(source)
+    if(source.tireLoad)rubber(m,source.tireLoad)
+    if(source.panelCoating||source.surfaceDetail)finishMaterial(m,source)
+    if(['Lamp','Brake','Stop strip','Indicator','Reverse'].includes(source.name)){
+      const intensity=uniform(0).onObjectUpdate(()=>source.emissiveIntensity)
+      m.emissiveNode=uniform(source.emissive).mul(intensity)
+    }
+    cache.set(source,m)
+    o.material=m
+  })
+  const dust=scene.getObjectByName('Windblown dust')
+  dust.material=dustMaterial(dust.material.uniforms)
+}

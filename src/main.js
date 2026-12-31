@@ -10,20 +10,49 @@ import {controls} from './input.js'
 import {makeEffects} from './effects.js'
 import {makeSound} from './sound.js'
 import {applyFinishes} from './finishes.js'
+import {makeTracks} from './tracks.js'
 import {vehicle,trail,vehicles,trails} from './catalog.js'
 
-const canvas=$('view')
+let canvas=$('view')
 document.title='Torq — '+trail.name+' / '+vehicle.name
 $('trailName').textContent=trail.name.toUpperCase()
 $('runName').textContent=trail.name+'  /  '+vehicle.name
 $('modelName').textContent=vehicle.name+'  /  4×4'
 canvas.setAttribute('aria-label',vehicle.name+' on '+trail.name)
-const gfx=graphics(canvas)
+let gpu
+if(navigator.gpu&&new URLSearchParams(location.search).get('renderer')!=='webgl'){
+  const {initGPU}=await import('./gpu.js')
+  try{
+    gpu=await initGPU(canvas)
+  }catch(error){
+    console.warn('WebGPU unavailable, switching to WebGL 2',error)
+    // An initialized canvas cannot change its graphics context in place.
+    const fresh=canvas.cloneNode(false)
+    canvas.replaceWith(fresh)
+    canvas=fresh
+  }
+}
+canvas.dataset.backend=gpu?'WebGPU':'WebGL 2'
+const gfx=graphics(canvas,gpu)
 const {scene,camera,renderer}=gfx
 const asset=new GLTFLoader().loadAsync('./assets/'+vehicle.id+'.glb')
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
 const params=new URLSearchParams(location.search)
+if(gpu){
+  $('gpuSettings').hidden=false
+  function blur(value){
+    gpu.setBlur(value)
+    $('blur').setAttribute('aria-pressed',value)
+    $('blur').textContent='Motion blur · '+(value?'On':'Off')
+  }
+  blur(params.has('blur')?params.get('blur')!=='off':!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  $('blur').onclick=()=>blur($('blur').getAttribute('aria-pressed')!=='true')
+  renderer.onDeviceLost=()=>{
+    $('load').hidden=false
+    $('load').textContent='WebGPU connection lost. Reload to restart the drive.'
+  }
+}
 const practice={ledges:68,climb:317,wash:22,twist:233,gravel:128}[params.get('practice')]
 const profile=makeProfiler(renderer,camera)
 if(Number.isFinite(practice)&&!profile?.run){
@@ -37,11 +66,12 @@ async function loading(message){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
 }
 await loading('Capturing day and night lighting…')
+const tracks=gpu?makeTracks(scene):undefined
 const light=gfx.prepare(car)
 const {scene:truck}=await asset
 const rig=createVehicle(truck)
 scene.add(truck)
-const effects=makeEffects(scene,truck)
+const effects=makeEffects(scene,truck,tracks)
 applyFinishes(truck)
 const lighting=light.connect(truck,rig)
 const inspection=inspectionCamera(camera,truck,rig.body)
@@ -110,6 +140,8 @@ picker.onclose=()=>{paused=wasPaused;input.clear();idle=0}
 $('startDrive').onclick=()=>{
   const options=new URLSearchParams({vehicle:$('vehicles').dataset.id,trail:$('trails').dataset.id,
     time:$('night').getAttribute('aria-pressed')==='true'?'night':'day',quality:presets[quality]})
+  if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
+  if(params.get('renderer')==='webgl')options.set('renderer','webgl')
   location.search=options.toString()
 }
 function notice(message){
@@ -126,6 +158,7 @@ function menu(open){
   $('summary').textContent=car.gate+' / 6 checkpoints   ·   '+car.time.toFixed(1)+' s'
 }
 function reset(full){
+  gpu?.cut()
   if(full)car.restart()
   else car.recover()
   effects.reset(full)
@@ -141,6 +174,7 @@ function focusPart(index){
 }
 focusButtons.forEach((b,i)=>b.onclick=()=>focusPart(i))
 function inspect(){
+  gpu?.cut()
   inspecting=!inspecting
   input.clear()
   idle=0
@@ -165,7 +199,7 @@ const actions={
     if(!paused)notice(night?'Night  ·  Headlights on':'Day  ·  Headlights off')
   },
   recover(){if(!paused&&!inspecting)reset(false)},
-  camera(){if(!paused&&!inspecting){idle=0;notice(view.change()+' camera')}},
+  camera(){if(!paused&&!inspecting){gpu?.cut();idle=0;notice(view.change()+' camera')}},
   sound(){
     const on=sound.toggle()
     $('audio').title=on?'Mute (M)':'Enable sound (M)'
@@ -237,7 +271,7 @@ function frame(now){
     return
   }
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
-  if(moving||profile||scene.userData.tide)idle=0
+  if(moving||profile||scene.userData.tide||gpu)idle=0
   const previous=car.gate,rolled=car.rolled
   const simStart=performance.now()
   accumulator+=dt
@@ -259,7 +293,7 @@ function frame(now){
     view.update(car,rig.body,dt)
     hud(car,camera,now)
     const renderStart=performance.now()
-    gfx.render()
+    gfx.render(dt,car.speed)
     profile?.frame(now,start,renderStart,stepMs,car)
     gfx.balance(dt,moving)
     $('load').hidden=true

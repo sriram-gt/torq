@@ -3,7 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Torq — Off-road driving</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{
+  "three":"./node_modules/three/build/three.module.js",
+  "three/webgpu":"./node_modules/three/build/three.webgpu.js",
+  "three/tsl":"./node_modules/three/build/three.tsl.js",
+  "three/addons/":"./node_modules/three/examples/jsm/"
+}}</script>
 </head><body>
 <canvas id="view" aria-label="Torq off-road trail"></canvas>
 <div id="shade"></div>
@@ -37,6 +42,7 @@
 <div id="touch"><div><button data-code="KeyA">◀</button><button data-code="KeyD">▶</button></div><div><button data-code="Space">P</button><button data-code="KeyS">▼</button><button data-code="KeyW">▲</button></div></div>
 <div id="toast" hidden></div>
 <section id="menu" hidden><div><small id="runName"></small><h1>Paused</h1><p id="summary"></p><button id="resume">Resume drive</button><button id="reset">Recover vehicle</button><button id="restart">Restart trail</button><button id="choose">Vehicles &amp; trails</button><button id="quality">Graphics · Auto</button>
+<div id="gpuSettings" hidden><small>WebGPU · SMAA</small><button id="blur">Motion blur · On</button></div>
 <div id="options"><button id="period" title="Switch time of day (N)">Day</button><button id="inspect" title="Inspect underbody (U)">Inspect underbody</button></div>
 <div id="guide">L &nbsp; Low range &nbsp; · &nbsp; X &nbsp; Differential locks<br>N &nbsp; Day / night &nbsp; · &nbsp; U &nbsp; Underbody<br>C &nbsp; View &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Drag to look</div>
 </div></section>
@@ -58,7 +64,7 @@
 <script type="module">
   import('./src/main.js').catch(error=>{
     console.error(error)
-    document.getElementById('load').textContent='Unable to start Torq. Open the local server in a WebGL 2 browser and reload.'
+    document.getElementById('load').textContent='Unable to start Torq. Check hardware acceleration in a WebGPU or WebGL 2 browser and reload.'
   })
 </script>
 </body></html>

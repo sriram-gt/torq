@@ -60,6 +60,10 @@ export function grainTexture(){
     data[i*4+3]=clamp(.5+dy*.93)*255
   }
   const t=texture(data,n,n)
+  // Retain the original height, independent of the baked slope and albedo.
+  const displacement=texture(Uint8Array.from(height,h=>255*clamp(.31+h*.84)),n,n,T.RedFormat)
+  displacement.wrapS=displacement.wrapT=T.RepeatWrapping
+  t.userData.heightMap=displacement
   t.name='Desert grain and relief'
   t.wrapS=t.wrapT=T.RepeatWrapping
   t.anisotropy=4
