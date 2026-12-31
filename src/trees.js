@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {road,dir,ground,random,checkpoints} from './sim.js'
-import {forest,coast,trail} from './catalog.js'
+import {forest,coast,trail,winter} from './catalog.js'
 
 // Batch the standing timber into a single mesh. Each anchor owns the same
 // station, trunk radius and strap elevation used by collision and recovery.
@@ -35,6 +35,8 @@ export function recoveryTrees(scene,obstacles,contacts){
     q.setFromUnitVectors(up,axis.normalize())
     stamp(trunk,a.clone().lerp(b,.5),vec(r,length,r),color)
   }
+  const stands=new Map()
+  let template
   for(let i=0,s=13;s<checkpoints.at(-1)+18;s+=16+Math.floor(rand()*4),i++){
     const side=coast?-1:i%2?1:-1
     let x
@@ -48,6 +50,11 @@ export function recoveryTrees(scene,obstacles,contacts){
     const pt=(a,b,c)=>vec(x+a,y+b,-s+c)
     obstacles.push({x,s,y:y+1.01,r:.33,anchor:true})
     contacts.stamp(x,s,1.6,.95)
+    const tile=Math.floor(s/128)
+    if(!stands.has(tile))stands.set(tile,[])
+    stands.get(tile).push([x,y,-s])
+    if(template)continue
+    template=vec(x,y,-s)
     limb(pt(0,-.55,0),pt(0,1.63,0),.236)
     const crown=pt(rand()*.54-.27,h,rand()*.46-.23)
     limb(pt(0,1.55,0),crown,.18)
@@ -61,11 +68,11 @@ export function recoveryTrees(scene,obstacles,contacts){
         const tip=pt(a*reach+b*k*.46,h+.28+rand()*(forest?2.6:1.3),b*reach-a*k*.46)
         limb(joint,tip,.039)
         q.identity()
-        stamp(leaves,tip,vec(.81,forest?1.21:.48,.78),forest?0x385134:coast?0x626948:0x797436,.72)
+        stamp(leaves,tip,vec(.81,forest?1.21:.48,.78),winter?0x768995:forest?0x385134:coast?0x626948:0x797436,.72)
         for(let n=0;n<3;n++){
           const angle=theta+2.1*n
           const bud=tip.clone().add(vec(Math.cos(angle)*.74,.17,Math.sin(angle)*.71))
-          stamp(sprig,bud,vec(.285,.22,.36),forest?0x537047:coast?0x839156:0x979549,.92)
+          stamp(sprig,bud,vec(.285,.22,.36),winter?0xe0e9f2:forest?0x537047:coast?0x839156:0x979549,.92)
         }
       }
     }
@@ -77,9 +84,18 @@ export function recoveryTrees(scene,obstacles,contacts){
   g.setAttribute('position',new T.Float32BufferAttribute(p,3))
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setIndex(indices);g.computeVertexNormals()
-  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.88}))
-  mesh.castShadow=mesh.receiveShadow=true
-  mesh.name='Recovery trees'
-  scene.add(mesh)
+  if(!template)return
+  g.translate(-template.x,-template.y,-template.z)
+  const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.88})
+  for(const [tile,locations] of stands){
+    const mesh=new T.InstancedMesh(g,material,locations.length)
+    locations.forEach(([x,y,z],i)=>{
+      mesh.setMatrixAt(i,new T.Matrix4().makeRotationY(z*1.13).setPosition(x,y,z))
+    })
+    mesh.castShadow=mesh.receiveShadow=true
+    mesh.name='Recovery trees'
+    mesh.userData={center:tile*128+64,radius:385}
+    scene.add(mesh)
+  }
   trunk.dispose();leaves.dispose();sprig.dispose()
 }

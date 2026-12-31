@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {wgslFn,sampler,uniform,texture,positionGeometry,cameraPosition,positionWorld,attribute,vec3} from 'three/tsl'
 
 const atmosphere=wgslFn(`
-fn atmosphere(ray:vec3f, light:vec3f, dark:f32, grain:texture_2d<f32>, samp:sampler) -> vec3f {
+fn atmosphere(ray:vec3f, light:vec3f, dark:f32, storm:f32, grain:texture_2d<f32>, samp:sampler) -> vec3f {
   let v=normalize(ray);
   let h=max(0.0,v.y);
   let sun=max(dot(v,light),0.0);
@@ -35,7 +35,8 @@ fn atmosphere(ray:vec3f, light:vec3f, dark:f32, grain:texture_2d<f32>, samp:samp
     col+=vec3f(0.55,0.74,1.0)*(0.12*pow(sun,28.0)+0.31*pow(sun,530.0)+
       (0.94+2.2*maria)*moon)*(1.0-0.52*mask);
   }
-  return mix(daylight,col,dark);
+  let overcast=mix(vec3f(.66,.72,.78),vec3f(.113,.146,.19),smoothstep(.02,.72,h))*(.6+.68*cloud);
+  return mix(mix(daylight,col,dark),overcast*(1.0-.94*dark),storm);
 }`)
 
 const ocean=wgslFn(`
@@ -69,7 +70,7 @@ export function skyMaterial(u){
   m.uniforms=u
   m.positionNode=positionGeometry.add(cameraPosition)
   const grain=texture(u.grainMap.value)
-  m.colorNode=atmosphere(positionGeometry,direction(u),scalar(u.night),grain,sampler(grain))
+  m.colorNode=atmosphere(positionGeometry,direction(u),scalar(u.night),scalar(u.storm),grain,sampler(grain))
   return m
 }
 

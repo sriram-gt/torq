@@ -9,20 +9,63 @@ export const trails=[
   {id:'pine',name:'Pine Divide',type:'Forest climb',gates:[61,143,213,297,374,456],seed:384,fog:0xacc3c9,haze:.0077},
   {id:'coast',name:'Basalt Coast',type:'Cliffside gravel',gates:[46,110,187,256,345,433],seed:867,fog:0x9ec6d7,haze:.0051},
   {id:'flint',name:'Flint Stair',type:'Split rock shelves',biome:'mesa',seed:192,
-    gates:[34,67,94,141,176,218,251,285,319,362,409,452],fog:0xe7b591,haze:.0066},
-  {id:'cedar',name:'Cedar Basin',type:'Root beds & ravines',biome:'pine',seed:643,
-    gates:[29,71,105,139,179,221,263,304,333,371,419,458],fog:0x9eafa6,haze:.0098},
+    km:8.3,fog:0xe7b591,haze:.0066},
+  {id:'cedar',name:'Cedar Basin',type:'Forest thaw & black ice',biome:'pine',seed:643,
+    km:8.8,fog:0x9eafa6,haze:.0098},
   {id:'cape',name:'Needle Cape',type:'Exposed ridgeline',biome:'coast',seed:211,
-    gates:[42,81,120,159,191,223,257,303,332,377,407,449],fog:0xa4d6de,haze:.0048},
+    km:9.1,fog:0xa4d6de,haze:.0048},
   {id:'kiln',name:'Sunken Kiln',type:'Dry river descent',biome:'mesa',seed:381,
-    gates:[31,60,93,137,176,209,242,273,306,340,365,398,429,461],fog:0xe8c9a2,haze:.008},
-  {id:'summit',name:'Fir Summit',type:'Steep timber ascent',biome:'pine',seed:721,
-    gates:[33,67,94,125,162,196,230,266,298,333,365,398,430,464],fog:0xc7d9e9,haze:.0062},
+    km:8.6,fog:0xe8c9a2,haze:.008},
+  {id:'summit',name:'Fir Summit',type:'Snowdrifts & ice',biome:'pine',seed:721,
+    km:9.6,fog:0xd0e2ef,haze:.008},
   {id:'ebb',name:'Ebb Point',type:'Low tidal shelves',biome:'coast',seed:475,
-    gates:[35,61,88,121,154,190,219,255,284,319,345,377,418,453],fog:0x91b2ca,haze:.0074}
+    km:9.3,fog:0x91b2ca,haze:.0074}
 ]
+// Survey the centre line at quarter-metre intervals, including grade.
+const paths={
+  flint:s=>[18*Math.sin(.019*s)+12*Math.sin(.034*s)+4*Math.sin(.064*s)*Math.sin(.0041*s),
+    .008*s+8*Math.sin(.011*s)+1.4*Math.sin(.059*s)],
+  cedar:s=>[25*Math.sin(.016*s)-6*Math.sin(.071*s+.8*Math.sin(.009*s)),
+    11*Math.cos(.0095*s)+1.9*Math.sin(.036*s)],
+  cape:s=>[19*Math.cos(.026*s)-19+8*Math.sin(.049*s)+4*Math.sin(.071*s)*Math.cos(.008*s),
+    19+8*Math.sin(.015*s)-3*Math.sin(.037*s)],
+  kiln:s=>[30*Math.sin(.011*s)+12*Math.sin(.025*s)+4*Math.sin(.037*s),
+    115-s*.014+4*Math.cos(.021*s)-1.2*Math.sin(.059*s)],
+  summit:s=>[20*Math.sin(.029*s)+8*Math.cos(.046*s)-8+3*Math.sin(.076*s),
+    s*.035+5*Math.cos(.014*s)+1.15*Math.cos(.057*s)],
+  ebb:s=>[18*Math.sin(.019*s)+10*Math.sin(.033*s)+3*Math.cos(.083*s)-3,
+    5.2+2*Math.cos(.028*s)+1.15*Math.sin(.048*s)]
+}
+function survey(t){
+  const size=4*(1000*t.km+1100),x=new Float64Array(size),y=new Float64Array(size),distance=new Float64Array(size)
+  const path=paths[t.id],gates=[]
+  let target=58
+  for(let i=0;i<size;i++){
+    const s=i/4-500
+    const point=path(s)
+    x[i]=point[0];y[i]=point[1]
+    if(s<=0)continue
+    distance[i]=distance[i-1]+Math.hypot(.25,x[i]-x[i-1],y[i]-y[i-1])
+    if(distance[i]>=target&&target<t.km*1000-95){
+      gates.push(s)
+      target+=130+Math.round(29*Math.sin(s*.017+t.seed))
+    }
+    if(!t.gates&&distance[i]>=t.km*1000){
+      gates.push(s)
+      t.gates=gates
+    }
+  }
+  function read(array,s){
+    const index=Math.max(0,Math.min(size-2,(s+500)*4)),i=index|0
+    return array[i]+(array[i+1]-array[i])*(index-i)
+  }
+  t.path={road:s=>read(x,s),base:s=>read(y,s),distance:s=>read(distance,s)}
+}
+for(const t of trails)if(t.km)survey(t)
 const query=new URLSearchParams(globalThis.location?.search)
 export const vehicle=vehicles.find(v=>v.id===query.get('vehicle'))||vehicles[0]
 export const trail=trails.find(t=>t.id===query.get('trail'))||trails[0]
 const biome=trail.biome??trail.id
+export const isWinter=t=>t.id==='summit'||t.id==='cedar'
+export const winter=isWinter(trail)
 export const forest=biome==='pine',coast=biome==='coast'

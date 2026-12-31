@@ -14,11 +14,13 @@ const surfaces={
   dirt:   {drive:1.04, side:1.04, drag:.034, stiffness:12},
   gravel: {drive:.90, side:.94, drag:.052, stiffness:9},
   sand:   {drive:.78, side:.84, drag:.108, stiffness:6},
+  snow:   {drive:.57,side:.52,drag:.078,stiffness:7},
+  ice:    {drive:.28,side:.255,drag:.012,stiffness:4.4},
   rock:   {drive:1.17, side:1.16, drag:.027, stiffness:15}
 }
 export function makeContact(u,v){
   return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
-    steer:0,slip:0,height:0,velocity:0,surface:'dirt'}
+    steer:0,slip:0,wet:0,mud:0,rut:0,height:0,velocity:0,surface:'dirt'}
 }
 
 // A compliant tire pushes the unsprung mass up. The opposing force goes
@@ -109,7 +111,9 @@ function suspension(c,dt){
   c.skid=skid
 }
 
-const ratios=[0,19.3,12.5,8.7,6.4,4.9]
+// Overall ratios include final drive. Shift on road speed to reject wheelspin.
+const ratios=[0,19.3,14.1,10.2,7.6,5.85]
+function share(c,w){return c.rearDrive?(w.v<0?.5:0):.25}
 function transmission(c,gas,braking,dt){
   const speed=Math.abs(c.speed), low=c.lowRange
   const range=low?2.42:1
@@ -119,27 +123,32 @@ function transmission(c,gas,braking,dt){
   if(speed<.12&&(!gas||braking))c.gear=0
   else if(reverse)c.gear=-1
   else{
-    const top=low?2:5
+    const top=ratios.length-1
     c.gear=clamp(c.gear,1,top)
     const rpm=speed/R*9.55*ratios[c.gear]*range
     if(!c.shiftTime){
-      if(rpm>3780&&c.gear<top)c.gear++
-      else if(rpm<1860&&c.gear>1)c.gear--
+      const demand=braking?0:Math.max(0,gas)
+      const climb=clamp(c.incline*4)
+      const up=low?3780:2220+demand*820+climb*340
+      const down=low?1860:1130+460*demand+climb*290
+      const lower=rpm*ratios[c.gear-1]/ratios[c.gear]
+      if(rpm>up&&c.gear<top&&!braking)c.gear++
+      else if(c.gear>1&&lower<up-280&&(rpm<down||demand>.91&&rpm<1810))c.gear--
     }
-    if(old>0&&old!==c.gear)c.shiftTime=.24
+    if(old>0&&old!==c.gear)c.shiftTime=.32
   }
   const ratio=(reverse?20.5:ratios[c.gear])*range
   let shaft=0
-  for(const w of c.contacts)shaft+=w.omega/4
+  for(const w of c.contacts)shaft+=w.omega*share(c,w)
   const turns=Math.abs(shaft)*ratio*9.55
   const idle=820+(!braking&&c.gear?Math.abs(gas)*710:0)
   c.rpm=mix(c.rpm,clamp(Math.max(idle,turns),820,4600),1-Math.exp(-12*dt))
   c.engineLoad=0
   if(!c.gear||braking)return 0
   const curve=405+36*smooth(850,2100,c.rpm)-105*smooth(2950,4460,c.rpm)
-  const limit=reverse?(low?3.8:7.7):(low?5.8:26)
+  const limit=reverse?(low?3.8:7.7):(low?5.8:30)
   const power=(1-smooth(limit*.9,limit,speed))*(1-smooth(4130,4550,turns))
-  const shift=1-.65*Math.sin(c.shiftTime*Math.PI/.24)
+  const shift=1-.65*Math.sin(c.shiftTime*Math.PI/.32)
   const engine=gas*curve*power*shift*(vehicle.torque/441)
   c.engineLoad=clamp(Math.abs(engine)/vehicle.torque)
   const drag=(1-Math.abs(gas)*power)*(54+c.rpm*.012)*clamp(shaft*R/1.4,-1,1)
@@ -152,7 +161,7 @@ function tires(c,gas,handbrake,dt,pull){
   const speed=c.speed,slide=c.slide,yaw=c.yaw
   const brake=handbrake||gas*speed<-.12
   const torque=transmission(c,gas,brake,dt)
-  const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.6:.29)&&
+  const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.66:.29)&&
     c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58
   let drive=0,side=0,turn=0,shaft=0
   const curvature=Math.tan(c.steer)/3
@@ -165,10 +174,13 @@ function tires(c,gas,handbrake,dt,pull){
     // Contact patches saturate under peak landing loads. The excess load
     // still supports the chassis but doesn't yield proportionate tire grip.
     const load=w.grounded?w.load/(1+.18*Math.max(0,w.load/STATIC-1)):0
-    const capacity=load*surface.drive
+    const grip=1-.23*w.wet-.42*w.mud
+    const resistance=surface.drag+.145*w.mud+.85*w.rut
+    const capacity=load*surface.drive*grip
     const stopped=handbrake&&w.v<0
     const braking=brake?(stopped?6100:4200):0
-    const free=w.omega+torque*.25*dt/INERTIA
+    w.driveTorque=torque*share(c,w)
+    const free=w.omega+w.driveTorque*dt/INERTIA
     const omega=Math.sign(free)*Math.max(0,Math.abs(free)-braking*dt/INERTIA)
     const reference=Math.max(2.6,Math.abs(along))
     // Implicit longitudinal slip: tire reaction slows the wheel within this
@@ -178,25 +190,25 @@ function tires(c,gas,handbrake,dt,pull){
     // out of the slip solve until the contact overcomes the brake torque.
     const held=brake&&omega===0
     const mobility=held?0:R*R/INERTIA
-    let fx=load?slipSpeed/(reference/(surface.stiffness*load)+dt*(mobility+1/MASS)):0
+    let fx=load?slipSpeed/(reference/(surface.stiffness*load*(1-.57*w.mud))+dt*(mobility+1/MASS)):0
     let fy=-load*15*Math.atan2(cross,reference)
     if(load){
-      const corner=load*surface.side*(stopped?.31:1)
+      const corner=load*surface.side*grip*(stopped?.31:1)
       const scale=Math.max(1,Math.hypot(fx/capacity,fy/corner))
       fx/=scale;fy/=scale
     }
     const reaction=-fx*R
     const torqueLeft=held?Math.sign(reaction)*Math.max(0,Math.abs(reaction)-braking):reaction
     w.omega=hold||stopped?0:clamp(omega+torqueLeft*dt/INERTIA,-66,66)
-    shaft+=w.omega/4
+    shaft+=w.omega*share(c,w)
     w.slip=mix(w.slip,hold?0:clamp(Math.hypot(w.omega*R-along,cross)/reference,0,3),dt*19)
-    fx-=load*surface.drag*clamp(along*2,-1,1)
+    fx-=load*resistance*clamp(along*2,-1,1)
     const longitudinal=fx*cs-fy*sn,lateral=fx*sn+fy*cs
     side+=lateral;drive+=longitudinal;turn+=lateral*w.v-longitudinal*w.u
   }
   c.spin=0
   for(const w of c.contacts){
-    if(c.locked&&!handbrake)w.omega=shaft
+    if(c.locked&&!handbrake&&share(c,w))w.omega=shaft
     w.spin-=w.omega*dt;c.spin+=w.spin/4
   }
   if(pull){
@@ -218,7 +230,7 @@ function tires(c,gas,handbrake,dt,pull){
     const support=clamp(c.normal/(MASS*G))
     c.pitchVelocity+=dt*forward*BODY*(CG-.29)*support/PITCH
     c.rollVelocity+=dt*across*BODY*(CG-.42)*support/ROLL
-    c.speed+=dt*(forward+slide*yaw-.0055*speed*Math.abs(speed)-speed*friction/MASS)
+    c.speed+=dt*(forward+slide*yaw-.00135*speed*Math.abs(speed)-speed*friction/MASS)
     c.slide+=dt*(across-speed*yaw-slide*friction/MASS)
     c.yaw+=dt*(turn/YAW-yaw*(.23+friction/MASS))
   }else c.speed=c.slide=c.yaw=0
@@ -227,7 +239,7 @@ function tires(c,gas,handbrake,dt,pull){
 // Rounded footprint against the terrain's circular rock colliders. Resolve
 // the closing velocity at the point of impact, preserving tangential travel.
 function collide(c,a,b){
-  for(const o of c.obstacles){
+  for(const o of c.sectors.get(Math.floor(c.s/32))||[]){
     const dx=c.x-o.x,ds=c.s-o.s
     if(Math.abs(dx)>o.r+2.7||Math.abs(ds)>o.r+2.7)continue
     const x=b*dx-a*ds,y=a*dx+b*ds

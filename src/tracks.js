@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {clamp} from './sim.js'
+import {clamp,end} from './sim.js'
 
 // A sparse world-space field of compacted soil. Each occupied 8 m square uses
 // one 8-bit layer, with a one-texel border shared by adjacent squares. Only
-// touched layers are uploaded. The test drive occupies 116 of 255.
+// touched layers are uploaded. Long runs recycle the oldest tiles.
 const size=8, scale=32, pixels=size*scale, stride=pixels+2, area=stride*stride
-const width=32, height=72, layers=255
+const width=32, height=Math.ceil((end+96)/8), layers=255
 const pitch=2*Math.PI*.521/36 // matches the staggered blocks on the Kestrel
 
 export function makeTracks(scene){

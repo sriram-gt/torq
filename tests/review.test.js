@@ -12,8 +12,10 @@ test('Six trial courses have unique stations, artwork and drivers assigned to ea
   assert.equal(trials.length,6)
   assert.equal(new Set(vehicles.map(v=>v.driver)).size,3)
   for(const t of trials){
-    assert.ok(t.gates.length>=12)
-    assert.ok(t.gates.every((s,i)=>s>(t.gates[i-1]||0)+12&&s<480))
+    assert.ok(t.gates.length>=60)
+    assert.ok(t.km>=8&&t.km<=10)
+    assert.ok(Math.abs(t.path.distance(t.gates.at(-1))-1000*t.km)<.5)
+    assert.ok(t.gates.every((s,i)=>s>(t.gates[i-1]||0)+12&&s<=10000))
     assert.ok((await stat('assets/'+t.id+'.jpg')).size>5000)
   }
   for(const v of vehicles)assert.ok((await stat('assets/'+v.id+'-driver.jpg')).size>5000)

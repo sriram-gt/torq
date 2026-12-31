@@ -1,7 +1,17 @@
 // Optional, read-only counters except for the explicitly requested repeatable drive.
 // ?profile=run fixes the drawing buffer and samples 360 frames after a warmup.
 // ?profile=live keeps player control and the normal viewport.
+import {trail,winter} from './catalog.js'
 import {dir,road,clamp} from './sim.js'
+// Service brake (opposite pedal) keeps all four wheels steering on ice.
+// The handbrake locks the rears and will swing the pickup on a descent.
+export function drive(car){
+  const look=5.3*Math.cos(dir(car.s))
+  const target=winter?5.9:trail.km?7:8
+  const turn=clamp((Math.atan2(road(car.s+look)-car.x,look)-car.angle)*2.9,-1,1)
+  const gas=winter?clamp(.21+(target-car.speed)*.55,-.4,.8):car.speed<target?1:0
+  return {turn,gas,brake:!winter&&car.speed>target+1.5}
+}
 export function makeProfiler(renderer, camera){
   const params=new URLSearchParams(location.search)
   const mode=params.get('profile')
@@ -41,10 +51,6 @@ export function makeProfiler(renderer, camera){
       renderer.domElement.dataset.backend
     ].join('\n')
     if(!run&&n>=360){frames.length=draw.length=cpu.length=sim.length=0;calls=tris=0}
-  }
-  function drive(car){
-    const look=5.3*Math.cos(dir(car.s))
-    return {turn:clamp((Math.atan2(road(car.s+look)-car.x,look)-car.angle)*2.9,-1,1),gas:car.speed<8?1:0,brake:car.speed>10}
   }
   return {frame,run,drive,get done(){return done}}
 }

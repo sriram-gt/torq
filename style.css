@@ -190,3 +190,11 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 #vehicles img{position:absolute;right:10px;bottom:10px;width:clamp(42px,5vw,68px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:2px solid #ffffff9c}
 #vehicles button[aria-pressed=true] img{border-color:var(--gold)}
 @media(max-width:670px){#vehicles img{top:4px;left:4px;width:37px;bottom:auto}}
+
+#progress.long{gap:1px}
+#mileage{margin-top:5px;font-size:12px;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#rainChoice{border-radius:8px;min-width:96px;padding:10px}
+#rainChoice[aria-pressed=true],#rain[aria-pressed=true]{background:#203e54;border-color:#8ac6e7;color:#bde9ff}
+#menu button{margin:7px auto;padding:11px 0}
+@media(max-height:680px){#menu button{margin:4px auto;padding:8px 0}}
+@media(max-width:600px){#periods button,#rainChoice,#startDrive{min-width:0;padding:8px;font-size:12px}.pickerBottom{gap:4px}#mileage{font-size:10px}}

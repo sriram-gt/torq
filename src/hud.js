@@ -1,9 +1,14 @@
 import * as T from 'three'
 import {road,checkpoints,ground,clamp} from './sim.js'
+import {trail} from './catalog.js'
 import {surfaceAt} from './surfaces.js'
 export const $=id=>document.getElementById(id)
 const route=$('route').getContext('2d'), dial=$('dial').getContext('2d'), marker=new T.Vector3()
 const gold='#ffbf37',tau=Math.PI*2
+if(trail.km){
+  $('mileage').hidden=false
+  $('progress').classList.add('long')
+}
 for(let i=0;i<checkpoints.length;i++)$('progress').appendChild(document.createElement('i'))
 function circle(ctx,x,y,r,color,stroke=0){
   ctx.beginPath();ctx.arc(x,y,r,0,tau)
@@ -11,26 +16,31 @@ function circle(ctx,x,y,r,color,stroke=0){
   else{ctx.fillStyle=color;ctx.fill()}
 }
 // Marching triangles on the simulation height field provide real contour lines.
-const contours=new Path2D()
-for(let x=-156;x<156;x+=3)for(let s=-120;s<570;s+=3){
-  let p=[[x,s],[x+3,s],[x+3,s+3],[x,s+3]]
-  p.forEach(pt=>pt.push(ground(...pt)))
-  for(let i=0;i<2;i++){
-    const t=[p[0],p[1+i],p[2+i]].sort((a,b)=>a[2]-b[2])
-    for(let h=Math.ceil(t[0][2]/1.6)*1.6;h<t[2][2];h+=1.6){
-      for(let j=0;j<2;j++){
-        let a=t[j&&h>=t[1][2]?1:0],b=t[j&&h<t[1][2]?1:2],f=(h-a[2])/(b[2]-a[2])
-        contours[j?'lineTo':'moveTo'](a[0]+(b[0]-a[0])*f,-a[1]-(b[1]-a[1])*f)
+const atlas=document.createElement('canvas')
+atlas.width=936;atlas.height=720
+const ink=atlas.getContext('2d')
+let origin
+function mapTile(s){
+  origin=Math.round(s/90)*90
+  ink.resetTransform()
+  ink.clearRect(0,0,atlas.width,atlas.height)
+  ink.scale(3,3);ink.translate(156,origin+120)
+  const contours=new Path2D()
+  for(let x=-156;x<156;x+=3)for(let s=origin-120;s<origin+120;s+=3){
+    let p=[[x,s],[x+3,s],[x+3,s+3],[x,s+3]]
+    p.forEach(pt=>pt.push(ground(...pt)))
+    for(let i=0;i<2;i++){
+      const t=[p[0],p[1+i],p[2+i]].sort((a,b)=>a[2]-b[2])
+      for(let h=Math.ceil(t[0][2]/1.6)*1.6;h<t[2][2];h+=1.6){
+        for(let j=0;j<2;j++){
+          let a=t[j&&h>=t[1][2]?1:0],b=t[j&&h<t[1][2]?1:2],f=(h-a[2])/(b[2]-a[2])
+          contours[j?'lineTo':'moveTo'](a[0]+(b[0]-a[0])*f,-a[1]-(b[1]-a[1])*f)
+        }
       }
     }
   }
+  ink.strokeStyle='#e6d9bb45';ink.lineWidth=.48;ink.stroke(contours)
 }
-// Rasterize once. Re-stroking every contour on the valley map exceeded the HUD budget.
-const atlas=document.createElement('canvas')
-atlas.width=1248;atlas.height=2760
-const ink=atlas.getContext('2d')
-ink.scale(4,4);ink.translate(156,570)
-ink.strokeStyle='#e6d9bb45';ink.lineWidth=.48;ink.stroke(contours)
 function minimap(car){
   let c=route
   c.clearRect(0,0,420,420);c.save();c.translate(210,210)
@@ -39,7 +49,8 @@ function minimap(car){
   c.beginPath();c.arc(0,0,193,0,tau);c.clip()
   c.save();c.rotate(-car.angle)
   c.save();c.scale(3.1,3.1);c.translate(-car.x,car.s)
-  c.drawImage(atlas,-156,-570,312,690)
+  if(origin===undefined||Math.abs(car.s-origin)>52)mapTile(car.s)
+  c.drawImage(atlas,-156,-origin-120,312,240)
   c.beginPath()
   for(let s=Math.floor(car.s)-90;s<=Math.min(car.s+90,checkpoints.at(-1));s++)c.lineTo(road(s),-s)
   for(let [col,w] of [['#211f1a',7],['#e2d5b6',5.4],['#8e836f',4.4],[gold,2.65]]){
@@ -130,16 +141,22 @@ export function hud(car,camera,now){
   $('count').textContent=String(id+1).padStart(2,'0')
   Array.from($('progress').children).forEach((el,i)=>el.classList.toggle('on',i<=id))
   $('gear').textContent=car.gear<0?'R':car.gear||'N'
-  $('surface').textContent=surfaceAt(car.x,car.s)
+  if(trail.km){
+    const km=Math.min(trail.km,trail.path.distance(car.s)/1000)
+    $('mileage').textContent=km.toFixed(2)+' / '+trail.km.toFixed(1)+' KM'
+  }
+  const mud=car.contacts.reduce((v,w)=>v+w.mud,0)/4
+  const surface=surfaceAt(car.x,car.s)
+  $('surface').textContent=mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
   $('grade').textContent=Math.round(car.incline*180/Math.PI)+'°'
-  $('range').lastElementChild.textContent=car.lowRange?'4L':'4H'
-  $('range').setAttribute('aria-pressed',car.lowRange)
-  $('lock').lastElementChild.textContent=car.locked?'Locked':'Open'
+  $('range').lastElementChild.textContent=car.range
+  $('range').setAttribute('aria-pressed',car.range!=='4H')
+  $('lock').lastElementChild.textContent=car.locked?(car.rearDrive?'Rear lock':'Locked'):'Open'
   $('lock').setAttribute('aria-pressed',car.locked)
-  $('rangeText').textContent=car.lowRange?'LOW':'4WD'
+  $('rangeText').textContent=car.range
   car.contacts.forEach((w,i)=>{
     const el=$('contact').children[i]
-    el.style.fill=w.slip>.24?gold:'white'
+    el.style.fill=w.slip>.24?gold:car.rearDrive&&w.v>0?'#88919a':'white'
     el.style.opacity=w.grounded?clamp(.45+w.load/10000,.5,1):.14
   })
   $('keys').style.opacity=car.time>5?'0':'1'

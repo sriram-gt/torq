@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {Fn,attribute,positionLocal,positionPrevious,positionGeometry,positionWorld,positionView,cameraPosition,
   normalWorldGeometry,normalViewGeometry,cameraViewMatrix,mat3,vec2,vec3,vec4,uniform,
   materialEmissive,smoothstep,texture,sampler,wgslFn,mix,float,int} from 'three/tsl'
-import {forest,coast} from './catalog.js'
+import {forest,coast,winter} from './catalog.js'
 import {clamp} from './world.js'
 import {skyMaterial,waterMaterial} from './gpu-weather.js'
 
@@ -151,16 +151,37 @@ function trailMaterial(scene,shadow){
     bed=mix(bed,grass,edge.mul(smoothstep(.24,.57,soil.r.add(speckle.mul(.61)))).mul(stone.mul(.66).oneMinus()))
       .mul(wet.mul(.41).oneMinus())
   }
-  const ambient=texture(contacts.map,st.add(vec2(96,50)).div(vec2(192,544))).r
+  let ice=float(0)
+  if(winter){
+    const coverage=attribute('frost','float')
+    ice=smoothstep(1.1,1.9,coverage)
+    const snow=smoothstep(.15,.86,coverage)
+    const veinIce=smoothstep(.004,.022,soil.r.add(chips.r.mul(.06)).sub(.52).abs()).oneMinus()
+    const powder=mix(vec3(.50,.65,.79),vec3(.92,.95,1),large.r.mul(.5).add(.36).add(edge.mul(.22)).clamp())
+    const glaze=vec3(.083,.234,.353).add(large.r.mul(.12)).add(veinIce.mul(.11))
+    bed=mix(bed,mix(powder,glaze,ice),snow)
+    wet=mix(wet,ice,snow)
+  }
+  const retention=attribute('soilWater','vec2')
+  const storm=uniform(scene.userData.trailMaterial.water.value)
+  const water=storm.y.mul(retention.x).min(1)
+  const mud=smoothstep(.13,.82,water).mul(retention.y)
+  const sheen=water.mul(retention.y.mul(.48).add(.52)).add(storm.x.mul(.28)).min(1)
+  const pools=smoothstep(.59,.92,water.add(speckle.mul(.28))).mul(retention.y)
+  bed=mix(bed,vec3(.112,.056,.026).mul(soil.r.mul(.63).add(.67)),mud.mul(.91))
+    .mul(sheen.mul(.38).oneMinus())
+  bed=mix(bed,vec3(.082,.072,.058),pools)
+  const ambient=texture(contacts.map,st.add(vec2(96,50)).div(vec2(192,contacts.length))).r
   const shade=large.r.sub(.5).mul(.36).add(speckle.mul(.52)).add(1).mul(tracks.oneMinus()).mul(edge.mul(.126).oneMinus())
   const flecks=chips.g.sub(.5).mul(gravel.mul(1.13).add(.69).sub(sand.mul(.43))).add(fine.g.sub(.5).mul(.79))
   mat.colorNode=bed.mul(shade).mul(ambient).mul(flecks.add(1).max(.36)).mul(shadow)
     .mul(impressions(scene.userData.prints,st,distance))
   const relief=chips.ba.sub(.5).mul(gravel.mul(.96).add(.71).sub(sand.mul(.47)))
-    .add(soil.ba.sub(.5).mul(stone.mul(.42).add(.31))).add(fine.ba.sub(.5).mul(.4)).mul(wet.mul(.66).oneMinus())
+    .add(soil.ba.sub(.5).mul(stone.mul(.42).add(.31))).add(fine.ba.sub(.5).mul(.4)).mul(wet.mul(.66).oneMinus()).mul(pools.mul(.83).oneMinus())
   mat.normalNode=perturbed(vec3(relief.x,0,relief.y.negate()))
   const rough=sand.mul(.09).add(.87).add(gravel.mul(.045)).sub(stone.mul(.22)).sub(tracks.mul(.13)).add(chips.g.sub(.5).mul(.14))
-  mat.roughnessNode=mix(rough.clamp(.52,1),.245,wet)
+  const dryRoughness=mix(mix(rough.clamp(.52,1),.245,wet),.125,ice)
+  mat.roughnessNode=mix(mix(dryRoughness,.27,sheen.mul(.83)),.078,pools)
   return mat
 }
 
@@ -190,6 +211,7 @@ export function gpuLandscape(scene,wind){
   const {grain,rockMat}=scene.userData.surfaces
   const shade=contacts(),terrain=trailMaterial(scene,shade.shade),rock=cliffMaterial(grain)
   const plants=new Map()
+  let reflector
   for(const o of scene.children){
     const m=o.material
     if(!m)continue
@@ -200,11 +222,12 @@ export function gpuLandscape(scene,wind){
       o.material=plants.get(o.name)
     }else if(o.name==='Desert sky')o.material=skyMaterial(m.uniforms)
     else if(o.name==='Coastal waters')o.material=waterMaterial(m.uniforms)
+    else if(o.name==='Edge reflectors')o.material=reflector
     else if(o.name==='Trail reflectors'){
       const marker=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.54})
       const color=attribute('color','vec3')
       marker.emissiveNode=materialEmissive.mul(color).mul(smoothstep(.34,.78,color.r))
-      o.material=marker
+      reflector=o.material=marker
     }
   }
   return shade.update

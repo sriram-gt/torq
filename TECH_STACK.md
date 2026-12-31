@@ -10,7 +10,13 @@ Blender exports the open shells and winch hardware. The runtime adds drivers, co
 
 The [winch](src/recovery.js) applies a damped pull at the front bumper in the physics solver. Pull speed is 1.95 m/s and the tension limit is 34 kN. The cable can go slack. The rendered rope follows the ground, while force acts along the direct line to the tree. It does not simulate wrapping around obstacles. The amber straps identify usable anchors.
 
-The full WebGPU cabin run on Ebb Point with Viper completed 14 gates at 67.3 FPS on the RTX 4050 Laptop GPU with a fixed 1080p buffer. The measurements below describe the original release.
+The trials span 8.3–9.6 km. The catalog measures distance on the 3D road centerline at quarter-metre intervals. The surface adds local bumps and ruts. A moving ring of 34 terrain meshes covers 680 m. Fixed scenery batches and collision sectors are selected by longitudinal position. Use `practice=halfway` or `practice=final` to inspect later gates.
+
+[Moisture](src/moisture.js) tracks rainfall and ground saturation. Both renderers and the four tire contacts use the same material proportions and retention factors. Fine soil softens more than gravel, sloping ground sheds water and solid rock stays hard. A half-metre grid remembers churn, with up to 6 cm of contact sinkage. The visual impressions use a separate, rolling high-resolution atlas. The model approximates pooling and drainage without simulating water flow or remeshing terrain. [Rain](src/rain.js) renders wind-driven streaks and impact rings. [Wipers](src/windshield.js) sweep drops from each enclosed vehicle's fitted windshield.
+
+[Wet cabin preview](docs/review-benchmark.jpg) · [Repeat this benchmark](http://127.0.0.1:43185/?trail=kiln&weather=rain&profile=run&view=cabin)
+
+The review build averaged 58.1 fps over 360 measured frames in headless Chrome with WebGPU at 1920×1080, driving the Kestrel on Sunken Kiln in rain. Median frame time was 16.70 ms and the 95th percentile was 25.10 ms. This samples the opening stretch. The performance measurements below describe the original release.
 
 ## Runtime
 

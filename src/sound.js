@@ -3,7 +3,7 @@ import {vehicle} from './catalog.js'
 const unit=x=>Math.min(1,Math.max(0,x))
 const surface={
   // Tire noise centre frequency and relative level
-  dirt:[490,.72], gravel:[950,1], sand:[315,.60], rock:[670,.82]
+  dirt:[490,.72], gravel:[950,1], sand:[315,.60], rock:[670,.82], snow:[275,.69], ice:[1710,.38]
 }
 function build(ctx){
   const master=ctx.createGain()
@@ -50,13 +50,15 @@ function build(ctx){
   const combustion=layer(intake,'bandpass',160,1.4)
   const road=layer(noise,'bandpass',490,.85)
   const scrub=layer(noise,'bandpass',1350,1.5)
+  const rain=layer(noise,'bandpass',3800,.57)
+  const splatter=layer(noise,'lowpass',510,.78)
   const thump=layer(noise,'bandpass',95,1.1)
   noise.start()
-  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump}
+  return {master:master.gain,rpm:motor.frequency,exhaust,combustion,road,scrub,thump,rain,splatter}
 }
 
 export function makeSound(){
-  let ctx,mix,enabled=false,audible=false,sleepTimer
+  let ctx,mix,enabled=true,audible=false,sleepTimer
   let lastContacts,lastSpeed,lastPeak,lastRange,lastLock,impact=0
   function mute(){
     if(!audible&&sleepTimer)return
@@ -65,8 +67,9 @@ export function makeSound(){
     // Let the fade finish before handing back the audio hardware.
     sleepTimer=setTimeout(()=>{if(!audible)ctx.suspend().catch(()=>{})},150)
   }
-  function toggle(){
-    if(enabled){enabled=false;mute();return false}
+  function start(){
+    if(!enabled)return false
+    if(ctx?.state==='running')return true
     if(!ctx){
       const Audio=globalThis.AudioContext||globalThis.webkitAudioContext
       if(!Audio)return false
@@ -81,11 +84,24 @@ export function makeSound(){
     }
     clearTimeout(sleepTimer);sleepTimer=null
     ctx.resume().catch(()=>{})
-    enabled=true
     return true
   }
+  function toggle(){
+    enabled=!enabled
+    if(!enabled){if(ctx)mute();return false}
+    if(!start())enabled=false
+    return enabled
+  }
+  // Browser autoplay policies can require a gesture before AudioContext starts.
+  const events=['pointerdown','keydown','touchend']
+  function unlock(){
+    if(enabled&&start()&&ctx.state==='running'){
+      for(const event of events)removeEventListener(event,unlock,true)
+    }
+  }
+  for(const event of events)addEventListener(event,unlock,true)
   function update(car,input,dt,paused,mode){
-    if(!enabled)return
+    if(!enabled||!ctx)return
     if(paused||document.hidden){mute();return}
     const now=ctx.currentTime
     if(!audible){
@@ -117,10 +133,15 @@ export function makeSound(){
       slip+=weight*unit((w.slip-.06)*2.8)
       peak=Math.max(peak,(w.load-9900)/14500,(w.velocity-car.vertical-1.4)/4)
     }
+    const dampness=car.contacts.reduce((n,w)=>n+w.wet*.25,0)
+    const mud=car.contacts.reduce((n,w)=>n+w.mud*.25,0)
+    mix.rain.gain.setTargetAtTime(car.weather.rain*(cabin?.037:.079),now,.12)
+    mix.splatter.gain.setTargetAtTime((.21*dampness+.34*mud)*Math.sqrt(travel),now,.065)
+    mix.splatter.hz.setTargetAtTime(1210-800*mud,now,.06)
     const tone=contact?hz/contact:490
     const scrape=unit(car.skid/16000)*unit(speed/4)
     mix.road.hz.setTargetAtTime(tone*(.72+.65*travel),now,.08)
-    mix.road.gain.setTargetAtTime(.29*damp*level*Math.sqrt(travel),now,.05)
+    mix.road.gain.setTargetAtTime(.29*damp*level*(1-.6*dampness)*Math.sqrt(travel),now,.05)
     mix.scrub.hz.setTargetAtTime(580+tone+440*travel,now,.045)
     mix.scrub.gain.setTargetAtTime(.33*damp*unit(slip+scrape),now,.035)
 
@@ -129,11 +150,11 @@ export function makeSound(){
     impact*=Math.exp(-dt*15)
     if(lastContacts===car.contacts){
       const hit=(lastSpeed-speed-13*dt)/6
-      const clunk=car.lowRange!==lastRange||car.locked!==lastLock
+      const clunk=car.range!==lastRange||car.locked!==lastLock
       impact=Math.max(impact,unit(peak-lastPeak),unit(hit),clunk?.36:0)
     }else impact=0
     lastContacts=car.contacts;lastSpeed=speed;lastPeak=peak
-    lastRange=car.lowRange;lastLock=car.locked
+    lastRange=car.range;lastLock=car.locked
     mix.thump.gain.setTargetAtTime(1.85*impact,now,.009)
     mix.thump.hz.setTargetAtTime(85+90*impact,now,.012)
   }

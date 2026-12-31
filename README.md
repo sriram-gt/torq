@@ -18,11 +18,20 @@ Pick a line over sandstone shelves, carry momentum through wet ruts or brake bef
 
 Use [Play Torq.cmd](Play%20Torq.cmd) in this worktree to launch the review server on port **43185**. The original game can stay open on port 43184. Choose **G → New trials** to try the six additional tracks. The **Originals** tab keeps the six-gate courses.
 
-| Driver | 12 checkpoints | 14 checkpoints |
-| --- | --- | --- |
-| Mira Sen / Kestrel | [Flint Stair](http://127.0.0.1:43185/?trail=flint&vehicle=kestrel&view=cabin) | [Sunken Kiln](http://127.0.0.1:43185/?trail=kiln&vehicle=kestrel&view=cabin) |
-| Eli Park / Gannet | [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet&view=cabin) | [Fir Summit](http://127.0.0.1:43185/?trail=summit&vehicle=gannet&view=cabin) |
-| Zara Cruz / Viper | [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper&view=cabin) | [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=viper&view=cabin) |
+| Trial | Distance | Gates | Conditions |
+| --- | ---: | ---: | --- |
+| [Flint Stair](http://127.0.0.1:43185/?trail=flint) | 8.3 km | 65 | Rock shelves, optional rain |
+| [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet) | 8.8 km | 69 | Thaw, snow and black ice |
+| [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper) | 9.1 km | 71 | Ridgeline, optional rain |
+| [Sunken Kiln](http://127.0.0.1:43185/?trail=kiln&weather=rain) | 8.6 km | 68 | Riverbed, optional rain |
+| [Fir Summit](http://127.0.0.1:43185/?trail=summit&vehicle=gannet) | 9.6 km | 75 | Packed snow and ice |
+| [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=viper) | 9.3 km | 73 | Coastal shelves, optional rain |
+
+[Rain preview](docs/review-rain.jpg) · [Snow preview](docs/review-snow.jpg) · [Try the Kestrel wipers](http://127.0.0.1:43185/?trail=kiln&weather=rain&view=cabin)
+
+Use **T** or the pause menu to toggle rain on any snow-free route, including the originals. Starting with rain in the garage gives you a wet track. Turning it on during a drive lets you feel the ground soften. Spinning the tires digs wheel ruts. Mud lingers after rain stops. The Kestrel and Gannet have automatic wipers. The Viper has an open cockpit.
+
+**L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Sound is enabled on the first key, tap or click. Choose flags or posts under **Pause → Trail markers**.
 
 All three vehicles can drive any course. **V** enters or leaves the cabin. Drag to look around. Switch lighting with **N** or the sun and moon button. The change takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
 
@@ -76,9 +85,10 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
 | **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
 | **Space** | Handbrake | **C** | Cycle chase, wide, hood, spotter and cabin views |
-| **L** | Change transfer range at walking speed | **Drag** | Orbit the camera |
+| **L** | Cycle 4H, 4L and 2H below 5 km/h | **Drag** | Orbit the camera |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
-| **R** | Recover to the last gate | **M** | Toggle engine audio |
+| **R** | Recover to the last gate | **M** | Mute or restore sound |
+| **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
 | **Arrow keys** | Drive and steer | **Esc / P** | Pause, restart or change graphics |
 
 ## Underbody

@@ -5,8 +5,10 @@ import {readFile} from 'node:fs/promises'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 const [model,route]=process.argv.slice(2)
 globalThis.location={search:'?vehicle='+model+'&trail='+route}
-const {vehicle,trail}=await import('../src/catalog.js')
-const {Car,dir,road,offset,clamp}=await import('../src/sim.js')
+const {vehicle,trail,winter}=await import('../src/catalog.js')
+const {drive}=await import('../src/profile.js')
+const {Weather}=await import('../src/moisture.js')
+const {Car,offset}=await import('../src/sim.js')
 const {landscape}=await import('../src/land.js')
 const {createVehicle}=await import('../src/vehicle.js')
 assert.equal(vehicle.id,model)
@@ -15,15 +17,20 @@ const bytes=await readFile('assets/'+model+'.glb')
 const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
 const rig=createVehicle(scene)
 const c=new Car(landscape(new Scene()))
+if(winter){
+  const {surfaceAt}=await import('../src/surfaces.js')
+  const found=new Set()
+  for(let s=0;s<trail.gates.at(-1);s+=4)found.add(surfaceAt(trail.path.road(s),s))
+  assert.ok(found.has('ice')&&found.has('snow'))
+  assert.equal(new Weather(true).raining,false)
+}
 const {anchors}=await import('../src/recovery.js')
 const trees=c.obstacles.filter(o=>o.anchor)
 assert.ok(trees.length>10)
 if(vehicle.id!=='kestrel')assert.deepEqual(anchors(c),[])
 let deviation=0
-for(let i=0;i<120*112&&!c.finished;i++){
-  const look=5.3*Math.cos(dir(c.s))
-  const turn=clamp((Math.atan2(road(c.s+look)-c.x,look)-c.angle)*2.9,-1,1)
-  const cmd={gas:c.speed<8?1:0,turn,brake:c.speed>10}
+for(let i=0;i<120*(trail.km?1800:112)&&!c.finished;i++){
+  const cmd=drive(c)
   c.step(cmd,1/120)
   if(i%12===0)rig.update(c,cmd,.1)
   deviation=Math.max(deviation,Math.abs(offset(c.x,c.s)))

@@ -1,18 +1,38 @@
 // World space is in metres. s increases along the valley, towards world -Z.
-import {surfaceAt,ground} from './surfaces.js'
+import {Weather} from './moisture.js'
+import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
-import {clamp,dir,checkpoints,road} from './world.js'
+import {clamp,dir,checkpoints,road,end,offset} from './world.js'
 import {coast} from './catalog.js'
 export * from './world.js'
 export {ground} from './surfaces.js'
 export const wheelPositions=[[-1.017,1.5],[1.017,1.5],[-1.017,-1.5],[1.017,-1.5]]
 export class Car{
   constructor(obstacles=[]){
-    this.obstacles=obstacles;this.restart()
+    this.weather=new Weather()
+    this.obstacles=obstacles
+    this.sectors=new Map()
+    for(const o of obstacles){
+      const first=Math.floor((o.s-o.r-4)/32),last=Math.floor((o.s+o.r+4)/32)
+      for(let k=first;k<=last;k++){
+        if(!this.sectors.has(k))this.sectors.set(k,[])
+        this.sectors.get(k).push(o)
+      }
+    }
+    this.restart()
+  }
+  get range(){return this.lowRange?'4L':this.rearDrive?'2H':'4H'}
+  cycleRange(){
+    if(Math.abs(this.speed)>1.5)return false
+    const next={'4H':'4L','4L':'2H','2H':'4H'}[this.range]
+    this.rearDrive=next==='2H';this.lowRange=next==='4L'
+    this.shiftTime=0
+    return true
   }
   restart(){
+    this.weather.ruts.clear()
     this.gate=0;this.time=0;this.finished=false;this.running=false
-    this.lowRange=false;this.locked=false
+    this.rearDrive=false;this.lowRange=false;this.locked=false
     this.recover()
   }
   recover(){
@@ -37,7 +57,7 @@ export class Car{
       w.compression=clamp(w.height-this.y-w.rise,-.25,.19)
     }
   }
-  sample(){
+  sample(dt=0){
     const a=Math.sin(this.angle),b=Math.cos(this.angle)
     const sp=Math.sin(this.pitch),cp=Math.cos(this.pitch),sr=Math.sin(this.roll),cr=Math.cos(this.roll)
     for(let i=0;i<4;i++){
@@ -47,7 +67,8 @@ export class Car{
       w.forward=cp*w.v
       w.rise=sr*w.u+cr*sp*w.v
       const x=this.x+b*w.right+a*w.forward,s=this.s+b*w.forward-a*w.right
-      this.wheels[i]=w.terrain=ground(x,s)
+      this.weather.sample(w,x,s,this.weather.water?offset(x,s):0,this.weather.water?weightsAt(x,s):null,dt)
+      this.wheels[i]=w.terrain=ground(x,s)-w.rut
       w.surface=surfaceAt(x,s)
     }
     const [fl,fr,rl,rr]=this.wheels
@@ -64,9 +85,10 @@ export class Car{
     for(let i=0;i<steps&&!this.finished;i++){
       const tick=dt/steps
       if(this.running)this.time+=tick
+      this.weather.advance(tick)
       updateVehicle(this,input,tick)
-      if(this.s< -25||this.s>480||Math.abs(this.x-road(this.s))>65||coast&&this.y<.12)this.recover()
-      this.sample()
+      if(this.s< -25||this.s>end||Math.abs(this.x-road(this.s))>65||coast&&this.y<.12)this.recover()
+      this.sample(tick)
       const goal=checkpoints[this.gate]
       if(Math.hypot(this.s-goal,this.x-road(goal))<4.6){
         this.gate++

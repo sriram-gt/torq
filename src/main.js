@@ -14,7 +14,10 @@ import {makeEffects} from './effects.js'
 import {makeSound} from './sound.js'
 import {applyFinishes} from './finishes.js'
 import {makeTracks} from './tracks.js'
-import {vehicle,trail,vehicles,trails} from './catalog.js'
+import {Weather} from './moisture.js'
+import {windshield} from './windshield.js'
+import {rainfall} from './rain.js'
+import {vehicle,trail,vehicles,trails,winter,isWinter} from './catalog.js'
 
 let canvas=$('view')
 document.title='Torq — '+trail.name+' / '+vehicle.name
@@ -41,7 +44,29 @@ const {scene,camera,renderer}=gfx
 const asset=new GLTFLoader().loadAsync('./assets/'+vehicle.id+'.glb')
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
+function useFlags(active){
+  scene.userData.flags=active
+  scene.userData.updateMarkers(car.s,0)
+  $('flags').textContent=active?'Trail markers · Flags':'Trail markers · Posts'
+  $('flags').setAttribute('aria-pressed',active)
+}
+let markerStyle=new URLSearchParams(location.search).get('markers')
+try{markerStyle??=localStorage.getItem('torqMarkers')}catch{}
+useFlags(markerStyle!=='posts')
+$('flags').onclick=()=>{
+  useFlags(!scene.userData.flags)
+  try{localStorage.setItem('torqMarkers',scene.userData.flags?'flags':'posts')}catch{}
+  idle=0
+}
 const params=new URLSearchParams(location.search)
+car.weather=new Weather(params.get('weather')==='rain')
+function rainButton(id,on){
+  $(id).setAttribute('aria-pressed',on)
+  $(id).textContent=on?'Rain · On':'Rain · Off'
+}
+$('rain').hidden=winter
+rainButton('rain',car.weather.raining)
+$('rainChoice').onclick=()=>rainButton('rainChoice',$('rainChoice').getAttribute('aria-pressed')!=='true')
 if(gpu){
   $('gpuSettings').hidden=false
   function blur(value){
@@ -56,12 +81,12 @@ if(gpu){
     $('load').textContent='WebGPU connection lost. Reload to restart the drive.'
   }
 }
-const practice={ledges:68,climb:317,wash:22,twist:233,gravel:128}[params.get('practice')]
+const practice={halfway:checkpoints[checkpoints.length>>1],final:checkpoints.at(-2),ledges:68,climb:317,wash:22,twist:233,gravel:128}[params.get('practice')]
 const profile=makeProfiler(renderer,camera)
 if(Number.isFinite(practice)&&!profile?.run){
   // Local practice links start on the same physical route. Restart always
   // returns to the start of the full trail, recovery stays at the last gate.
-  car.gate=checkpoints.filter(s=>s<practice).length
+  car.gate=checkpoints.filter(s=>s<=practice).length
   car.place(practice)
 }
 async function loading(message){
@@ -79,6 +104,8 @@ applyFinishes(truck)
 const cabin=buildCabin(rig.body)
 const recovery=vehicle.id==='kestrel'?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
+const wipe=vehicle.id==='viper'?null:windshield(rig.body,vehicle.id==='gannet')
+const rain=winter?null:rainfall(scene)
 const refreshMirrors=mirrors(renderer,scene,rig.body)
 const inspection=inspectionCamera(camera,truck,rig.body)
 const view=followCamera(camera,obstacles,params.get('view')==='cabin'?4:0)
@@ -138,7 +165,7 @@ function selectCards(group,items,active){
       portrait.alt=''
       button.append(portrait)
     }
-    if(item.gates)button.dataset.gates=item.gates.length+' GATES'
+    if(item.gates)button.dataset.gates=(item.km?item.km+' KM  ·  ':'')+item.gates.length+' GATES'
     button.title=item.name+' · '+item.type+(item.driver?' · '+item.driver:'')
     button.append(caption,detail)
     button.style.backgroundImage='linear-gradient(transparent 36%,#090d12ef), url(./assets/'+item.id+'.jpg)'
@@ -148,7 +175,8 @@ function selectCards(group,items,active){
   })
   function select(item){
     parent.dataset.id=item.id
-    if(item.gates)$('driveNote').textContent=item.gates.length+' checkpoints'+(car.running&&!car.finished?' · Resets current drive':'')
+    if(item.gates)$('rainChoice').hidden=isWinter(item)
+    if(item.gates)$('driveNote').textContent=(item.km?item.km+' km · ':'')+item.gates.length+' checkpoints'+(car.running&&!car.finished?' · Resets current drive':'')
     buttons.forEach((b,i)=>b.setAttribute('aria-pressed',items[i]===item))
   }
   if(group==='trails'){
@@ -175,6 +203,7 @@ function garage(){
   wasPaused=paused
   paused=true
   input.clear()
+  rainButton('rainChoice',car.weather.raining)
   selectVehicle();selectTrail();period(night)
   picker.showModal()
 }
@@ -188,6 +217,8 @@ $('startDrive').onclick=()=>{
     time:$('night').getAttribute('aria-pressed')==='true'?'night':'day',quality:presets[quality]})
   if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
   if(params.get('renderer')==='webgl')options.set('renderer','webgl')
+  if(!$('rainChoice').hidden&&$('rainChoice').getAttribute('aria-pressed')==='true')options.set('weather','rain')
+  options.set('markers',scene.userData.flags?'flags':'posts')
   if(params.get('profile')==='live')options.set('profile','live')
   if(view.mode===4)options.set('view','cabin')
   location.search=options.toString()
@@ -242,6 +273,13 @@ const actions={
   garage,
   pause(){if(picker.open)picker.close();else if(inspecting)inspect();else if(!car.finished)menu(!paused)},
   inspect,
+  rain(){
+    if(inspecting||winter)return
+    const on=car.weather.raining=!car.weather.raining
+    rainButton('rain',on)
+    idle=0
+    if(!paused)notice(on?'Rain · Ground getting wetter':'Rain off · Ground drying')
+  },
   time(){
     if(inspecting)return
     timeOfDay(!night)
@@ -260,15 +298,14 @@ const actions={
   },
   range(){
     if(paused||inspecting)return
-    if(Math.abs(car.speed)>1.5)return notice('Slow to 5 km/h to shift range')
-    car.lowRange=!car.lowRange
-    idle=0;notice(car.lowRange?'4L  ·  Low range':'4H  ·  High range')
+    if(!car.cycleRange())return notice('Slow to 5 km/h to shift range')
+    idle=0;notice(car.range+'  ·  '+(car.lowRange?'Low range':car.rearDrive?'Rear-wheel drive':'Four-wheel drive'))
   },
   lock(){
     if(paused||inspecting)return
     if(!car.locked&&Math.abs(car.speed)>5.55)return notice('Slow to 20 km/h to lock')
     car.locked=!car.locked
-    idle=0;notice(car.locked?'Differentials locked':'Differentials open')
+    idle=0;notice(car.locked?(car.rearDrive?'Rear differential locked':'Differentials locked'):'Differentials open')
   },
   drag(dx,dy=0){
     if(inspecting){idle=0;inspection.drag(dx,dy)}
@@ -285,7 +322,7 @@ function changeView(mode){
 $('hook').onclick=actions.winch
 $('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
-for(const [id,action] of Object.entries({time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
+for(const [id,action] of Object.entries({rain:'rain',time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
   $(id).onclick=actions[action]
 }
 $('closer').onclick=()=>zoom(-.22)
@@ -332,7 +369,7 @@ function frame(now){
     return
   }
   const moving=!!(cmd.gas||cmd.turn||cmd.brake||Math.abs(car.speed)+Math.abs(car.slide)>.01||Math.abs(car.vertical)>.08||view.dragging)
-  if(moving||car.line||profile||scene.userData.tide||gpu)idle=0
+  if(car.weather.water||car.weather.rain||car.weather.raining||scene.userData.flags||moving||car.line||profile||scene.userData.tide||gpu)idle=0
   const previous=car.gate,rolled=car.rolled
   const simStart=performance.now()
   accumulator+=dt
@@ -352,7 +389,9 @@ function frame(now){
     recovery?.update(false)
     effects.update(car,dt)
     scene.userData.tide?.(dt)
-    light.update()
+    light.update(dt)
+    rain?.(car,dt,phase)
+    wipe?.(car.weather.rain,car.speed,dt)
     view.update(car,rig.body,dt)
     refreshMirrors(view.mode===4,now)
     hud(car,camera,now)

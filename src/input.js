@@ -22,7 +22,7 @@ export function controls(canvas,actions){
   const touches=new Set()
   const held=(a,b=a)=>keys.has(a)||keys.has(b)||touches.has(a)
   const state={turn:0,gas:0,brake:false}
-  const bindings={KeyV:'cabin',KeyF:'winch',KeyB:'cycleAnchor',KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
+  const bindings={KeyT:'rain',KeyV:'cabin',KeyF:'winch',KeyB:'cycleAnchor',KeyU:'inspect',KeyN:'time',KeyR:'recover',KeyM:'sound',KeyC:'camera',KeyP:'pause',Escape:'pause',KeyL:'range',KeyX:'lock'}
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
     if(document.querySelector?.('dialog[open]'))return

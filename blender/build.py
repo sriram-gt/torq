@@ -241,9 +241,7 @@ def kestrel():
     box((0,-.77,2.272),(1.86,3,.07),hub,.033)
 
     box((0,.959,1.858),(1.79,.021,.609),glass,.01,(rad(25),0,0))
-    for x in (-.397,.398):
-        bar((x-.269,1.109,1.582),(x+.17,1.069,1.67),.012,trim)
-        bar((x-.195,1.069,1.664),(x+.47,1.061,1.681),.013,black)
+    # The runtime fits moving wipers to this pane and the pickup windshield.
     def arch(y,r):
         return [(y+r*sin(i*pi/16),.566+r*cos(i*pi/16)) for i in range(-8,9)]
     for s in [-1,1]:

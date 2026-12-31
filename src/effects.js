@@ -16,8 +16,12 @@ if(forest||coast)for(const material of Object.values(surface)){
   material.dust*=forest?.42:.74
 }
 
+surface.snow={print:1,dust:1.28,chips:.03,soil:.03,tint:new T.Color(0xd8edff)}
+surface.ice={print:.08,dust:.11,chips:0,soil:0,tint:new T.Color(0xc2e7f9)}
+
 // A shared texture stores fine specks, low-frequency streaks and the soft,
 // irregular silhouette of an airborne puff. Only generated at startup.
+const mudColor=new T.Color(0x633d25),sprayColor=new T.Color(0xacc4cf)
 function dustMap(){
   const n=128,bytes=new Uint8Array(n*n*4),rnd=random(4614)
   for(let i=0;i<n*n;i++){
@@ -183,7 +187,7 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
       const angle=car.angle+w.steer
       const load=clamp(w.load/5925,0,2.5)
       const slip=clamp(w.slip,0,1)
-      tracks.stamp(i,w,x,s,angle,surfaceType.print*clamp(Math.sqrt(load)*.93+slip*.18))
+      tracks.stamp(i,w,x,s,angle,(surfaceType.print+.31*w.mud)*clamp(Math.sqrt(load)*.93+slip*.18))
       if(!w.grounded)continue
       const speed=Math.hypot(car.speed-car.yaw*w.u,car.slide+car.yaw*w.v)
       const spin=w.omega*.521
@@ -192,9 +196,9 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
       const work=Math.max(0,churn-.38)*clamp(Math.sqrt(load),0,1.32)+impact*6
       if(work<=0)continue
       const amount=dirt.getComponent(i)
-      dirt.setComponent(i,amount+(1-amount)*work*surfaceType.soil*dt*.0042)
-      meter.dust+=dt*surfaceType.dust*Math.min(33,work*1.12)
-      meter.stone+=dt*surfaceType.chips*Math.min(31,work*.92)
+      dirt.setComponent(i,amount+(1-amount)*work*(surfaceType.soil+3*w.mud)*dt*.0042)
+      meter.dust+=dt*(surfaceType.dust*(1-w.wet)+w.wet*.64)*Math.min(33,work*1.12)
+      meter.stone+=dt*(surfaceType.chips+1.7*w.mud)*Math.min(31,work*.92)
       if(meter.dust<1&&meter.stone<1)continue
       const a=Math.sin(angle),b=Math.cos(angle)
       const dir=Math.sign(Math.abs(spin)>.45?spin:car.speed)||1
@@ -215,6 +219,14 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
         p.size=solid?.014+rnd()*.033:.68+rnd()*.58+slip*.32
         p.alpha=solid?.13+rnd()*.39:(.19+.17*kick+slip*.12)*(.76+rnd()*.35)
         p.tint=surfaceType.tint
+        if(w.wet>.32){
+          p.tint=solid||w.mud>.51?mudColor:sprayColor
+          p.life*=solid?.8:.36
+          p.size*=solid?1+1.35*w.mud:.57
+          p.vy+=kick*.85
+          p.vs-=dir*cs*kick*2
+          p.vx-=dir*sn*kick*2
+        }
         p.bounced=false
       }
     }

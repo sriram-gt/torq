@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {forest,coast} from './catalog.js'
-import {clamp,mix,random} from './sim.js'
+import {forest,coast,winter} from './catalog.js'
+import {clamp,mix,random,end} from './sim.js'
 
 function texture(data,w,h,format=T.RGBAFormat){
   const t=new T.DataTexture(data,w,h,format)
@@ -73,7 +73,7 @@ export function grainTexture(){
 // Soft contact occlusion is stable even outside the moving sun shadow volume.
 // Metres map to 6 texels and tile edges stay white for the distant terrain.
 export function contactField(){
-  const scale=6,w=192*scale,h=544*scale,data=new Uint8Array(w*h).fill(255)
+  const scale=end>500?.875:6,w=192*scale,h=Math.ceil((end+64)*scale),data=new Uint8Array(w*h).fill(255)
   function stamp(x,s,r,strength){
     const u=(x+96)*scale,v=(s+50)*scale,d=Math.max(1,r*scale),inv=1/(d*d)
     const xmax=Math.min(w-2,u+d),ymax=Math.min(h-2,v+d)
@@ -84,22 +84,25 @@ export function contactField(){
   }
   const map=texture(data,w,h,T.RedFormat)
   map.name='Static terrain occlusion'
-  return {map,stamp}
+  return {map,stamp,length:end+64}
 }
 
 export function trailMaterial(grain,contacts){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.95})
+  if(winter)mat.defines.WINTER=1
   if(forest||coast)mat.defines[forest?'PINE':'BASALT']=1
+  mat.water={value:new T.Vector2()}
   mat.name='Trail • clay, sand, gravel and slickrock'
   mat.onBeforeCompile=shader=>{
     shader.uniforms.grainMap={value:grain}
+    shader.uniforms.storm=mat.water
     shader.uniforms.contactMap={value:contacts.map}
-    const vary='varying vec4 pathCoord; varying vec3 materialField;\n'
-    shader.vertexShader=vary+'attribute float lane; attribute vec3 weights;\n'+shader.vertexShader.replace(
+    const vary='varying vec2 retention; varying float coverage; varying vec4 pathCoord; varying vec3 materialField;\n'
+    shader.vertexShader=vary+'attribute vec2 soilWater; attribute float frost; attribute float lane; attribute vec3 weights;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
       pathCoord=vec4(position.x,-position.z,position.y,lane);
-      materialField=weights;`)
-    shader.fragmentShader=vary+'uniform sampler2D grainMap; uniform sampler2D contactMap;\n'+shader.fragmentShader.replace(
+      materialField=weights;coverage=frost;retention=soilWater;`)
+    shader.fragmentShader=vary+'uniform vec2 storm; uniform sampler2D grainMap; uniform sampler2D contactMap;\n'+shader.fragmentShader.replace(
       '#include <map_fragment>',`
       vec2 st=pathCoord.xy;
       float y=st.y;
@@ -107,7 +110,7 @@ export function trailMaterial(grain,contacts){
       vec4 soil=texture2D(grainMap,st*.078);
       vec4 chips=texture2D(grainMap,st*.265+soil.r*.031);
       vec4 fine=texture2D(grainMap,mat2(.73,.57,-.57,.73)*st);
-      float skyAccess=texture2D(contactMap,(st+vec2(96.,50.))/vec2(192.,544.)).r;
+      float skyAccess=texture2D(contactMap,(st+vec2(96.,50.))/vec2(192.,${contacts.length.toFixed(2)})).r;
       float speckle=soil.r*.6+chips.r*.4-.5;
       float d=abs(pathCoord.w+.074*sin(y*.76)+.1*sin(y*.36)+.21*speckle);
       float edge=smoothstep(2.72,3.77,d+1.63*speckle+.73*(large.r-.5));
@@ -142,6 +145,21 @@ export function trailMaterial(grain,contacts){
         float turf=edge*smoothstep(.24,.57,soil.r+speckle*.61)*(1.-stone*.66);
         bed=mix(bed,grass,turf)*(1.-.41*wet);
       #endif
+      #ifdef WINTER
+        float ice=smoothstep(1.1,1.9,coverage);
+        float snow=smoothstep(.15,.86,coverage);
+        float veinIce=1.-smoothstep(.004,.022,abs(soil.r+.06*chips.r-.52));
+        vec3 powder=mix(vec3(.50,.65,.79),vec3(.92,.95,1.),clamp(.36+large.r*.5+edge*.22,0.,1.));
+        vec3 glaze=vec3(.083,.234,.353)+.12*large.r+.11*veinIce;
+        bed=mix(bed,mix(powder,glaze,ice),snow);
+        wet=mix(wet,ice,snow);
+      #endif
+      float water=min(1.,storm.y*retention.x);
+      float mud=smoothstep(.13,.82,water)*retention.y;
+      float wetFilm=min(1.,water*(.52+.48*retention.y)+.28*storm.x);
+      float pools=smoothstep(.59,.92,water+.28*speckle)*retention.y;
+      bed=mix(bed,vec3(.112,.056,.026)*(.67+.63*soil.r),mud*.91)*(1.-.38*wetFilm);
+      bed=mix(bed,vec3(.082,.072,.058),pools);
       float tracks=(rut*(.244+.158*tread)+.11*outer)*(1.-.72*stone);
       float shade=(1.+(large.r-.5)*.36+speckle*.52)*(1.-tracks)*(1.-.126*edge);
       float flecks=(chips.g-.5)*(.69+gravel*1.13-sand*.43)+(fine.g-.5)*(.79-sand*.28);
@@ -155,7 +173,13 @@ export function trailMaterial(grain,contacts){
       #if defined(PINE) || defined(BASALT)
         roughnessFactor=mix(roughnessFactor,.245,wet);
         relief*=1.-.66*wet;
+        #ifdef WINTER
+          roughnessFactor=mix(roughnessFactor,.125,ice);
+        #endif
       #endif
+      roughnessFactor=mix(roughnessFactor,.27,wetFilm*.83);
+      roughnessFactor=mix(roughnessFactor,.078,pools);
+      relief*=1.-.83*pools;
       `).replace('#include <normal_fragment_maps>',`
       normal=normalize(normal+mat3(viewMatrix)*vec3(relief.x,0.,-relief.y));`)
   }
@@ -212,7 +236,7 @@ export const sunDir=(forest?new T.Vector3(-37,48,-26):coast?new T.Vector3(46,31,
 export const moonDir=new T.Vector3(.544,.206,-.814).normalize()
 export function sky(scene,grain){
   const dome=new T.Mesh(new T.SphereGeometry(1024,24,16),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{grainMap:{value:grain},night:{value:false},source:{value:sunDir}},
+    side:T.BackSide,depthWrite:false,uniforms:{grainMap:{value:grain},night:{value:0},storm:{value:0},source:{value:sunDir}},
     vertexShader:`varying vec3 d;
     void main(){
       d=position;
@@ -221,7 +245,7 @@ export function sky(scene,grain){
     }`,
     fragmentShader:`varying vec3 d;
     uniform sampler2D grainMap;
-    uniform float night;
+    uniform float night,storm;
     uniform vec3 source;
     float stars(vec3 ray,float scale){
       vec3 p=ray*scale;
@@ -266,7 +290,9 @@ export function sky(scene,grain){
         col+=vec3(.55,.74,1.)*(.12*pow(sun,28.)+.31*pow(sun,530.)+
              (.94+2.2*maria)*moon)*(1.-.52*mask);
       }
-      gl_FragColor=vec4(mix(dayColor,col,night),1.);
+      vec3 overcast=mix(vec3(.66,.72,.78),vec3(.113,.146,.19),smoothstep(.02,.72,h));
+      overcast*=.6+.68*cloud;
+      gl_FragColor=vec4(mix(mix(dayColor,col,night),overcast*(1.-.94*night),storm),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`

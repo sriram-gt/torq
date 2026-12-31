@@ -56,7 +56,7 @@ export function instruments(){
       dial(831,kph,'KM/H',160)
       type(kph,512,192,126)
       type('KM/H',512,233,27,muted)
-      type(gear+'    '+(c.lowRange?'4L':'4H'),512,284,46,accent)
+      type(gear+'    '+c.range,512,284,46,accent)
       type(c.locked?'LOCKED':vehicle.name.toUpperCase(),512,73,28,accent)
     }
     gauge.map.needsUpdate=true
@@ -68,7 +68,7 @@ export function instruments(){
     type(trail.name.toUpperCase(),22,46,35,ivory,'left')
     type(String(Math.min(c.gate+1,checkpoints.length)).padStart(2,'0')+' / '+checkpoints.length,615,46,32,accent,'right')
     if(pickup||race){
-      const data=race?[['STAGE',c.time.toFixed(1)+' s'],['RANGE',c.lowRange?'LOW':'HIGH']]:
+      const data=race?[['STAGE',c.time.toFixed(1)+' s'],['RANGE',c.range]]:
         [['PITCH',Math.round(c.pitch*57.3)+'°'],['ROLL',Math.round(c.roll*57.3)+'°']]
       data.forEach(([label,value],i)=>{
         const x=i*310+165
@@ -91,7 +91,7 @@ export function instruments(){
       ctx.fillStyle=ivory;ctx.fill()
       rect(0,0,640,64,'#253039')
       type(trail.name.toUpperCase(),22,46,35,ivory,'left')
-      type(c.line?'WINCH':'GPS  /  4×4',610,46,32,accent,'right')
+      type(c.line?'WINCH':'GPS  /  '+c.range,610,46,32,accent,'right')
     }
     map.needsUpdate=true
   }

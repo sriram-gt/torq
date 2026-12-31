@@ -129,14 +129,23 @@ export function graphics(canvas,gpu){
     const batches=scene.children.filter(o=>Number.isFinite(o.userData.radius))
     const sky=scene.getObjectByName('Desert sky').material.uniforms
     const reflectors=scene.getObjectByName('Trail reflectors').material
-    function update(){
+    let lastRain=-1
+    function update(dt=0){
+      scene.userData.trailMaterial.water.value.set(car.weather.rain,car.weather.water)
+      if(csm&&lastRain!==car.weather.rain){
+        lastRain=car.weather.rain
+        illuminate(night,csm.lights)
+      }
       const detail=preset==='Performance'?.67:1
       for(const batch of batches)batch.visible=Math.abs(batch.userData.center-car.s)<batch.userData.radius*detail
       scene.userData.updateLandscape?.(car.s)
+      scene.userData.updateMarkers(car.s,dt)
       shade(car)
     }
     const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff9e55)
     function illuminate(dark,lights){
+      const rain=car.weather.rain
+      sky.storm.value=rain
       const twilight=4*dark*(1-dark)
       direction.lerpVectors(sunDir,moonDir,dark)
       direction.y*=1-.74*twilight
@@ -144,13 +153,14 @@ export function graphics(canvas,gpu){
       sky.source.value=direction.normalize()
       scene.userData.lightSea?.(dark,direction)
       scene.fog.color.set(trail.fog).lerp(endColor.set(0x475e81),dark).lerp(dusk,twilight*.27)
-      scene.fog.density=trail.haze+(.0081-trail.haze)*dark
+      scene.fog.color.lerp(endColor.set(0x99abb8),rain*(1-.84*dark))
+      scene.fog.density=trail.haze+(.0081-trail.haze)*dark+rain*.006
       hemi.color.set(0xc5dfff).lerp(endColor.set(0x96bbff),dark)
       hemi.groundColor.set(forest?0xb4b89a:coast?0xcebeaa:0xd8a17b).lerp(endColor.set(0x928aa1),dark)
-      hemi.intensity=.91-.48*dark
+      hemi.intensity=(.91-.48*dark)*(1+.17*rain)
       for(const light of lights){
         light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.76*twilight)
-        light.intensity=.68+3.4*(1-dark)**2
+        light.intensity=(.68+3.4*(1-dark)**2)*(1-.79*rain)
       }
     }
     // Capture two original linear HDR panoramas of the selected trail before the vehicle,
@@ -203,7 +213,7 @@ export function graphics(canvas,gpu){
       function inspect(active){
         if(active){
           for(const o of scene.children){
-            if(o===truck||!o.isMesh||!o.visible)continue
+            if(o===truck||!(o.isMesh||o.isLine)||!o.visible)continue
             hidden.push(o);o.visible=false
           }
           illuminate(0,csm.lights)

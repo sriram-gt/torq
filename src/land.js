@@ -1,7 +1,9 @@
 import * as T from 'three'
-import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints} from './sim.js'
-import {weightsAt} from './surfaces.js'
-import {forest,coast,trail} from './catalog.js'
+import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,end} from './sim.js'
+import {weightsAt,frost} from './surfaces.js'
+import {forest,coast,trail,winter} from './catalog.js'
+import {soilAt} from './moisture.js'
+import {edgeFlags} from './flags.js'
 import {recoveryTrees} from './trees.js'
 import {ridges,firs,ocean} from './biomes.js'
 import {contactField,grainTexture,sandstoneMaterial,trailMaterial,sky} from './materials.js'
@@ -36,10 +38,11 @@ function dirt(scene,grain,contacts){
     cross.push(x)
     cross.unshift(-x)
   }
-  let previous
-  for(let start=-160;start<680;start+=20){
-    const data=buffer(),lanes=[],fields=[],cols=[]
-    const rows=start< -40||start>=480?16:!(forest||coast)&&start>=60&&start<120?144:80
+  // Recycle distant tiles instead of keeping an entire rally in GPU memory.
+  // Every seam samples identical positions and normals, even after a restart.
+  function build(start){
+    const data=buffer(),lanes=[],fields=[],cols=[],cover=[],soil=[]
+    const rows=start< -40||start>=end?16:!(forest||coast)&&start>=60&&start<120?144:80
     for(const dx of cross){
       const a=Math.abs(dx),step=a<6?1:a<11?2:a<23?4:a<48?8:16
       const count=rows/step
@@ -47,8 +50,9 @@ function dirt(scene,grain,contacts){
       for(let j=0;j<=count;j++){
         const s=start+20*j/count,x=road(s)+dx,d=offset(x,s),h=ground(x,s)
         data.p.push(x,h,-s)
-        lanes.push(d)
+        lanes.push(d);cover.push(frost(x,s,d))
         weightsAt(x,s,weights)
+        soil.push(...soilAt(x,s,d,weights))
         fields.push(weights[0],weights[1],weights[2])
         const f=.971+.136*noise(x*.21,s*.19)+.084*noise(x*.54,s*.57)
         data.c.push(f,f,f)
@@ -79,18 +83,33 @@ function dirt(scene,grain,contacts){
     g.setIndex(data.i)
     g.setAttribute('lane',new T.Float32BufferAttribute(lanes,1))
     g.setAttribute('weights',new T.Float32BufferAttribute(fields,3))
-    const normals=g.attributes.normal,n=new T.Vector3(),other=new T.Vector3()
-    if(previous)for(let k=0;k<cols.length;k++){
-      const i=cols[k].index,last=previous.cols[k],j=last.index+last.count
-      n.fromBufferAttribute(normals,i).add(other.fromBufferAttribute(previous.normals,j)).normalize()
+    g.setAttribute('soilWater',new T.Float32BufferAttribute(soil,2))
+    g.setAttribute('frost',new T.Float32BufferAttribute(cover,1))
+    const normals=g.attributes.normal,n=new T.Vector3(),p=g.attributes.position
+    for(const col of cols)for(const i of [col.index,col.index+col.count]){
+      const x=p.getX(i),s=-p.getZ(i)
+      n.set(ground(x-.15,s)-ground(x+.15,s),.3,ground(x,s+.15)-ground(x,s-.15)).normalize()
       normals.setXYZ(i,n.x,n.y,n.z)
-      previous.normals.setXYZ(j,n.x,n.y,n.z)
     }
-    previous={cols,normals}
-    add(scene,'Trail '+start,g,mat,false)
-    chunks.push({center:start+10,g,ranges})
+    return {g,ranges}
   }
+  const count=trail.km?34:42
+  let first
   scene.userData.updateLandscape=s=>{
+    const origin=trail.km?Math.floor(s/20)-16:-8
+    if(origin!==first){
+      first=origin
+      for(let i=0;i<count;i++){
+        const tile=first+i,index=(tile%count+count)%count,start=tile*20
+        const old=chunks[index]
+        if(old?.start===start)continue
+        const {g,ranges}=build(start)
+        const mesh=old?.mesh??add(scene,'Trail '+start,g,mat,false)
+        old?.g.dispose()
+        mesh.name='Trail '+start;mesh.geometry=g
+        chunks[index]={mesh,g,ranges,start,center:start+10}
+      }
+    }
     for(const {center,g,ranges} of chunks){
       const d=Math.abs(center-s)
       const range=ranges[d<53?0:d<103?1:2]
@@ -139,7 +158,8 @@ function cliffs(scene,mat,obstacles,contacts){
         data.p.push(x+X*ca-Z*sa,y+Y,-s+Z*ca+X*sa)
         const ao=(1-.354*split)*(.842+.152*smooth(0,.54,t))*(1+.079*n)
         const f=hue*ao
-        if(forest||coast)data.c.push(.146*f,.152*f,.15*f)
+        if(winter&&t>.78)data.c.push(.72*f,.78*f,.89*f)
+        else if(forest||coast)data.c.push(.146*f,.152*f,.15*f)
         else data.c.push(.411*f,.144*f,.071*f)
         if(j){
           const i=origin+j*cols+k,l=origin+j*cols+(k+1)%cols
@@ -149,7 +169,8 @@ function cliffs(scene,mat,obstacles,contacts){
     }
     const center=data.p.length/3
     data.p.push(x+rx*lean*ca-rz*shear*sa,y+h*1.01,-s+rz*shear*ca+rx*lean*sa)
-    if(forest||coast)data.c.push(.2*hue,.221*hue,.168*hue)
+    if(winter)data.c.push(.82*hue,.87*hue,.95*hue)
+    else if(forest||coast)data.c.push(.2*hue,.221*hue,.168*hue)
     else data.c.push(.448*hue,.206*hue,.105*hue)
     for(let k=0;k<cols;k++)data.i.push(center,center-cols+(k+1)%cols,center-cols+k)
   }
@@ -170,7 +191,7 @@ function cliffs(scene,mat,obstacles,contacts){
     }
   }
   if(coast){
-    for(let s=-41;s<535;s+=R(14,31)){
+    for(let s=-41;s<end+55;s+=R(14,31)){
       const x=road(s)-R(25,48)
       outcrop(x,s,base(s)-2,R(5,10),R(17,38),1)
       const seaX=road(s)+R(48,139)
@@ -182,22 +203,26 @@ function cliffs(scene,mat,obstacles,contacts){
       for(let j=0;j<5;j++)block(road(s)+R(18,34),s+R(-8,8),-2,R(1,4),R(1,4),R(2,5),R(0,2),0)
     }
   }else if(forest){
-    for(let s=-34;s<513;s+=R(21,46)){
+    for(let s=-34;s<end+33;s+=R(21,46)){
       const x=road(s)+(rng()<.5?-1:1)*R(19,37)
       outcrop(x,s,base(s),R(3,6),R(6,14),1)
     }
   }else{
   for(const sign of [-1,1]){
-    for(let s=-72;s<555;s+=R(28,58)){
+    for(let s=-72;s<end+75;s+=R(28,58)){
       const x=sign*R(85,123)
-      outcrop(x,s,-6,R(13,26),R(25,52),1)
+      outcrop(x,s,base(s)-6,R(13,26),R(25,52),1)
     }
-    for(let s=-145;s<640;s+=R(58,108)){
-      outcrop(sign*R(182,214),s,-11,R(39,72),R(43,103),0)
+    for(let s=-145;s<end+160;s+=R(58,108)){
+      outcrop(sign*R(182,214),s,base(s)-11,R(39,72),R(43,103),0)
     }
-    for(const s of [-110,585])for(let i=0;i<4;i++){
+    for(const s of [-110,end+105])for(let i=0;i<4;i++){
       outcrop(sign*(i+.38)*47,s+R(-17,17),-9,R(29,44),R(28,71),0)
     }
+  }
+  if(trail.km)for(let s=40;s<end;s+=R(36,68)){
+    const r=R(4,10),x=road(s)+(rng()<.5?-1:1)*R(25,47)
+    if(Math.abs(offset(x,s))>r*1.8+7)outcrop(x,s,base(s)-2,r,trail.id==='kiln'?R(6,15):R(18,42),2)
   }
   for(const [x,s,r,h] of [
     [-17,17,8,16],[-9,29,5.8,11],[32,9,7,13],[41,17,9,20],
@@ -211,7 +236,8 @@ function cliffs(scene,mat,obstacles,contacts){
   }
   for(const [key,data] of groups){
     const nearby=key.startsWith('2')
-    add(scene,nearby?'Sandstone fins':'Distant escarpment',geometry(data),mat,nearby||forest||coast)
+    const group=add(scene,nearby?'Sandstone fins':'Distant escarpment',geometry(data),mat,nearby||forest||coast)
+    if(trail.km)group.userData={center:(Number(key.split(':')[2])+.5)*(nearby?66:150),radius:490}
   }
 }
 
@@ -304,7 +330,7 @@ function scatter(scene,rockMat,obstacles,contacts){
   const labels=['Bunchgrass','Saltbush','Agave','Saguaro','Loose stones','Boulders']
   const radii=[61,108,95,191,66,177]
   const obj=new T.Object3D(),field=[]
-  for(let start=-40;start<480;start+=40){
+  for(let start=-40;start<end;start+=40){
     const bins=types.map(()=>[])
     function place(id,x,s,r,hex){
       const stone=id>=4,factor=id===3?1:stone?R(.48,.89):R(.74,1.18)
@@ -315,13 +341,17 @@ function scatter(scene,rockMat,obstacles,contacts){
       obj.scale.set(r,r*factor,r*R(.76,1.13))
       obj.rotation.set(0,rng()*tau,0)
       obj.updateMatrix()
+      if(winter&&frost(x,s,offset(x,s))>.5){
+        if(!stone)hex=id?0x7e9a9f:0xc4bda1
+        else hex=id===4?0x9dabb5:0xbccbd8
+      }
       const tint=new T.Color(hex).multiplyScalar(R(.79,1.19))
       bins[id].push([obj.matrix.clone(),tint])
       if(id===3)contacts.stamp(x,s,.76*r,.52)
       else if(stone&&r>.093)contacts.stamp(x,s,1.58*r,.66)
       else if(!stone)contacts.stamp(x,s,.98*r,.46)
     }
-    for(let i=0;i<514;i++){
+    for(let i=0;i<(winter?125:trail.km?305:514);i++){
       const s=start+rng()*40,x=road(s)+R(-32,32)
       if(Math.abs(offset(x,s))<3.91||noise(x*.19,s*.18)<-.32)continue
       const pick=rng(),id=pick<.51?0:pick<.87?1:2
@@ -337,7 +367,7 @@ function scatter(scene,rockMat,obstacles,contacts){
       const s=start+rng()*40,x=road(s)+R(-29,29)
       if(Math.abs(offset(x,s))>6.1&&noise(x*.2,s*.12)>.03)place(3,x,s,R(.71,1.63),0x6d8348)
     }
-    for(let i=0;i<750;i++){
+    for(let i=0;i<(winter?180:trail.km?490:750);i++){
       const s=start+rng()*40,x=road(s)+R(-10,10),d=Math.abs(offset(x,s))
       const [sand,gravel,rock]=weightsAt(x,s,field)
       if(rng()>.69-.46*sand+.29*gravel-.27*rock)continue
@@ -367,10 +397,11 @@ function scatter(scene,rockMat,obstacles,contacts){
 
 // Bake the whole set of trail posts into one indexed mesh, including chevrons.
 function markers(scene,contacts){
-  const box=new T.BoxGeometry(1,1,1),data=buffer()
+  const box=new T.BoxGeometry(1,1,1),gates=buffer(),posts=buffer()
   const metal=new T.Color(0x38332e),stripe=new T.Color(0xffb618),white=new T.Color(0xe5dcc2)
   const pt=new T.Vector3(),matrix=new T.Matrix4(),local=new T.Matrix4()
   function post(x,s,angle,gate){
+    const data=gate?gates:posts
     matrix.makeRotationY(-angle).setPosition(x,ground(x,s),-s)
     contacts.stamp(x,s,.41,.64)
     function block(u,y,z,w,h,d,m,tilt=0){
@@ -408,7 +439,15 @@ function markers(scene,contacts){
       totalEmissiveRadiance*=vColor.rgb*smoothstep(.34,.78,vColor.r);
     `)
   }
-  add(scene,'Trail reflectors',geometry(data),material)
+  add(scene,'Trail reflectors',geometry(gates),material)
+  const old=add(scene,'Edge reflectors',geometry(posts),material)
+  const flags=edgeFlags(scene)
+  scene.userData.flags=true
+  scene.userData.updateMarkers=(s,dt)=>{
+    old.visible=!scene.userData.flags
+    flags(s,dt,scene.userData.flags)
+  }
+  scene.userData.updateMarkers(0,0)
   box.dispose()
 }
 

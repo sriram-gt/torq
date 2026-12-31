@@ -1,15 +1,18 @@
 import * as T from 'three'
-import {base,clamp,random,noise,road,offset,ground,smooth} from './sim.js'
+import {base,clamp,random,noise,road,offset,ground,smooth,end} from './sim.js'
+import {trail,winter} from './catalog.js'
+import {frost} from './surfaces.js'
 import {sunDir} from './materials.js'
 
 // Ragged granite ridgelines. Elevation, exposure and local slope determine
 // how much snow lodges on a face. Simple distant geometry keeps the cost fixed.
 export function ridges(scene){
-  const geo=new T.PlaneGeometry(920,1090,204,232).rotateX(-Math.PI/2)
+  const span=trail.km?end+600:1090
+  const geo=new T.PlaneGeometry(920,span,164,Math.ceil(span/6)).rotateX(-Math.PI/2)
   const p=geo.attributes.position,color=[]
   for(let i=0;i<p.count;i++){
-    const x=p.getX(i),z=p.getZ(i)-216,s=-z
-    const rim=smooth(42,184,Math.hypot(x,Math.max(s-435,-s,0)))
+    const x=p.getX(i),z=p.getZ(i)-end/2,s=-z
+    const rim=smooth(42,184,Math.hypot(x,Math.max(s-end,-s,0)))
     const crest=1-Math.abs(noise(.014*x,.013*s)+.29*noise(.033*x,.028*s))
     const h=base(s)-22+rim*(91*crest+42*noise(.015*x,.018*s)+54+13*noise(.072*x,.068*s))
     p.setXYZ(i,x,h,z)
@@ -86,7 +89,8 @@ function fir(rng,near){
       function leaf(d,h,w,f){
         const col=f*shade
         uv.push(.5+.96*w,d-.43*Math.abs(w))
-        return point((u*d-v*w)*r,y+h,(v*d+u*w)*r,.094*col,.169*col,.078*col)
+        const cap=winter&&h>0?(trail.id==='summit'?.82:.49)*shade:0
+        return point((u*d-v*w)*r,y+h,(v*d+u*w)*r,.094*col+cap,.169*col+cap,.078*col+cap*1.1)
       }
       const stem=leaf(0,.114*(1-t)+.065,0,.23)
       const l=leaf(.63,-.019,-.46,.7),rr=leaf(.63,-.021,.46,.53)
@@ -111,7 +115,7 @@ export function firs(scene,obstacles,contacts){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:needles(),alphaTest:.39})
   mat.name='Silver fir'
   const types=[fir(rng,true),fir(rng,false)]
-  for(let start=-80;start<560;start+=32){
+  for(let start=-80;start<end+80;start+=32){
     const stands=[[],[]]
     for(let i=0;i<167;i++){
       const s=start+32*rng(),x=road(s)+(rng()-.5)*175,d=Math.abs(offset(x,s))
@@ -121,7 +125,9 @@ export function firs(scene,obstacles,contacts){
       obj.position.set(x,y-.11,-s)
       obj.rotation.set(.078*(rng()-.5),rng()*6.28,.089*(rng()-.5))
       obj.scale.set(w,h,w);obj.updateMatrix()
-      stands[d<20?0:1].push([obj.matrix.clone(),new T.Color().setRGB(.62+.62*rng(),.71+.45*rng(),.7+.55*rng())])
+      const tint=new T.Color().setRGB(.62+.62*rng(),.71+.45*rng(),.7+.55*rng())
+      if(winter&&frost(x,s,d)>.5)tint.multiplyScalar(1.65)
+      stands[d<20?0:1].push([obj.matrix.clone(),tint])
       contacts.stamp(x,s,w*.247,.72)
       if(d<40)obstacles.push({x,s,r:w*.024})
     }
@@ -140,11 +146,7 @@ export function firs(scene,obstacles,contacts){
 // Shore distance is sampled from the same elevation function as the tires.
 // The foam band follows each inlet as the wind shifts the short ripples.
 export function ocean(scene,grain){
-  const geo=new T.PlaneGeometry(884,1540,232,420).rotateX(-Math.PI/2).translate(364,0,-236)
-  const p=geo.attributes.position,bed=[]
-  for(let i=0;i<p.count;i++)bed.push(clamp(-ground(p.getX(i),-p.getZ(i)),-3,9))
-  geo.setAttribute('bed',new T.Float32BufferAttribute(bed,1))
-  const uniforms={time:{value:0},wave:{value:grain},dark:{value:false},source:{value:sunDir}}
+  const uniforms={time:{value:0},wave:{value:grain},dark:{value:0},source:{value:sunDir}}
   const mat=new T.ShaderMaterial({
     uniforms,vertexShader:`
       attribute float bed;
@@ -184,9 +186,16 @@ export function ocean(scene,grain){
         #include <colorspace_fragment>
       }`
   })
-  const sea=new T.Mesh(geo,mat)
-  sea.name='Coastal waters'
-  scene.add(sea)
+  for(let start=-520;start<end+520;start+=256){
+    const geo=new T.PlaneGeometry(884,256,196,64).rotateX(-Math.PI/2).translate(354,0,-start-128)
+    const p=geo.attributes.position,bed=[]
+    for(let i=0;i<p.count;i++)bed.push(p.getX(i)>86?9:clamp(-ground(p.getX(i),-p.getZ(i)),-3,9))
+    geo.setAttribute('bed',new T.Float32BufferAttribute(bed,1))
+    const sea=new T.Mesh(geo,mat)
+    sea.name='Coastal waters'
+    sea.userData={center:start+128,radius:860}
+    scene.add(sea)
+  }
   scene.userData.tide=dt=>uniforms.time.value+=dt
   scene.userData.lightSea=(dark,source)=>{
     uniforms.dark.value=dark
