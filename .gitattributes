@@ -1,5 +1,6 @@
 * text=auto
 *.cmd text eol=crlf
+scripts/pre-push text eol=lf
 *.blend binary
 *.glb binary
 *.jpg binary
