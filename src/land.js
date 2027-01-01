@@ -4,7 +4,8 @@ import {weatheredLine,snowDepth} from './terrain-reaches.js'
 import * as T from 'three'
 import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,end} from './sim.js'
 import {weightsAt,frost} from './surfaces.js'
-import {forest,coast,trail,winter} from './catalog.js'
+import {forest,coast,trail,winter,vehicle} from './catalog.js'
+import {cabinSeal} from './cabin-seal.js'
 import {soilAt} from './moisture.js'
 import {verge} from './verge.js'
 import {edgeFlags} from './flags.js'
@@ -468,6 +469,7 @@ function markers(scene,contacts){
 }
 
 export function landscape(scene){
+  if(stream||coast)scene.userData.cabinSeal=cabinSeal(vehicle)
   scene.fog=new T.FogExp2(0xe3c9b8,.00593)
   const grain=grainTexture(),contacts=contactField(),rockMat=sandstoneMaterial(grain)
   scene.userData.surfaces={grain,contacts,rockMat}

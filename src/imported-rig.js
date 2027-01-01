@@ -143,7 +143,12 @@ export function importedRig(truck,v){
     const g=bake(o),i=corners.indexOf(part)
     const mat=o.material=o.material.clone()
     o.castShadow=o.receiveShadow=true
-    if(mat.transparent)mat.depthWrite=false
+    // These solid trim meshes were exported with alpha blending. Preserve
+    // cut-outs, but let the wheel and dash occlude spray beyond the glass.
+    if((part==='Shell'||part==='Steering')&&(
+      (v.id==='lc300'&&[1,2,8,12].includes(m))||(v.id==='xuv'&&m===3))){
+      mat.transparent=false;mat.depthWrite=true;mat.alphaTest=.3
+    }else if(mat.transparent)mat.depthWrite=false
     if(v.id==='xuv'&&m===42)o.visible=false
     if(v.id==='polaris'&&part==='Steering'&&m===17){
       // Separate the instrument lens from the coplanar handlebar housing.

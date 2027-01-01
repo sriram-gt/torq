@@ -56,6 +56,31 @@ test('Scorpio-N instruments turn on the original pivots and the display reuses t
   assert.equal(view.change(),'Dashboard')
   assert.equal(view.change(),'Chase')
 })
+test('The Land Cruiser and XUV trim occlude spray without hiding the glass or instruments',async()=>{
+  for(const id of ['lc300','xuv']){
+    const v=vehicles.find(v=>v.id===id)
+    const rig=importedRig(await model(id),v)
+    const trim=id==='lc300'?['Shell_1','Shell_2','Shell_8','Shell_12','Steering_1','Steering_2']:['Shell_3']
+    for(const key of trim){
+      const {material}=rig.parts.get(key)
+      assert.ok(material.depthWrite&&!material.transparent,key)
+    }
+    assert.ok(rig.glass.length&&rig.glass.every(o=>o.material.transparent&&!o.material.depthWrite))
+    if(id==='lc300'){
+      globalThis.document={createElement:()=>({getContext:()=>({})})}
+      try{nativeCabin(rig,v)}finally{delete globalThis.document}
+      const panel=rig.parts.get('Shell_8')
+      assert.deepEqual(panel.material.dashboard.round,[false,true,true])
+      const display=panel.geometry.attributes.display
+      const pages=new Set()
+      for(let i=0;i<display.count;i++){
+        const z=display.getZ(i),page=Math.round(z/10)
+        if(Math.abs(z-page*10)<1)pages.add(page)
+      }
+      for(const page of [0,1,2])assert.ok(pages.has(page),'missing gauge '+page)
+    }
+  }
+})
 test('The XUV700 rim, badges, switches and spokes turn together while the dash stays fixed',async()=>{
   const v=vehicles.find(v=>v.id==='xuv')
   const truck=await model(v.id),rig=importedRig(truck,v),car=new Car()

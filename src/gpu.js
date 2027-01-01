@@ -107,6 +107,6 @@ export async function initGPU(canvas){
   }
   return {renderer,cut,pipeline,cascades,wingGlass,setBlur(enabled){blurEnabled=enabled},
     generator:()=>new T.PMREMGenerator(renderer),
-    landscape:scene=>gpuLandscape(scene,wind),
+    landscape:scene=>gpuLandscape(scene,wind,renderer),
     vehicle:(scene,truck)=>gpuVehicle(scene,truck,renderer)}
 }

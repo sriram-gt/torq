@@ -28,6 +28,12 @@ The packaged GLBs are centred between the axles, scaled to metres and oriented t
 
 The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The original gauge artwork remains on vehicles with separate needles. Static displays use redrawn scales in the existing recesses. The dashboard close-up uses the same scene as the driving camera. The controls, gauge calibrations and vehicle dynamics are approximations.
 
+## River crossings
+
+The four SUVs, Fortuner, Hilux and Wrangler each have a [cabin boundary](../src/cabin-seal.js) fitted to the moving body. The river, coastal waves, tyre mist and splashes stay outside the passenger space as the suspension pitches and rolls. The Hilux bed and the four open vehicles remain exposed. Water still acts on the tyres, and the bow wave and wake stay visible outside.
+
+[Driver's view of Boulder Run](roxx-ford.jpg) · [Drive the ROXX across the ford](http://127.0.0.1:43185/?vehicle=roxx&trail=ford&view=cabin)
+
 ## Mirrors and windscreen fit
 
 Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Scrambler retains its handlebar speedometer and has no mirrors, windscreen, wipers or range selector. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
