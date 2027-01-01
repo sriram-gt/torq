@@ -92,6 +92,12 @@ export function recoveryTrees(scene,obstacles,contacts){
       x=test;break
     }
     if(x===undefined)continue
+    plant(x,s)
+  }
+  // The first right-bank tree beyond Red Mesa's slot is screened by the
+  // sandstone wall. Give the opposite shoulder a clear pull before the bend.
+  if(trail.id==='mesa')plant(road(10)+6.85/Math.cos(dir(10)),10)
+  function plant(x,s){
     const y=ground(x,s),h=forest?4.1:coast?3.3:2.7
     const pt=(a,b,c)=>vec(x+a,y+b,-s+c)
     obstacles.push({x,s,y:y+1.01,r:.33,anchor:true})
@@ -99,7 +105,7 @@ export function recoveryTrees(scene,obstacles,contacts){
     const tile=Math.floor(s/128)
     if(!stands.has(tile))stands.set(tile,[])
     stands.get(tile).push([x,y,-s])
-    if(template)continue
+    if(template)return
     template=vec(x,y,-s)
     if(!shelf)broadleaf(pt,h)
     for(const [level,width,r,color] of [[1,.21,.29,0x202427],[1,.13,.298,0xff950c],[1.04,.021,.303,0xffedba]]){
