@@ -96,7 +96,7 @@ if(Number.isFinite(practice)&&!profile?.run){
   // Local practice links start on the same physical route. Restart always
   // returns to the start of the full trail, recovery stays at the last gate.
   car.gate=checkpoints.filter(s=>s<=practice).length
-  car.place(practice)
+  car.place(practice,0,true)
 }
 async function loading(message){
   $('load').textContent=message

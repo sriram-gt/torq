@@ -40,10 +40,11 @@ export class Car{
     this.recover()
   }
   recover(){
-    this.place(checkpoints[this.gate-1]||0)
+    this.place(checkpoints[this.gate-1]||0,0,true)
   }
   // Set the pose without changing the timer, progress or transfer case.
-  place(s,lateral=0){
+  place(s,lateral=0,parked=false){
+    this.parked=parked
     this.line=null;this.recoveryBrake=0
     this.mount=null;this.blockedRock=null
     this.s=s;this.angle=dir(s);this.x=road(s)+lateral/Math.cos(this.angle)
@@ -100,6 +101,7 @@ export class Car{
   step(input,dt){
     if(this.finished)return
     if(input.gas)this.running=true
+    if(input.gas||input.reel&&this.line)this.parked=false
     // The normal game loop supplies 120 Hz ticks. Split larger caller steps
     // so they never violate the tire and damper stability limit.
     const steps=Math.ceil(dt*120)
