@@ -27,6 +27,48 @@ test('Forward, steering, handbrake and reverse',()=>{
   assert.ok(c.speed< -1)
   assert.ok(new Set(c.wheels).size===4)
 })
+test('Lift off on a climb, roll back, hold on the handbrake and pull away again',()=>{
+  for(const low of [false,true]){
+    const c=new Car()
+    c.place(336)
+    c.lowRange=low
+    assert.ok(c.incline>.23)
+    drive(c,.35,1)
+    assert.ok(c.speed>1&&!c.parked)
+    let crest=c.s
+    for(let i=0;i<205;i++){
+      c.step({},dt)
+      assert.ok(c.gear>=0)
+      crest=Math.max(crest,c.s)
+    }
+    assert.ok(c.s<crest-.75&&c.speed< -1)
+    assert.ok(c.contacts.every(w=>w.omega<0))
+    drive(c,2,0,0,true)
+    const held=c.s
+    drive(c,1,0,0,true)
+    assert.equal(c.s,held)
+    drive(c,.75,0)
+    assert.ok(c.speed<-.5)
+    drive(c,1.75,1)
+    assert.ok(c.speed>1&&c.gear>0)
+  }
+})
+
+test('Unbraked wheels coast downhill while level ground and spawn stay still',()=>{
+  const c=new Car()
+  c.place(18)
+  drive(c,1,0)
+  assert.ok(c.incline<-.18&&c.speed>.5&&c.s>18.25)
+  c.place(257)
+  drive(c,2,0)
+  assert.equal(c.speed,0)
+  c.recover()
+  assert.ok(c.parked)
+  drive(c,2,0)
+  assert.equal(c.s,0)
+  drive(c,.5,1)
+  assert.ok(!c.parked&&c.s>0)
+})
 test('Impact, gate order, recovery and restart',()=>{
   const c=new Car([{x:2,s:4,r:1}])
   drive(c,1,1)

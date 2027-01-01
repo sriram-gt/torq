@@ -164,14 +164,30 @@ function transmission(c,gas,braking,dt){
   return (engine-drag)*ratio*.91
 }
 
+// Below walking speed a free wheel can only settle if rolling resistance
+// can support the grade. Use tyre loads so an airborne wheel has no vote.
+function canSettle(c){
+  const slope=Math.abs(Math.tan(c.incline))
+  let rolling=0,lateral=0,load=0
+  for(const w of c.contacts){
+    if(!w.grounded||!w.load)continue
+    const surface=surfaces[w.surface]
+    rolling+=w.load*(surface.drag+.07*w.mud+.35*w.rut)
+    lateral+=w.load*surface.side*(1-.23*w.wet-.42*w.mud)
+    load+=w.load
+  }
+  return load>0&&slope*load<=rolling&&Math.abs(Math.tan(c.bank))*load<=lateral
+}
+
 // The axle model uses equal drive torque through open differentials. Locking
 // shares the shaft speed, so a lifted wheel cannot consume all the power.
 function tires(c,gas,handbrake,dt,pull){
   const speed=c.speed,slide=c.slide,yaw=c.yaw
   const brake=handbrake||c.recoveryBrake>0||gas*speed<-.12
   const torque=transmission(c,gas,brake,dt)
-  const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(handbrake?.4:.18)&&Math.abs(slide)<(handbrake?.66:.29)&&
-    c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58
+  const secured=handbrake||c.recoveryBrake>0||c.parked
+  const hold=!pull?.forward&&(!gas||handbrake)&&Math.abs(speed)<(secured?.4:.065)&&Math.abs(slide)<(secured?.66:.16)&&
+    c.normal>MASS*G*.36&&Math.abs(c.incline)<.58&&Math.abs(c.bank)<.58&&(secured||canSettle(c))
   let drive=0,side=0,turn=0,shaft=0
   const curvature=Math.tan(c.steer)/vehicle.base
   for(const w of c.contacts){
