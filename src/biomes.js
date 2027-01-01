@@ -266,6 +266,7 @@ export function ocean(scene,grain,shoals=[]){
         #include <colorspace_fragment>
       }`
   })
+  scene.userData.cabinSeal?.clipWater(mat)
   for(let start=-520;start<end+520;start+=256){
     // Concentrate samples in the first 200 m and stretch the far grid into haze.
     const nx=196,nz=88

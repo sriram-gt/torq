@@ -376,6 +376,7 @@ function frame(now){
     hazardButton.classList.toggle('lit',car.hazardLit)
   }
   rig.update(car,cmd,dt)
+  scene.userData.cabinSeal?.update(rig.body)
   cabin(car,view.mode===4||view.mode===6,now,cmd,phase)
   recovery?.update(false)
   effects.update(car,dt)

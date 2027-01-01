@@ -120,8 +120,9 @@ function clouds(scene,map,limit){
   mesh.name='Windblown dust'
   mesh.frustumCulled=false;mesh.visible=false
   scene.add(mesh)
-  function write(i,p,t){
-    const radius=p.size*(.47+2.35*t)
+  function write(i,p,t,clearance){
+    // A rotated corner can reach half a diagonal times the horizontal stretch.
+    const radius=Math.min(p.size*(.47+2.35*t),clearance*Math.SQRT2/1.09)
     const opacity=p.alpha*(1-t)*(1-t)*smooth(.01,.105,t)
     center.setXYZW(i,p.x,p.y,-p.s,radius)
     rotation.setXY(i,Math.cos(p.angle),Math.sin(p.angle))
@@ -159,6 +160,7 @@ function gravel(scene,limit){
 }
 
 export function makeEffects(scene,truck,tracks=makeTracks(scene)){
+  const seal=scene.userData.cabinSeal
   const map=dustMap(),dirt=coatPanels(truck,map)
   const puffs=Array.from({length:144},()=>({life:0}))
   const chips=Array.from({length:92},()=>({life:0}))
@@ -247,7 +249,8 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
       p.vy+=drag*(.36-p.vy)
       p.x+=dt*p.vx;p.s+=dt*p.vs;p.y+=dt*p.vy;p.angle+=dt*p.turn
       // Fully dispersed puffs otherwise consume the most screen space.
-      if(p.age<p.life*.9)dust.write(count++,p,p.age/p.life)
+      const clearance=seal?seal.clearance(p):Infinity
+      if(clearance>0&&p.age<p.life*.9)dust.write(count++,p,p.age/p.life,clearance)
       else p.life=0
     }
     dust.commit(count)
@@ -264,6 +267,7 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
         p.bounced=true;p.y=floor
         p.vx*=.57;p.vs*=.57;p.vy*=-.33;p.turn*=.56
       }
+      if(seal&&seal.clearance(p)<p.size){p.life=0;continue}
       stones.write(count++,p,p.age/p.life)
     }
     stones.commit(count)

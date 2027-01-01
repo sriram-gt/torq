@@ -240,7 +240,18 @@ function foliage(source,kind,clock){
   return mat
 }
 
-export function gpuLandscape(scene,wind){
+export function gpuLandscape(scene,wind,renderer){
+  const seal=scene.userData.cabinSeal
+  function sealed(m){
+    if(seal){
+      const d=uniform(seal.inverse).mul(vec4(positionWorld,1)).xyz.abs().sub(uniform(seal.half))
+      m.maskNode=d.x.max(d.y).max(d.z).greaterThanEqual(0)
+    }
+    return m
+  }
+  if(seal&&scene.userData.riverMaterial){
+    scene.userData.riverMaterial=sealed(renderer.library.fromMaterial(scene.userData.riverMaterial))
+  }
   const {grain,rockMat}=scene.userData.surfaces
   const shade=contacts(),terrain=trailMaterial(scene,shade.shade),rock=cliffMaterial(grain)
   const plants=new Map()
@@ -253,7 +264,7 @@ export function gpuLandscape(scene,wind){
       if(!plants.has(o.name))plants.set(o.name,foliage(m,o.name,wind))
       o.material=plants.get(o.name)
     }else if(o.name==='Desert sky')o.material=skyMaterial(m.uniforms)
-    else if(o.name==='Coastal waters')o.material=waterMaterial(m.uniforms)
+    else if(o.name==='Coastal waters')o.material=sealed(waterMaterial(m.uniforms))
     else if(o.name==='Trail reflectors'){
       const marker=new T.MeshStandardNodeMaterial({vertexColors:true,roughness:.54})
       const color=attribute('color','vec3')

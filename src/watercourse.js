@@ -32,6 +32,7 @@ function riffles(){
 // One pool of short ballistic arcs for all four tyres. No spawning if a
 // wheel is on dry land, drooping clear of the surface or barely moving.
 function spray(scene){
+  const seal=scene.userData.cabinSeal
   const count=650,random01=random(110)
   const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({
     color:0xc9e4e8,transparent:true,opacity:.8,roughness:.17,depthWrite:false
@@ -75,8 +76,10 @@ function spray(scene){
       p.x+=dt*p.vx;p.s+=dt*p.vs
       p.y+=dt*(p.vy-4.905*dt);p.vy-=dt*9.81
       if(p.y<base(p.s)||p.vy< -6){p.active=false;continue}
+      const height=p.r*(1+.45*Math.abs(p.vy))
+      if(seal&&seal.clearance(p)<height){p.active=false;continue}
       obj.position.set(p.x,p.y,-p.s)
-      obj.scale.set(p.r,p.r*(1+.45*Math.abs(p.vy)),p.r)
+      obj.scale.set(p.r,height,p.r)
       obj.rotation.z=-Math.atan2(p.vx,p.vy)
       obj.updateMatrix()
       mesh.setMatrixAt(mesh.count++,obj.matrix)
@@ -171,6 +174,9 @@ export function watercourse(scene){
     vertexColors:true,transparent:true,depthWrite:false,normalMap,normalScale:new T.Vector2(.71,.78),
     metalness:.24,roughness:.137,envMapIntensity:1.29
   })
+  scene.userData.cabinSeal?.clipWater(material)
+  // Keep the material selected by the renderer on every streamed tile.
+  scene.userData.riverMaterial=material
   const tiles=new Map(),sources=Array.from({length:4},(_,id)=>({id,sign:id%2?1:-1}))
   let time=0,previousContacts
   scene.userData.updateRiver=(car,dt)=>{
@@ -195,7 +201,7 @@ export function watercourse(scene){
       let tile=tiles.get(i)
       if(!tile){
         tile=section(i*span,rocks)
-        const mesh=tile.mesh=new T.Mesh(tile.g,material)
+        const mesh=tile.mesh=new T.Mesh(tile.g,scene.userData.riverMaterial)
         mesh.name='Mountain stream'
         mesh.receiveShadow=true
         mesh.renderOrder=1
