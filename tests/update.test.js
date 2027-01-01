@@ -3,6 +3,10 @@ import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {Object3D,PerspectiveCamera,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {vehicle} from '../src/catalog.js'
+globalThis.self=globalThis
+globalThis.createImageBitmap=async()=>({width:1,height:1})
 import {followCamera} from '../src/camera.js'
 import {updateVehicle} from '../src/dynamics.js'
 import {controls} from '../src/input.js'
@@ -14,40 +18,21 @@ function ticks(car,count,cmd={}){
   for(let i=0;i<count;i++)car.step(cmd,dt)
 }
 
-test('Three loads the truck and its steering and suspension links keep both mounting points',async()=>{
-  const bytes=await readFile(new URL('../assets/kestrel.glb',import.meta.url))
-  const {scene}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
-  const get=name=>scene.getObjectByName(name)
-  const rig=createVehicle(scene)
-  const ends=[]
-  // Measure in the mounting frame so the checks survive simultaneous yaw, roll and wheel travel.
-  function link(name,start,end){
-    const part=get(name)
-    for(const [frame,y] of [[get(start),0],[get(end),part.userData.span]]){
-      const eye=()=>frame.worldToLocal(part.localToWorld(new Vector3(0,y,0)))
-      ends.push({name,eye,rest:eye()})
-    }
-  }
-  link('TieRod','FLKnuckle','FRKnuckle')
-  link('DragLink','Body','FRKnuckle')
-  for(const axle of ['F','R']){
-    link(axle+'Shaft',axle+'Axle','Body')
-    for(const side of ['L','R'])for(const part of ['Spring','Upper','Lower']){
-      link(axle+side+part,axle+'Axle','Body')
-    }
-  }
-  const c=new Car(),cmd={gas:1,turn:.5}
+test('Scorpio-N wheel centres follow the simulated hubs through steering and suspension travel',async()=>{
+  const bytes=await readFile(new URL('../assets/scorpio.glb',import.meta.url))
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
+    bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'')
+  const rig=createVehicle(scene),c=new Car(),cmd={gas:1,turn:.5}
   ticks(c,60,cmd)
   rig.update(c,cmd,dt)
   assert.ok(c.contacts[1].steer>c.contacts[0].steer&&c.contacts[0].steer>0)
-  assert.ok(Math.abs(get('FLSpring').scale.y-get('FRSpring').scale.y)>.02)
-  for(const {name,eye,rest} of ends)assert.ok(eye().distanceTo(rest)<1e-5,name+' detached')
-  for(const wheel of rig.wheels){
-    const id=wheel.name,spring=get(id+'Spring')
-    assert.ok(wheel.position.equals(get(id+'Knuckle').position))
-    assert.ok(get(id+'Damper').position.equals(spring.position))
-    const top=spring.localToWorld(new Vector3(0,spring.userData.span,0))
-    assert.ok(top.distanceTo(get(id+'Piston').getWorldPosition(new Vector3()))<1e-5)
+  for(const [i,wheel] of rig.wheels.entries()){
+    const w=c.contacts[i]
+    const expected=new Vector3(w.u,vehicle.radius+w.compression,-w.v)
+    rig.body.localToWorld(expected)
+    assert.ok(expected.distanceTo(wheel.getWorldPosition(new Vector3()))<1e-5)
+    assert.equal(wheel.parent.name,wheel.name+'Knuckle')
+    assert.ok(wheel.children.length>0)
   }
 })
 
@@ -77,6 +62,8 @@ test('Camera recentres after orbit, avoids a tower and leaves the hood during a 
   c.rolled=false
   assert.equal(view.change(),'Spotter');update();assert.ok(depth()>4&&depth()<6)
   assert.equal(view.change(),'Cabin');update();assert.ok(depth()<1)
+  assert.equal(view.change(),'Showcase');update()
+  assert.equal(view.change(),'Dashboard');update()
   assert.equal(view.change(),'Chase');update();assert.ok(camera.position.distanceTo(chase)<1e-5)
 })
 
@@ -168,11 +155,15 @@ test('Low range increases launch torque and limits speed while high range upshif
   const high=new Car(),low=new Car()
   high.locked=low.locked=true
   low.lowRange=true
-  for(const c of [high,low])ticks(c,60,{gas:1})
-  assert.ok(low.speed>high.speed+.5)
-  for(const c of [high,low])ticks(c,300,{gas:1})
+  // Compare axle torque before either gearbox shifts or the tyres slip.
+  for(const c of [high,low])ticks(c,1,{gas:1})
+  for(const [i,w] of high.contacts.entries()){
+    assert.ok(w.driveTorque>0)
+    assert.ok(Math.abs(low.contacts[i].driveTorque/w.driveTorque-vehicle.setup.reduction)<1e-5)
+  }
+  for(const c of [high,low])ticks(c,359,{gas:1})
   assert.ok(high.gear>=2&&high.speed>10)
-  assert.ok(low.speed>4&&low.speed<6.5&&low.gear<=2)
+  assert.ok(low.speed>4&&low.speed<6.5&&low.gear<high.gear)
 })
 
 function crawl(start,end,locked){

@@ -2,9 +2,6 @@
 // Hub mass, tread width, underbody clearance, loose-ground bite, steering
 // response, low-range reduction and a concise description for the garage.
 const setups={
-  kestrel: [64,.318,.39,1,9,2.42,'High clearance · steady crawl'],
-  gannet:  [63,.286,.35,.96,8.3,2.28,'Strong pull · light tail'],
-  viper:   [52,.344,.42,1.14,11.8,2.63,'Wide tyres · quick steering'],
   scorpio: [53,.255,.22,.99,8.6,2.47,'Low-end torque · supple ride'],
   roxx:    [55,.268,.24,1.08,9.4,2.58,'Long travel · loose climbs'],
   xuv:     [46,.238,.19,.89,10.1,2.16,'Quick turn-in · low clearance'],

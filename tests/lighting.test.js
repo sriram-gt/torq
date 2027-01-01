@@ -3,14 +3,17 @@ import {readFile} from 'node:fs/promises'
 import test from 'node:test'
 import {PerspectiveCamera,ShaderLib,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+globalThis.self=globalThis
+globalThis.createImageBitmap=async()=>({width:1,height:1})
 import {inspectionCamera} from '../src/camera.js'
 import {applyFinishes} from '../src/finishes.js'
 import {createVehicle} from '../src/vehicle.js'
 import {Car} from '../src/sim.js'
 
 async function load(){
-  const data=await readFile(new URL('../assets/kestrel.glb',import.meta.url))
-  const {scene}=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'')
+  const data=await readFile(new URL('../assets/scorpio.glb',import.meta.url))
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'')
   const rig=createVehicle(scene),car=new Car()
   rig.update(car,{},1/60)
   const materials={}
@@ -26,11 +29,15 @@ test('Headlights follow the body and rear signals respond independently of time 
   rig.setNight(true)
   assert.ok(beams.every(o=>o.intensity>0&&o.target.position.y<o.position.y))
   assert.ok(m.Lamp.emissiveIntensity>1)
-  assert.equal(m['Stop strip'].emissiveIntensity,0)
   const normal=m.Brake.emissiveIntensity
   rig.update(car,{brake:true},1/60)
-  assert.ok(m.Brake.emissiveIntensity>normal&&m['Stop strip'].emissiveIntensity>1)
+  assert.ok(m.Brake.emissiveIntensity>normal)
   assert.equal(m.Reverse.emissiveIntensity,0)
+  car.speed=-.6
+  car.step({gas:1},1/120)
+  rig.update(car,{gas:1},1/60)
+  assert.equal(m.Reverse.emissiveIntensity,0)
+  car.step({gas:-1},1/120)
   rig.update(car,{gas:-1},1/60)
   assert.ok(m.Reverse.emissiveIntensity>1)
   rig.setNight(false)
@@ -38,24 +45,23 @@ test('Headlights follow the body and rear signals respond independently of time 
   assert.ok(m.Reverse.emissiveIntensity>1)
 })
 
-test('Clearcoat and surface detail survive glTF export and tire deformation',async()=>{
-  const {scene,materials:m,rig}=await load()
+test('Scorpio-N paint and glazing retain their surface and rain shaders',async()=>{
+  const {scene,materials:m}=await load()
   applyFinishes(scene)
-  assert.ok(m['Saffron enamel'].clearcoat>.8)
-  assert.ok(m['Brushed skid alloy'].metalness>.8)
-  assert.ok(m['Heat stained stainless'].roughness<m['Cast iron'].roughness)
-  let tread
-  rig.wheels[0].traverse(o=>{if(o.material?.name==='Tread')tread=o.material})
+  const enamel=m['Body enamel']
+  assert.ok(enamel.roughness<.3&&enamel.metalness>.3)
+  assert.ok(m.Tint.transparent&&!m.Tint.depthWrite)
+  assert.ok(enamel.surfaceDetail.beads&&m.Tint.surfaceDetail.glass)
   const shader={...ShaderLib.standard,uniforms:{}}
-  tread.onBeforeCompile(shader)
-  assert.ok(shader.uniforms.tireLoad&&shader.uniforms.finishMap)
+  enamel.onBeforeCompile(shader)
+  assert.ok(shader.uniforms.finishMap)
   assert.equal(shader.fragmentShader.match(/uniform sampler2D finishMap/g).length,1)
 })
 
-test('Road wheel rotors spin independently of the calipers and the spare',async()=>{
+test('Road wheels spin independently of their steering knuckles',async()=>{
   const {scene,rig,car}=await load()
   const before=rig.wheels.map(w=>{
-    const rotor=scene.getObjectByName(w.name+'Rotor')
+    const rotor=w.children.find(o=>o.isMesh)
     const upright=scene.getObjectByName(w.name+'Knuckle')
     assert.equal(rotor.parent,w)
     return {rotor,upright,point:rotor.localToWorld(new Vector3(0,.15,0)),q:upright.quaternion.clone()}
@@ -66,7 +72,6 @@ test('Road wheel rotors spin independently of the calipers and the spare',async(
     assert.ok(Math.abs(point.distanceTo(rotor.localToWorld(new Vector3(0,.15,0)))-.15*Math.SQRT2)<1e-5)
     assert.ok(q.equals(upright.quaternion))
   }
-  assert.equal(scene.getObjectByName('Spare').children.length,1)
 })
 
 test('Full chassis stays framed after switching to a portrait viewport',async()=>{

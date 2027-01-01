@@ -20,7 +20,7 @@ test('Trial courses have unique stations and every course and vehicle has garage
   }
   for(const v of vehicles)assert.ok((await stat('assets/'+v.id+'.jpg')).size>5000)
 })
-test('A stationary Kestrel can reel toward a marked tree without engine torque',()=>{
+test('A stationary Scorpio-N can reel toward a marked tree without engine torque',()=>{
   const c=new Car(landscape(new Scene()))
   const list=anchors(c)
   assert.ok(list.length)

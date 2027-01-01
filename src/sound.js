@@ -9,7 +9,6 @@ const surface={
 // Synthesised firing pulses per two crank revolutions, pulse unevenness,
 // exhaust cutoff and induction resonance. These are listening presets.
 const voices={
-  kestrel:[8,.024,225,158],gannet:[6,.033,192,137],viper:[8,.046,342,197],
   scorpio:[4,.024,231,148],roxx:[4,.033,262,156],xuv:[4,.013,297,181],
   lc300:[6,.019,188,124],fortuner:[4,.027,224,141],hilux:[4,.038,205,132],
   wrangler:[6,.031,316,172],willys:[4,.064,357,208],jay:[4,.052,319,191],

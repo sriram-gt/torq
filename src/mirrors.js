@@ -6,17 +6,13 @@ import {vehicle} from './catalog.js'
 // Local metres, +Z faces the rear. The last three mounts fit the frames of
 // open vehicles supplied without a pair of wing mirrors.
 const mounts={
-  kestrel:[1.225,1.797,-.595,.196,.156],
-  gannet:[1.213,1.761,-.588,.19,.13],
-  viper:[1.121,1.755,-.673,.13,.084],
   willys:[.856,1.335,-.09,.152,.152,.69,1.17,-.135],
   jay:[.786,1.104,-.219,.164,.164,.655,.976,-.21],
   buggy:[.793,1.65,-.134,.166,.135,.65,1.564,-.189],
 }
 const centers={
   roxx:[0,1.675,-.357,.225,.068],wrangler:[0,1.645,-.008,.232,.065],
-  kestrel:[0,2.022,-.764,.252,.077],gannet:[0,2.008,-.822,.256,.071],
-  viper:[0,2.062,-.452,.263,.063],buggy:[0,1.925,.024,.226,.058]
+  buggy:[0,1.925,.024,.226,.058]
 }
 function rounded(w,h){
   const s=new T.Shape(),x=w/2,y=h/2,r=h*.21
@@ -74,7 +70,7 @@ function wingGlass(source,{drops,film},side){
 export function mirrors(renderer,scene,rig,camera,v=vehicle,weather=null,coat=wingGlass){
   const {body,parts}=rig,id=v.id,stock=glazing[id],gpu=renderer.backend?.isWebGPUBackend
   const panels=[]
-  const seat=new T.Vector3().fromArray(v.eye??[-.427,1.906,.255])
+  const seat=new T.Vector3().fromArray(v.eye)
   const silver=new T.MeshStandardMaterial({color:0xd2dce1,metalness:.94,roughness:.085})
   for(const side of [-1,1,0]){
     const face=stock?.[side===0?'rear':side<0?'left':'right']

@@ -9,7 +9,7 @@ export async function loadTruck(v){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const [truck,suspension]=await Promise.all([
     loader.loadAsync('./assets/'+v.id+'.glb'),
-    v.imported&&['scorpio','hilux','fortuner','lc300','xuv'].includes(v.id)?loader.loadAsync('./assets/ifs.glb'):null
+    ['scorpio','hilux','fortuner','lc300','xuv'].includes(v.id)?loader.loadAsync('./assets/ifs.glb'):null
   ])
   if(suspension)truck.scene.userData.suspension=suspension.scene
   return truck

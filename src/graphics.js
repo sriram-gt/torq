@@ -5,7 +5,7 @@ import {CSM} from 'three/addons/csm/CSM.js'
 import {postPipeline} from './post.js'
 import {sunDir,moonDir} from './materials.js'
 import {clamp} from './sim.js'
-import {trail,forest,coast,vehicle} from './catalog.js'
+import {trail,forest,coast} from './catalog.js'
 
 // Vehicle AO is projected into the actual trail fragment. A plane beneath
 // the body would cut through sandstone or float when the suspension extends.
@@ -94,7 +94,7 @@ export function graphics(canvas,gpu){
     if(cameraMode===6&&closeup)return Math.min(92,closeup[4]*Math.max(1,1.6/camera.aspect))
     if(cameraMode===6)return T.MathUtils.clamp(T.MathUtils.radToDeg(2*Math.atan(.74/camera.aspect)),62,92)
     if(tall)return 87
-    return vehicle.imported?75:72
+    return 75
   }
   function resize(){
     camera.aspect=benchmarking?16/9:innerWidth/innerHeight

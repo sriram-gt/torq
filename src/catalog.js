@@ -1,12 +1,7 @@
 import {handling} from './handling.js'
 import {imports} from './fleet.js'
 // One immutable selection per drive. Reloading releases the previous GPU resources.
-export const vehicles=[
-  {id:'kestrel',fairlead:.813,name:'Kestrel',type:'Expedition 4×4',body:2160,cg:1.04,torque:441,steer:.60,spring:1,pitch:1,roof:1.99,rear:-2.15},
-  {id:'gannet',name:'Gannet',type:'Trail pickup',body:2030,cg:.97,torque:490,steer:.56,spring:1.09,pitch:.86,roof:1.74,rear:-.83},
-  {id:'viper',open:true,name:'Viper',type:'Rock racer',body:1660,cg:.88,torque:472,steer:.68,spring:.81,pitch:1.24,roof:1.73,rear:-.81},
-  ...imports
-]
+export const vehicles=imports
 export const trails=[
   {id:'mesa',name:'Red Mesa',type:'Slot canyons & sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},
   {id:'pine',name:'Pine Divide',type:'Windfall & forest cutbanks',gates:[61,143,213,297,374,456],seed:384,fog:0xacc3c9,haze:.0077},
@@ -82,11 +77,6 @@ for(const t of trails){
 }
 export const mapsFor=mode=>trails.filter(t=>t.mode===mode)
 for(const v of vehicles){
-  v.series??='Originals'
-  v.fairlead??=v.id==='gannet'?.81:.74
-  v.radius??=.521
-  v.track??=1.017
-  v.base??=3
   v.setup=handling(v)
 }
 const query=new URLSearchParams(globalThis.location?.search)

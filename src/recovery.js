@@ -2,7 +2,7 @@ import {clamp,offset} from './world.js'
 import {vehicle} from './catalog.js'
 
 // Front fairlead offset in metres from the yaw pivot. The line can only pull.
-export const nose=vehicle.nose??2.565
+export const nose=vehicle.nose
 export function cableSpan(c,tree){
   const a=Math.sin(c.angle),b=Math.cos(c.angle)
   const dx=tree.x-c.x,ds=tree.s-c.s

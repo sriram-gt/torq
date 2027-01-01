@@ -28,7 +28,7 @@ export function winch(scene,body,c,notice){
     const box=new T.Mesh(new T.BoxGeometry(w,h,d),material)
     box.position.set(x,y,z);box.castShadow=true;mount.add(box)
   }
-  if(!['kestrel','buggy'].includes(vehicle.id)){
+  if(vehicle.id!=='buggy'){
     housing(0,-.077,.223,.56,.086,.263,steel)
     housing(0,-.081,.106,.65,.061,.306,steel)
     for(const side of [-1,1]){

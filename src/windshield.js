@@ -17,30 +17,6 @@ function glint(){
   return tex
 }
 
-// An accessory screen spans the Viper's cage.
-function screen(root,g){
-  const frame=new T.Group()
-  root.add(frame)
-  onGlass(g,0,g.height/2,0,frame.position)
-  frame.rotation.x=Math.atan(g.slope)
-  const trim=new T.MeshStandardMaterial({color:0x171c20,roughness:.51,metalness:.35})
-  const pane=new T.Mesh(new T.PlaneGeometry(g.width,g.height),new T.MeshStandardMaterial({
-    color:0x93afbb,transparent:true,opacity:.084,metalness:.20,roughness:.09,depthWrite:false,side:T.DoubleSide
-  }))
-  pane.name='Polycarbonate screen'
-  frame.add(pane)
-  function bar(x,y,w,h){
-    const edge=new T.Mesh(new T.BoxGeometry(w,h,.018),trim)
-    edge.position.set(x,y,0)
-    frame.add(edge)
-  }
-  for(const side of [-1,1]){
-    bar(g.width*.5*side,0,.016,g.height)
-    bar(0,g.height*.5*side,g.width,.023)
-  }
-  return pane
-}
-
 // Lay the flexible edge along the curved glass. Both arms share the same
 // two instance buffers, including the hinge, pressure bridges and rubber.
 function mechanism(root,glass,arms){
@@ -120,7 +96,6 @@ export function windshield(body,id,map,refraction=true){
   const root=new T.Group()
   root.name='Windshield weather'
   body.add(root)
-  const extra=id==='viper'?screen(root,g):null
   const pose=mechanism(root,g,arms)
   const drops=new T.InstancedMesh(new T.PlaneGeometry(1,1),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,map,opacity:.48}),2400)
@@ -184,7 +159,6 @@ export function windshield(body,id,map,refraction=true){
   }
   const state={stroke:0,drops:0}
   function update(rain,speed,dt,snow=0,roll=0,inside=false){
-    if(extra)extra.visible=!inside
     const precipitation=Math.max(rain,snow)
     if(!precipitation&&!stroke&&!water.length)return
     const steps=Math.ceil(dt*60)

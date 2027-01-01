@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {vehicles} from '../src/catalog.js'
 import {Car,dir,road,checkpoints,clamp,offset} from '../src/sim.js'
 import {landscape} from '../src/land.js'
 import {Scene} from 'three'
@@ -20,7 +21,7 @@ test('Forward, steering, handbrake and reverse',()=>{
   const c=new Car()
   drive(c,1.25,1,.35)
   assert.ok(c.speed>4&&c.angle>dir(0)&&c.s>2)
-  drive(c,1,0,0,true)
+  drive(c,1.5,0,0,true)
   assert.ok(Math.abs(c.speed)<.01)
   drive(c,1,-1)
   assert.ok(c.speed< -1)
@@ -57,16 +58,13 @@ test('All six gates can be driven through against generated rocks with continuou
   const before=c.time
   drive(c,1,1);assert.equal(c.time,before)
 })
-test('GLB has independent wheels, spare, body and matching Blender source',()=>{
-  const b=readFileSync('assets/kestrel.glb')
-  assert.equal(b.toString('ascii',0,4),'glTF')
-  const gltf=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)))
-  const named=n=>gltf.nodes.find(node=>node.name===n)
-  for(let n of ['FL','FR','RL','RR']){
-    const [x,y,z]=named(n).translation
-    assert.ok(Math.abs(Math.abs(x)-1.017)<.001&&Math.abs(y-.521)<.001)
-    assert.equal(z,n[0]==='F'?-1.5:1.5)
+test('Each garage GLB includes body geometry and four independent wheel groups',()=>{
+  for(const {id} of vehicles){
+    const b=readFileSync('assets/'+id+'.glb')
+    assert.equal(b.toString('ascii',0,4),'glTF')
+    const gltf=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)))
+    for(const part of ['FL','FR','RL','RR','Shell']){
+      assert.ok(gltf.nodes.some(o=>o.name?.startsWith(part+'_')),id+' '+part)
+    }
   }
-  assert.ok(named('Body').children.includes(gltf.nodes.indexOf(named('Spare'))))
-  assert.equal(readFileSync('blender/Kestrel.blend').toString('ascii',0,7),'BLENDER')
 })

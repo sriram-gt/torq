@@ -70,14 +70,11 @@ test('Droplets drain and both carriers return to the original parked position',(
   assert.deepEqual(blades.instanceMatrix.array,atRest)
 })
 for(const v of vehicles)test(v.id+' rear views fit their mounts and restore the main pass',async()=>{
-  let rig
-  if(v.imported){
-    const bytes=await readFile('assets/'+v.id+'.glb')
-    const {scene}=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
-    rig=importedRig(scene,v)
-  }else rig={body:new T.Group()}
+  const bytes=await readFile('assets/'+v.id+'.glb')
+  const model=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+  const rig=importedRig(model.scene,v)
   const camera=new T.PerspectiveCamera(74,1.6,.09,1400)
-  camera.position.fromArray(v.eye??[-.427,1.906,.255])
+  camera.position.fromArray(v.eye)
   const scene=new T.Scene()
   let target='main',draws=0
   const renderer={getRenderTarget:()=>target,setRenderTarget:t=>target=t,shadowMap:{autoUpdate:true},

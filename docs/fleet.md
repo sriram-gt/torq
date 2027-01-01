@@ -28,7 +28,7 @@ The [instrument renderer](../src/cluster.js) projects the readings into the sour
 
 ## Mirrors and windscreen fit
 
-Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Viper uses a clear accessory screen. The Scrambler retains its handlebar speedometer and has no mirrors, windscreen, wipers or range selector. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
+Press **V** to enter the cabin and drag to check the opposite wing. Each visible mirror gets a live rear view from its own mount. The centre view, where fitted, includes the seats and rear window. The Scrambler retains its handlebar speedometer and has no mirrors, windscreen, wipers or range selector. Each split windscreen on the two Willys Jeeps has a pair of blades suspended from the top rail.
 
 [Glazing](../src/glazing.js) identifies lens surfaces and removes fixed front blades by triangle range in the decoded model. Recheck these ranges after re-exporting a vehicle, since mesh compression can reorder triangles. The [windshield profiles](../src/panes.js) use local metres and follow each screen's pitch and curvature. Run `node --test tests/glass.test.js` to check the fitted models, then inspect both passes of a wet sweep in the cabin and from the front.
 
@@ -49,6 +49,6 @@ These dimensions guided the game models. The glass curvature, pivots, motor timi
 | Wrangler | 400 / 400 | [JL replacement guide](https://www.paulstravelpictures.com/2018-2023-Jeep-Wrangler-Windshield-Wiper-Blades-Replacement-Guide/) |
 | Willys MB | 229 / 229 | [Crown electric conversion](https://www.quadratec.com/products/crown-automotive-9-wiper-blade-willys-cj-series-electric-wiper-conversion-wshb1) |
 
-The original three vehicles, Mountain Buggy and Jay-Artist Willys have custom dimensions. The two split-screen Willys models use independent upper pivots. See [panes.js](../src/panes.js) for all thirteen linkages and the parked positions.
+The Mountain Buggy and Jay-Artist Willys have custom dimensions. The two split-screen Willys models use independent upper pivots. See [panes.js](../src/panes.js) for all ten linkages and the parked positions.
 
 The older open-top Thar 126 is retired from the game. Its Blender sources and historical graphics comparisons remain archived. Old vehicle links redirect to the five-door ROXX.

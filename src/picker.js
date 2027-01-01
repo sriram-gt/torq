@@ -51,7 +51,7 @@ export function createPicker(running=()=>false,configure=()=>{}){
     for(const [name,button] of tabs)button.onclick=()=>show(choices.get(name)??items.find(i=>i[key]===name))
     return show
   }
-  const fleetTabs=['SUVs','Trail','Open','Originals'].map(series=>{
+  const fleetTabs=[...new Set(vehicles.map(v=>v.series))].map(series=>{
     const b=document.createElement('button')
     b.textContent=series
     $('fleetTabs').append(b)

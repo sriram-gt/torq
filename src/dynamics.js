@@ -54,7 +54,7 @@ function spring(w,mount,mountSpeed,dt){
 // suspension can no longer hold the vehicle upright. Heights are relative
 // to the model's axle-height pivot.
 const shell=[]
-const width=vehicle.track+(vehicle.imported?.124:.203),reach=vehicle.front?vehicle.front-.14:2.26
+const width=vehicle.track+.124,reach=vehicle.front-.14
 for(const side of [-1,1]){
   for(const end of [-1,1]){
     shell.push([side*width,end*vehicle.base/2,0],[side*(width-.18),end*reach,.72])

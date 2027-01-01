@@ -6,9 +6,6 @@ function pane(width,low,high,y,z,slope,bow=0,curve=0,twist=0){
   return {width,low,high,y,z,slope,bow,curve,twist,scale,height:(high-low)*scale}
 }
 export const panes={
-  kestrel:pane(1.75,1.586,2.129,1.858,-.978,.466),
-  gannet:pane(1.85,1.526,2.134,1.83,-1.042,.554),
-  viper:pane(1.56,1.517,2.165,1.841,-.759,.735),
   scorpio:pane(1.41,1.242,1.673,1.451,-.674,1.316,.21,.392,.012),
   roxx:pane(1.538,1.31,1.754,1.532,-.544,.399),
   xuv:pane(1.412,1.194,1.631,1.405,-.878,1.7,.202,.496,-.03),
@@ -32,9 +29,6 @@ export function onGlass(glass,x,s,lift,out){
 // sides can have different pivot heights, leverage and end stops.
 const assemblies={
   //                          Driver                    Passenger
-  kestrel: ['frame',-1,.87,1.33,[457,.352,556,7,92], [432,-.046,529,4,81]],
-  gannet:  ['hybrid',-1,.91,1.58,[559,.342,666,4,97],[457,-.055,581,7,79]],
-  viper:   ['beam',-1,1.16,.84,[635,.328,722,6,93],[483,-.064,612,3,88]],
   scorpio: ['hybrid',1,1.01,1.57,[559,.365,668,6,94],[457,-.056,562,3,84]],
   roxx:    ['frame',1,.97,1.84,[356,.315,448,5,104],[356,-.113,436,4,98]],
   xuv:     ['beam',1,1.09,1.22,[610,.351,757,7,96],[381,-.083,547,3,84]],
@@ -61,7 +55,7 @@ export function linkage(id){
 
 // Two gear speeds with intermittent dwell and an uninterrupted return to
 // park. The real linkage slows at both ends of the crank, even at full rain.
-export function motor(id='kestrel'){
+export function motor(id='scorpio'){
   const [,,rate,dwell]=assemblies[id]
   let phase=0,delay=0
   return (rain,speed,dt)=>{

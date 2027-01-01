@@ -9,7 +9,7 @@ import {features} from './lines.js'
 import {landscape} from './land.js'
 import {graphics} from './graphics.js'
 import {mirrors} from './mirrors.js'
-import {buildCabin} from './cabin.js'
+import {roxxCabin} from './roxx-cabin.js'
 import {winch} from './winch.js'
 import {hud,$,bearing} from './hud.js'
 import {makeProfiler} from './profile.js'
@@ -117,7 +117,7 @@ const rig=createVehicle(truck)
 scene.add(truck)
 const effects=makeEffects(scene,truck,tracks)
 const wetFinish=applyFinishes(truck)
-const cabin=vehicle.imported&&vehicle.id!=='roxx'?nativeCabin(rig,vehicle):buildCabin(rig.body)
+const cabin=vehicle.id==='roxx'?roxxCabin(rig.body):nativeCabin(rig,vehicle)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
 const signals=flashers(rig.body,vehicle.id)
@@ -130,7 +130,7 @@ const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
 const snowOnGlass=winter ? (trail.id==='summit' ? .38 : .16) : 0
 const refreshMirrors=mirrors(renderer,scene,rig,camera,vehicle,wetFinish.glass,gpu?.wingGlass)
 const inspection=inspectionCamera(camera,truck,rig.body)
-const startView=vehicle.imported?{cabin:4,front:5,dash:6}:{cabin:4,dash:4}
+const startView={cabin:4,front:5,dash:6}
 const selectedView=params.get('view')
 const view=followCamera(camera,obstacles,Object.hasOwn(startView,selectedView)?startView[selectedView]:0)
 function setCabin(){

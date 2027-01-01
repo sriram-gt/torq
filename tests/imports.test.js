@@ -22,9 +22,11 @@ async function model(id){
     data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'')
   return scene
 }
-test('Garage retains the original three, adds eleven vehicles and provides a fairlead on every model',()=>{
-  assert.deepEqual(vehicles.filter(v=>!v.imported).map(v=>v.id),['kestrel','gannet','viper'])
-  assert.equal(vehicles.length,14)
+test('Garage offers eleven supported models in three groups with a fairlead on each',()=>{
+  assert.deepEqual([...new Set(vehicles.map(v=>v.series))],['SUVs','Trail','Open'])
+  assert.equal(vehicles[0].id,'scorpio')
+  assert.ok(vehicles.every(v=>v.imported))
+  assert.equal(vehicles.length,11)
   assert.ok(vehicles.every(v=>v.fairlead>0&&v.id!=='thar'))
 })
 test('Scorpio-N instruments turn on the original pivots and the display reuses the LCD surface',async()=>{

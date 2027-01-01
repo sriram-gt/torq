@@ -10,8 +10,7 @@ const closeups={
   buggy:[0,1.551,.457,-.39,39]
 }
 export const closeup=closeups[vehicle.id]
-export const views=['Chase','Wide','Hood','Spotter','Cabin']
-if(vehicle.imported)views.push('Showcase','Dashboard')
+export const views=['Chase','Wide','Hood','Spotter','Cabin','Showcase','Dashboard']
 // Orbit in the chassis frame so the underside stays accessible after a roll.
 export function inspectionCamera(camera,truck,body){
   const aim=new T.Vector3(),base=new T.Quaternion(),up=new T.Vector3(0,1,0)
@@ -113,7 +112,7 @@ export function followCamera(camera,obstacles,start=0){
       if(!dragging&&!detail)tilt*=Math.exp(-dt*3)
       const rock=clamp(car.accel*.0018,-.026,.026)
       // On narrow phones bias the overview toward the steering wheel.
-      const seat=detail&&closeup?closeup:vehicle.eye??[-.427,1.906,.255,-.231]
+      const seat=detail&&closeup?closeup:vehicle.eye
       eye.set(seat[0],seat[1]+clamp(car.vertical*.004,-.014,.014),seat[2]+rock)
       eye.applyQuaternion(body.quaternion).add(body.position)
         .applyAxisAngle(normal.set(0,1,0),-car.angle)
@@ -133,7 +132,7 @@ export function followCamera(camera,obstacles,start=0){
     const pitch=grade.move(clamp((ground(car.x+4*a,car.s+4*b)-ground(car.x-3*a,car.s-3*b))/7,-.36,.39),6.5,dt,cut)
     const wide=mode===1,spot=mode===3
     if(mode===2&&!car.rolled){
-      eye.set(0,vehicle.hood??2.025,vehicle.imported?-vehicle.base*.43:-1.21).applyQuaternion(body.quaternion).add(body.position)
+      eye.set(0,vehicle.hood,-vehicle.base*.43).applyQuaternion(body.quaternion).add(body.position)
       eye.applyAxisAngle(normal.set(0,1,0),-car.angle)
       camera.position.set(eye.x+car.x,eye.y+car.y,eye.z-car.s)
       camera.rotation.set(car.pitch-.14,-car.angle,car.roll*.8,'YXZ')

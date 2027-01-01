@@ -61,7 +61,7 @@ test('Fitted arms have vehicle-specific kinematics and nominal rubber spans',()=
     if(sizes[v.id])assert.deepEqual(blades.map(a=>Math.round(a.r*(1-a.from)*1000)),sizes[v.id])
     if(v.id!=='polaris')shapes.add(JSON.stringify(blades))
   }
-  assert.equal(shapes.size,13)
+  assert.equal(shapes.size,vehicles.filter(v=>v.id!=='polaris').length)
 })
 
 test('The refractive film moves with the pane, clears and leaves no screen overlay',()=>{
