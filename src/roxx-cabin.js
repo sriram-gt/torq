@@ -1,30 +1,10 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {group,box,oval,rim,disk,panel,piece} from './cabin-parts.js'
+import {group,box,oval,rim,disk,panel,piece,combine} from './cabin-parts.js'
 import {roxxInstruments} from './roxx-instruments.js'
 import {seatInsert,trimSeat,upholstery} from './roxx-upholstery.js'
 import {random} from './world.js'
 
 const tau=Math.PI*2,driver=.411
-// Bake the local transforms of fixed hardware once. Only the steering
-// column, pedal arms and selectors need independent animation pivots.
-function combine(root){
-  root.updateMatrixWorld(true)
-  const local=new T.Matrix4().copy(root.matrixWorld).invert()
-  const sets=new Map()
-  root.traverse(o=>{
-    if(!o.isMesh)return
-    const geometry=o.geometry.index?o.geometry.toNonIndexed():o.geometry
-    geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(local,o.matrixWorld))
-    if(!sets.has(o.material))sets.set(o.material,[])
-    sets.get(o.material).push(geometry)
-  })
-  root.clear()
-  for(const [m,parts] of sets){
-    const mesh=piece(root,mergeGeometries(parts),m,0,0,0)
-    mesh.name=m.name
-  }
-}
 function materials(){
   const n=128,pixels=new Uint8Array(n*n*4),rng=random(54127)
   for(let i=0;i<pixels.length;i+=4){
@@ -81,7 +61,7 @@ function legends(){
   m.name='ROXX · Legends'
   const rows=[
     ['−','+','<','>','OK','↩','◉','♬'],
-    ['RES','SET','CAN','LIM','VOL','AIRBAG','◀','▶'],
+    ['MENU','▲','OK','LIM','★','AIRBAG','▼','▶'],
     ['AUTO','A/C','↺','OFF','P','R','N','D'],
     ['USB','12V','4L','4H','2H','△','⏻','❄']
   ]
@@ -248,7 +228,7 @@ function steering(root,m,label){
     box(bank,m.rubber,0,0,-.007,.128,.081,.048,.018)
     box(bank,m.aluminum,0,.004,.018,.086,.07,.017,.008)
     box(bank,m.piano,0,.004,.022,.08,.063,.015,.007)
-    const labels=side===1?[8,9,10,11,12,7]:[3,1,4,5,2,0]
+    const labels=side===1?[8,9,10,11,12,14]:[3,1,4,5,2,0]
     for(let i=0;i<6;i++){
       const x=(i%2-.5)*.035,y=.023-Math.floor(i/2)*.019
       if(i===(side===1?3:2))continue // Split thumb roller occupies this recess.

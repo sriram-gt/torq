@@ -6,11 +6,11 @@ The garage reads one vehicle at a time. The following IDs can be used with `?veh
 | --- | --- | --- |
 | scorpio | 2022_mahindra_scorpio-n.glb | Original dial faces and rotating needle assemblies, live centre LCD |
 | roxx | mahindra_-_thar_roxx.glb | Right-hand-drive cabin with twin digital screens, a working steering wheel, pedals and selectors |
-| xuv | 2022-mahindra-xuv700.zip | Wide digital panel |
-| lc300 | 2022_toyota_land_cruiser_300_vx.r.glb | Speed, revs and centre display on the cluster |
-| fortuner | toyota_fortuner_2021.glb | Original needles and centre display |
-| hilux | 2022_toyota_hilux.glb | Original needles and centre display |
-| wrangler | jeep-wrangler-sport-s-1941-2025.zip | Live cluster behind the original bezels |
+| xuv | 2022-mahindra-xuv700.zip | Wide digital panel with three selectable layouts and a favourite page |
+| lc300 | 2022_toyota_land_cruiser_300_vx.r.glb | Twin dials, oil and voltage scales, wide centre display |
+| fortuner | toyota_fortuner_2021.glb | Four working pointers, white dial markings and portrait trip display |
+| hilux | 2022_toyota_hilux.glb | Blue needles, original scales, independent coolant and fuel gauges |
+| wrangler | jeep-wrangler-sport-s-1941-2025.zip | Left-spoke cluster controls, rotating wheel and a separate off-road touchscreen |
 | willys | jeep_willys_1944.glb | Centre speedometer |
 | jay | Willys Jeep.zip | Speed, revs, pitch and roll on the original gauges |
 | buggy | willys_mountain_buggy_1.glb | Wide dash panel, existing winch outlet |
@@ -26,7 +26,7 @@ The Thar ROXX model arrived with an exterior shell. Its [fitted cabin](roxx-cabi
 
 The packaged GLBs are centred between the axles, scaled to metres and oriented toward negative Z. The body shell, wheel groups, steering components where separable and analogue needles have independent pivots. Geometry is quantized and compressed. The vehicle measurements and gameplay parameters are in [fleet.js](../src/fleet.js). The standalone `4x4_independent_rh_front_suspension.glb` supplies the front assemblies for the Scorpio-N, XUV700, Fortuner, Hilux and Land Cruiser. The right corner is mirrored for the left. Travel follows the simulated hubs. Linkages move as a group.
 
-The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The original gauge artwork remains on vehicles with separate needles. Static displays use redrawn scales in the existing recesses. The dashboard close-up uses the same scene as the driving camera. The controls, gauge calibrations and vehicle dynamics are approximations.
+The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The Scorpio-N and Hilux retain their dial graphics. The Fortuner uses redrawn scales on its original decal mesh. The dashboard close-up uses the same scene as the driving camera. See [instrument controls, previews and references](instruments.md) for the seven closed vehicles, including the [Wrangler in daylight](instruments/wrangler-cabin.jpg) and [at night](instruments/wrangler-night.jpg). The controls, gauge calibrations and vehicle dynamics are approximations.
 
 ## SUV model fit
 

@@ -110,6 +110,7 @@ export class Car{
       if(this.running)this.time+=tick
       this.weather.advance(tick)
       updateVehicle(this,input,tick)
+      this.meters?.step(this,tick)
       if(this.s< -25||this.s>end||Math.abs(this.x-road(this.s))>65||coast&&this.y<.12)this.recover()
       this.sample(tick)
       const goal=checkpoints[this.gate]

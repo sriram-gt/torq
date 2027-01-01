@@ -1,6 +1,8 @@
 import {loadTruck} from './imported-rig.js'
 import {flashers} from './flashers.js'
 import {nativeCabin} from './cluster.js'
+import {MeterState,meterFamily} from './meter-state.js'
+import {meterControls} from './meter-controls.js'
 import {ImageLoader} from 'three'
 import {Car,checkpoints} from './sim.js'
 import {stepLimit} from './crawl.js'
@@ -68,6 +70,13 @@ if(features.some(e=>e.wood)){
 }
 const obstacles=landscape(scene)
 const car=new Car(obstacles)
+if(meterFamily(vehicle.id)){
+  let storage
+  try{storage=window.localStorage}catch{}
+  car.meters=new MeterState(vehicle.id,storage)
+  addEventListener('pagehide',()=>car.meters.save())
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)car.meters.save()})
+}
 const params=new URLSearchParams(location.search)
 car.weather=new Weather(params.get('weather')==='rain')
 if(scrambler){
@@ -133,8 +142,10 @@ const inspection=inspectionCamera(camera,truck,rig.body)
 const startView={cabin:4,front:5,dash:6}
 const selectedView=params.get('view')
 const view=followCamera(camera,obstacles,Object.hasOwn(startView,selectedView)?startView[selectedView]:0)
+const meterKeys=car.meters&&meterControls(canvas,camera,rig,car.meters,()=>changeView(6),notice,()=>actions.hazards())
 function setCabin(){
   const inside=!inspecting&&(view.mode===4||view.mode===6)
+  meterKeys?.view(view.mode,!paused&&!inspecting)
   document.body.classList.toggle('cabin',inside)
   document.body.classList.toggle('showroom',!inspecting&&view.mode>=5)
   $('photoHint').hidden=inspecting||view.mode<5
@@ -190,6 +201,8 @@ const chooser=createPicker(()=>car.running&&!car.finished,options=>{
 })
 function setPaused(open){
   paused=open
+  meterKeys?.view(view.mode,!paused&&!inspecting)
+  if(open)car.meters?.save()
   sound.pause(paused||inspecting)
   input.clear()
   idle=0
@@ -376,6 +389,7 @@ function frame(now){
     hazardButton.classList.toggle('lit',car.hazardLit)
   }
   rig.update(car,cmd,dt)
+  meterKeys?.advance(now)
   scene.userData.cabinSeal?.update(rig.body)
   cabin(car,view.mode===4||view.mode===6,now,cmd,phase)
   recovery?.update(false)

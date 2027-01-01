@@ -114,7 +114,8 @@ test('ROXX glass, wheel, displays and hazard control share a single fitted cabin
   assert.equal(parts.get('Shell_5').visible,false)
   assert.ok(Math.abs(wheel.position.x-vehicle.eye[0])<.001)
   assert.equal(wheel.rotation.z,-.37*2.45)
-  assert.ok(labels.includes(54)&&labels.includes('PINE DIVIDE')&&labels.includes('D3   4H'))
+  assert.ok(labels.includes(54)&&labels.includes('PINE DIVIDE')&&labels.includes('D3')&&labels.includes('4H'))
+  assert.ok(labels.includes('Drive Info')&&labels.includes('Trip A'))
   assert.ok(lamp.material.emissiveIntensity>1)
   const day=lighting.material.emissiveIntensity,belt=buckle.material.emissiveIntensity
   const version=driver.material.map.version

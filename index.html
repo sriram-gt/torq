@@ -60,6 +60,11 @@
 <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>R</kbd> Recover</span><span><kbd>V</kbd> Cabin</span></div>
 <div id="touch"><div><button data-code="KeyA">◀</button><button data-code="KeyD">▶</button></div><div><button data-code="Space">P</button><button data-code="KeyS">▼</button><button data-code="KeyW">▲</button></div></div>
 <div id="photoHint" hidden></div>
+<div id="meters" role="group" aria-label="Instrument cluster controls" hidden>
+  <span id="meterHelp" hidden></span>
+  <div id="meterPad" hidden></div>
+  <button id="meterToggle" aria-expanded="false" aria-controls="meterPad" aria-keyshortcuts="I">I  ·  Instruments</button>
+</div>
 <div id="toast" hidden></div>
 <section id="menu" hidden><div><small id="runName"></small><h1>Paused</h1><p id="summary"></p><button id="resume">Resume drive</button><button id="reset">Recover vehicle</button><button id="restart">Restart trail</button><button id="choose">Vehicles &amp; maps</button><button id="quality">Graphics · Auto</button>
 <div id="gpuSettings" hidden><small>WebGPU · SMAA</small><button id="blur">Motion blur · On</button></div>

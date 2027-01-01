@@ -14,9 +14,9 @@ Choose **Trails** for three short six-gate runs or **Offroad** for nine mountain
 
 ## Choose a drive
 
-Press **G** to open the garage. Trails starts with the Scorpio-N selected and Offroad starts with the Wrangler. **V** puts you in the driver's seat. Press **C** twice from the cabin to inspect the instruments. The Scorpio-N's original needles track speed and engine RPM. Its centre screen shows gear, range and speed.
+Press **G** to open the garage. Trails starts with the Scorpio-N selected and Offroad starts with the Wrangler. **V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
 
-[Scorpio-N instruments](http://127.0.0.1:43185/?vehicle=scorpio&view=dash) · [Driver's seat](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin) · [Dashboard screenshot](docs/scorpio-live.jpg) · [Model notes](docs/fleet.md)
+[Seven dashboards and controls](docs/instruments.md) · [Scorpio-N instruments](http://127.0.0.1:43185/?vehicle=scorpio&view=dash) · [Wrangler driver's seat](http://127.0.0.1:43185/?vehicle=wrangler&trail=pine&view=cabin) · [Model notes](docs/fleet.md)
 
 [Garage](docs/choose-offroad.jpg) · [Thar ROXX cabin](docs/roxx-cabin.jpg) · [Drive the ROXX on Fir Summit](http://127.0.0.1:43185/?vehicle=roxx&trail=summit&view=cabin) · [Windows launcher for Thar ROXX](Play%20Thar.cmd)
 
@@ -121,7 +121,10 @@ Press **J** or tap the warning triangle for hazard lights on the Scorpio-N, Thar
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
 | **H** | Show the next Offroad bearing briefly | **Tap map** | Show the same bearing |
 | **Hold F** | Attach and reel | **B / Q** | Next anchor / unhook |
-| **Arrow keys** | Drive and steer | **Esc / P** | Pause, restart or change graphics |
+| **Arrow keys** | Drive and steer with instrument controls closed | **Esc / P** | Pause, restart or change graphics |
+| **I** | Open or close instrument controls | **Arrows / Enter** | Navigate the cluster and confirm while open |
+
+With the [instrument controls](docs/instruments.md) open, use **WASD** to drive. Hold **Enter** on a trip page to reset it. **O** cycles the Toyota odometer and trips. **K** recalls a Mahindra favourite. In the Wrangler, click a tab on the centre screen for drivetrain, gauges or pitch and roll.
 
 ## Underbody
 
