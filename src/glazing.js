@@ -71,10 +71,11 @@ export function removeParkedBlades(id,parts){
 }
 
 export function lensGeometry(parts,[material,first,count]){
-  const {geometry:g}=parts.get('Shell_'+material)
+  const {geometry:g,lensIndex}=parts.get('Shell_'+material)
+  const index=lensIndex||g.index
   const p=g.attributes.position,v=new T.Vector3(),data=new Float32Array(9*count)
   for(let i=0;i<count*3;i++){
-    v.fromBufferAttribute(p,g.index.getX(first*3+i)).toArray(data,3*i)
+    v.fromBufferAttribute(p,index.getX(first*3+i)).toArray(data,3*i)
   }
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.BufferAttribute(data,3))

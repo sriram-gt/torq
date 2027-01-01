@@ -28,6 +28,14 @@ The packaged GLBs are centred between the axles, scaled to metres and oriented t
 
 The [instrument renderer](../src/cluster.js) projects the readings into the source surfaces using local coordinates and depth limits. The original gauge artwork remains on vehicles with separate needles. Static displays use redrawn scales in the existing recesses. The dashboard close-up uses the same scene as the driving camera. The controls, gauge calibrations and vehicle dynamics are approximations.
 
+## SUV model fit
+
+The four SUVs keep their supplied GLBs, paint colours and body profiles. [Door seals and trim](../src/suv-trim.js) follow each model's panel edges. On the XUV700 the tailgate seal sits behind the painted skin, the seat inserts sit above the cushions, and the [driver's view](xuv-cabin.jpg) retains the two factory screen surfaces. The gauges respond to driving. The XUV700 media tiles and Land Cruiser centre logo use static artwork from the original textures.
+
+The [wheel assemblies](../src/suv-wheels.js) use the existing tyre radii. On the XUV700, Land Cruiser and Scorpio-N the discs spin with the hubs while the calipers follow the suspension and steering. The ROXX keeps its own tyres and spare. The [lamp profiles](../src/suv-optics.js) place the [XUV700 projectors](xuv-projectors.jpg) and Land Cruiser lights on their original lenses. Reverse lights follow gear selection, including when a car rolls downhill in a forward gear.
+
+The fit depends on the vertex positions and face order of the packaged models. After re-exporting a vehicle, run `node --test tests/imports.test.js` and inspect the lights, mirrors, wheel motion and cabin on both renderers.
+
 ## River crossings
 
 The four SUVs, Fortuner, Hilux and Wrangler each have a [cabin boundary](../src/cabin-seal.js) fitted to the moving body. The river, coastal waves, tyre mist and splashes stay outside the passenger space as the suspension pitches and rolls. The Hilux bed and the four open vehicles remain exposed. Water still acts on the tyres, and the bow wave and wake stay visible outside.
