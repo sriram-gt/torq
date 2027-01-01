@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {removeParkedBlades} from './glazing.js'
+import {fitRoxxTyres} from './roxx-tyres.js'
 
 const corners=['FL','FR','RL','RR']
 export async function loadTruck(v){
@@ -201,6 +202,7 @@ export function importedRig(truck,v){
     }
   }
   removeParkedBlades(v.id,parts)
+  if(v.id==='roxx')fitRoxxTyres(parts,wheels,v.radius)
   if(v.id==='xuv')attachXuvWheel(parts,steering)
   const ifs=truck.userData.suspension
   if(ifs){fitIFS(ifs,joints,v);delete truck.userData.suspension}

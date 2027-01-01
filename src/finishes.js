@@ -69,6 +69,7 @@ const finishes={
   'Body enamel':[.08,.018,.05,.06],
   'Saffron enamel':[.075,.014,.035,.05], 'Powder coat':[.14,.058,.12,.22],
   'Rubber':[.18,.13,.04,.45], 'Tread':[.19,.17,.07,.53],
+  'ROXX rubber':[.17,.14,.036,.21],
   'Steel':[.25,.027,.38,.13], 'Brushed skid alloy':[.45,.062,.94,.39],
   'Cast iron':[.32,.16,.26,.52], 'Heat stained stainless':[.36,.05,.33,.34],
   'Graphite':[.21,.07,.19,.27], 'Forged bronze':[.15,.04,.2,.21],
