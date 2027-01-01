@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {group,box,oval,rim,disk,panel,piece} from './cabin-parts.js'
 import {roxxInstruments} from './roxx-instruments.js'
+import {seatInsert,trimSeat,upholstery} from './roxx-upholstery.js'
 import {random} from './world.js'
 
 const tau=Math.PI*2,driver=.411
@@ -46,10 +47,17 @@ function materials(){
   }
   const red=mat('Hazard switch',0x74170c)
   red.emissive.setHex(0xff2405)
+  const ambient=mat('Light guides',0x677786,.27,.38)
+  ambient.emissive.setHex(0x70b5ee)
+  red.liveEmission=ambient.liveEmission=true
+  const insert=mat('Perforated hide',0xe6d8bf,0,.76,seatInsert())
+  insert.bumpMap=insert.map
+  insert.bumpScale=.00038
   const blue=mat('Temperature scale',0x265d98)
   blue.emissive.setHex(0x0366e9)
   return {
-    soft:mat('Grained dash',0x30343e,.025,.66,grain),
+    soft:mat('Grained dash',0x292c32,.025,.66,grain),
+    insert,ambient,release:mat('Belt release',0x8e241a),
     hide:mat('Ivory hide',0xe2d7c4,0,.78,grain),
     bone:mat('Sandstone trim',0xc6b79f,.03,.61),
     rubber:mat('Graphite',0x14171c,.02,.76),
@@ -73,7 +81,7 @@ function legends(){
   m.name='ROXX · Legends'
   const rows=[
     ['−','+','<','>','OK','↩','◉','♬'],
-    ['RES','SET','CAN','LIM','VOL','▣','◀','▶'],
+    ['RES','SET','CAN','LIM','VOL','AIRBAG','◀','▶'],
     ['AUTO','A/C','↺','OFF','P','R','N','D'],
     ['USB','12V','4L','4H','2H','△','⏻','❄']
   ]
@@ -135,6 +143,10 @@ function dashboard(root,m,screen,label){
   box(root,m.rubber,0,.957,-.602,1.584,.681,.098,.023)
   box(root,m.bone,0,1.046,-.528,1.564,.315,.19,.038)
   box(root,m.soft,0,1.228,-.55,1.562,.202,.211,.037)
+  for(const side of [-1,1]){
+    box(root,m.piano,side*.396,1.128,-.438,.443,.016,.012,.005)
+    box(root,m.ambient,side*.396,1.13,-.431,.436,.0033,.003,.001)
+  }
   for(const side of [-1,1]){
     const x=side*.406
     for(let j=-8;j<=8;j++){
@@ -239,14 +251,25 @@ function steering(root,m,label){
     const labels=side===1?[8,9,10,11,12,7]:[3,1,4,5,2,0]
     for(let i=0;i<6;i++){
       const x=(i%2-.5)*.035,y=.023-Math.floor(i/2)*.019
-      box(bank,i===2?m.plastic:m.rubber,x,y,.03,.032,.017,.008,.002)
+      if(i===(side===1?3:2))continue // Split thumb roller occupies this recess.
+      box(bank,m.rubber,x,y,.03,.032,.017,.008,.002)
       label(bank,labels[i],x,y,.035,.022,.012)
     }
     strip(wheel,m.rubber,[[side*.088,-.032,-.008],[side*.066,-.09,-.005],[side*.043,-.157,-.002]],.014)
     strip(wheel,m.aluminum,[[side*.074,-.048,.011],[side*.054,-.102,.009],[side*.037,-.137,.009],[0,-.14,.007]],.0051)
   }
-  box(wheel,m.soft,0,-.012,.021,.176,.147,.074,.033)
-  box(wheel,m.soft,0,-.052,.019,.137,.089,.059,.026)
+  box(wheel,m.piano,0,-.014,.011,.178,.149,.068,.032)
+  box(wheel,m.soft,0,-.014,.026,.168,.147,.066,.032)
+  box(wheel,m.soft,0,-.052,.02,.139,.087,.06,.026)
+  label(wheel,13,0,-.054,.0596,.037,.015)
+  for(const side of [-1,1]){
+    strip(wheel,m.plastic,[[side*.072,.03,.055],[side*.067,-.036,.057],[side*.052,-.068,.047]],.0021)
+    for(let k=0;k<3;k++)box(wheel,m.plastic,side*(.044+k*.004),-.014,.0595,.001,.009-k*.001,.001,0)
+    // Thumb wheels have a ribbed edge between the upper and lower keys.
+    const thumb=group(wheel,side*.137,.001,.038)
+    disk(thumb,m.chrome,0,0,0,.0064,.027,16).rotation.y=Math.PI/2
+    for(let i=-4;i<=4;i++)box(thumb,m.rubber,.0026*i,0,.005,.001,.008,.003,0)
+  }
   for(const side of [-1,1]){
     const shape=new T.Shape()
     shape.moveTo(.002,.006);shape.lineTo(.034,.033);shape.lineTo(.028,.006)
@@ -325,14 +348,14 @@ function cabinTrim(root,m,label){
       box(seat,m.bone,u*.148,.402,.105,.006,.472,.015,.002).rotation.x=.145
       disk(seat,m.chrome,u*.07,.749,.3,.009,.144).rotation.x=-Math.PI/2
     }
-    for(let k=0;k<6;k++)box(seat,m.hide,0,.247+k*.061,.142+k*.009,.286,.059,.026,.011).rotation.x=.145
+    trimSeat(seat,m)
     box(seat,m.hide,0,.804,.305,.295,.198,.14,.042)
-    box(seat,m.red,s*-.263,.19,.133,.034,.028,.058,.005)
+    box(seat,m.release,s*-.263,.19,.133,.034,.028,.058,.005)
   }
   box(root,m.hide,0,.983,1.189,1.342,.182,.428,.055)
   box(root,m.bone,0,1.197,1.426,1.343,.476,.153,.059).rotation.x=.139
   for(const x of [-.455,0,.455]){
-    box(root,m.hide,x,1.202,1.378,.432,.462,.146,.049).rotation.x=.139
+    box(root,m.insert,x,1.202,1.378,.432,.462,.146,.049).rotation.x=.139
     box(root,m.hide,x,x?1.497:1.451,1.442,.238,.145,.117,.03)
   }
 }
@@ -364,6 +387,7 @@ export function roxxCabin(body){
   const trim=group(root)
   dashboard(trim,m,screen,label)
   cabinTrim(trim,m,label)
+  upholstery(trim,m)
   combine(trim)
   const wheel=steering(root,m,label)
   const levers=[]
@@ -387,14 +411,16 @@ export function roxxCabin(body){
     pedals.push(pedal)
   }
   const glass=body.getObjectByName('Shell_5')
-  return (c,inside,now,input={})=>{
+  return (c,inside,now,input={},night=0)=>{
     if(glass)glass.visible=!inside
     wheel.rotation.z=-c.steer*2.45
     levers[0].rotation.x=c.lowRange?.24:c.rearDrive?-.21:0
     levers[1].rotation.x=c.gear<0?-.23:c.gear?.23:0
-    pedals[0].rotation.x=input.brake?.065:-.24
-    pedals[1].rotation.x=-.24+.28*Math.abs(input.gas||0)
+    const braking=!!input.brake||c.recoveryBrake>0||input.gas*c.speed<-.12
+    pedals[0].rotation.x=braking?.065:-.24
+    pedals[1].rotation.x=-.24+(braking?0:.28*Math.abs(input.gas||0))
+    m.ambient.emissiveIntensity=.028+night*.79
     m.red.emissiveIntensity=c.hazardLit?2.35:c.hazards?.35:.058
-    screen.update(c,inside,now)
+    screen.update(c,inside,now,night,!!input.brake)
   }
 }
