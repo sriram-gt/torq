@@ -148,7 +148,12 @@ The new maps use [Poly Haven terrain and foliage assets](docs/environment.md) st
 
 ## Development
 
+[![Torq CI](https://github.com/sriram-gt/torq/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sriram-gt/torq/actions/workflows/ci.yml)
+
+GitHub Actions runs the full suite on Node.js 24 for pushes and pull requests. A pull request tests the proposed merge. When a push contains multiple commits, the latest commit gets the workflow check and earlier commits get separate test results. Follow the check to see the failing test or vehicle and route.
+
 ```sh
+npm ci
 npm test
 npm run bench
 ```
