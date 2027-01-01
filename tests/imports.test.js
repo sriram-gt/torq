@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {readFile} from 'node:fs/promises'
-import {PerspectiveCamera,Scene,Vector3} from 'three'
+import {PerspectiveCamera,Raycaster,Scene,Vector3} from 'three'
 import {importedRig} from '../src/imported-rig.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -115,6 +115,99 @@ test('The XUV700 rim, badges, switches and spokes turn together while the dash s
   }
   assert.ok(pose(0).equals(straight))
 })
+
+test('The XUV700 tailgate hides its liner and seat inserts face the passenger',async()=>{
+  const rig=importedRig(await model('xuv'),vehicles.find(v=>v.id==='xuv'))
+  rig.body.updateMatrixWorld(true)
+  const paint=rig.parts.get('Shell_None'),liner=rig.parts.get('Shell_30')
+  // Sample both bends where the seal used to break through the paint.
+  for(const sign of [-1,1])for(const [x,y] of [[.694,.963],[.678,.808]]){
+    const ray=new Raycaster(new Vector3(sign*x,y,3),new Vector3(0,0,-1))
+    const [skin]=ray.intersectObject(paint),[rubber]=ray.intersectObject(liner)
+    assert.ok(skin.distance+.004<rubber.distance)
+  }
+  const eye=new Vector3(.11,1.39,-.11)
+  for(const point of [[.371,1.108,.254],[.208,1.235,.285],[-.347,1.131,1.132]]){
+    const ray=new Raycaster(eye,new Vector3(...point).sub(eye).normalize())
+    const [surface]=ray.intersectObject(rig.parts.get('Shell_39'))
+    assert.ok(surface.face.normal.z<-.85)
+  }
+})
+
+test('SUV wheels run concentric and the brakes steer without spinning with the rim',async()=>{
+  for(const id of ['xuv','lc300','scorpio']){
+    const v=vehicles.find(v=>v.id===id),truck=await model(id),rig=importedRig(truck,v)
+    const car=new Car(),belts=new Set()
+    for(const wheel of rig.wheels){
+      const part=n=>wheel.getObjectByName(wheel.name+'_'+n)
+      const tyre=id==='scorpio'?wheel.getObjectByName('Scorpio casing'):part(id==='xuv'?46:15)
+      const center=tyre.geometry.boundingBox.getCenter(new Vector3())
+      assert.ok(center.length()<.001,id+' '+wheel.name+' off centre')
+      const tread=wheel.getObjectByName('Road tread').geometry
+      belts.add(tread)
+      const p=tread.attributes.position
+      let radius=0
+      for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)))
+      assert.ok(Math.abs(radius-v.radius)<.0001)
+      const brake=wheel.parent.getObjectByName(id==='xuv'?'XUV caliper':id==='lc300'?'LC300 caliper':wheel.name+'_0')
+      assert.equal(brake.parent,wheel.parent)
+      brake.geometry.computeBoundingBox()
+      const pad=brake.geometry.boundingBox.getCenter(new Vector3())
+      assert.ok(pad.length()>.055&&pad.length()<.2)
+      if(id==='xuv'){
+        const disk=wheel.getObjectByName('XUV rotor')
+        assert.ok(disk.geometry.boundingBox.getCenter(new Vector3()).length()<.025)
+      }
+      const contact=car.contacts[rig.wheels.indexOf(wheel)]
+      contact.steer=.35;contact.compression=.07
+      rig.update(car,{},1/60);truck.updateMatrixWorld(true)
+      const fixed=brake.matrixWorld.clone(),before=wheel.matrixWorld.clone()
+      contact.spin=2.7
+      rig.update(car,{},1/60);truck.updateMatrixWorld(true)
+      assert.ok(brake.matrixWorld.equals(fixed)&&!wheel.matrixWorld.equals(before))
+    }
+    assert.equal(belts.size,1)
+  }
+})
+
+test('SUV lenses follow the selected gear and brakes without lighting the body or cabin',async()=>{
+  for(const v of vehicles.filter(v=>v.series==='SUVs')){
+    const truck=await model(v.id),rig=importedRig(truck,v),car=new Car(),lamps={}
+    rig.body.traverse(o=>{
+      if(!o.isMesh)return
+      const {material:m,geometry:g}=o
+      if(['Brake','Lamp','Reverse','Stop strip'].includes(m.name)){
+        const a=g.index.array,p=g.attributes.position
+        assert.ok(a.length>0)
+        for(const i of a){
+          assert.ok(p.getZ(i)*(m.name==='Lamp'?-1:1)>1.55,v.id+' interior light leak')
+          if(v.id==='scorpio'&&m.name==='Brake')assert.ok(p.getY(i)>.6,'Lit bumper reflector')
+        }
+        if(m.emissiveMap)assert.equal(g.attributes.uv1.count,p.count)
+        lamps[m.name]=m
+      }
+    })
+    car.gear=1;car.speed=-1
+    rig.update(car,{},1/60);rig.setNight(1)
+    assert.ok(lamps.Lamp.emissiveIntensity>1&&lamps.Brake.emissiveIntensity>0)
+    assert.equal(lamps.Reverse.emissiveIntensity,0)
+    assert.equal(lamps['Stop strip'].emissiveIntensity,0)
+    car.gear=-1
+    rig.update(car,{brake:true},1/60)
+    assert.ok(lamps.Reverse.emissiveIntensity>1&&lamps['Stop strip'].emissiveIntensity>1)
+    const paint=rig.parts.get(v.id==='xuv'?'Shell_None':'Shell_'+v.paint)
+    assert.equal(paint.material.map.name,'Door seals')
+    assert.equal(paint.material.emissive.getHex(),0)
+    if(v.id==='lc300'){
+      const media=rig.body.getObjectByName('Shell_8 media')
+      assert.equal(media.geometry.index.count,16*3)
+      assert.equal(media.material.emissiveMap,rig.parts.get('Shell_8').material.map)
+      const {position,uv}=media.geometry.attributes
+      for(const i of media.geometry.index.array)assert.ok((uv.getX(i)-.5)*position.getX(i)>0)
+    }
+  }
+})
+
 test('Holding, pausing and resuming the winch recovers from both shoulders without a reset',()=>{
   const car=new Car(landscape(new Scene()))
   for(const station of [0,40,125])for(const side of [-6,-4,4,6]){

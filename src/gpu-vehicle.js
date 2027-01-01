@@ -103,6 +103,7 @@ export function gpuVehicle(scene,truck,renderer){
     if(source.liveEmission||['Lamp','Brake','Stop strip','Indicator','Reverse'].includes(source.name)){
       const intensity=uniform(0).onObjectUpdate(()=>source.emissiveIntensity)
       m.emissiveNode=uniform(source.emissive).mul(intensity)
+      if(source.emissiveMap)m.emissiveNode=m.emissiveNode.mul(texture(source.emissiveMap,uv(source.emissiveMap.channel)).rgb)
     }
     cache.set(source,m)
     o.material=m
