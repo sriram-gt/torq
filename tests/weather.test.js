@@ -56,6 +56,22 @@ test('Rear drive excludes both front hubs even with the axle locked',()=>{
   assert.ok(c.contacts.every(w=>w.driveTorque>0))
 })
 
+test('Rolling back under forward throttle keeps first gear until reverse is requested',()=>{
+  const car=new Car()
+  car.step({gas:1},1/120)
+  car.speed=-2
+  car.step({gas:1},1/120)
+  assert.equal(car.gear,1)
+  car.step({},1/120)
+  assert.equal(car.gear,1)
+  car.step({gas:-1},1/120)
+  assert.equal(car.gear,-1)
+  car.step({gas:1},1/120)
+  assert.equal(car.gear,-1)
+  for(let i=0;i<240&&car.speed<.5;i++)car.step({gas:1},1/120)
+  assert.ok(car.speed>=.5&&car.gear===1)
+})
+
 test('Sunken Kiln acceleration uses all five gears and falls off in saturated dirt',()=>{
   function run(wet){
     const c=new Car(),gears=new Set()

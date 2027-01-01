@@ -240,7 +240,7 @@ export function importedRig(truck,v){
       dial[1].quaternion.setFromAxisAngle(needleAxis,-arc*Math.min(1,speed/max))
     }
     brake=!!input.brake||input.gas*c.speed<0
-    reverse=c.speed<-.12||input.gas<0&&c.speed<=.12
+    reverse=c.gear<0
     signals()
   }
   return {body,wheels,parts,glass,steering,dial,update,setNight(value){night=Number(value);signals()}}

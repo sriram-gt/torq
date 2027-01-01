@@ -123,11 +123,14 @@ function share(c,w){return c.rearDrive?(w.v<0?.5:0):.25}
 function transmission(c,gas,braking,dt){
   const speed=Math.abs(c.speed), low=c.lowRange
   const range=low?setup.reduction:1
-  const reverse=c.speed<-.12||(speed<=.12&&gas<0)
   const old=c.gear
+  // A rollback or a spin is not a request for reverse. Keep a selected
+  // reverse gear while braking, then change direction at walking pace.
+  const reverse=speed<=.12?gas<0:c.speed<0&&(old<0||gas<0)
   c.shiftTime=Math.max(0,c.shiftTime-dt)
   if(speed<.12&&(!gas||braking))c.gear=0
   else if(reverse)c.gear=-1
+  else if(c.speed<-.12)c.gear=old>0||gas>0?1:0
   else{
     const top=ratios.length-1
     c.gear=clamp(c.gear,1,top)
