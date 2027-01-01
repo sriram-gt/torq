@@ -7,6 +7,7 @@ import {fitRoxxTyres} from './roxx-tyres.js'
 import {fitSuvWheels} from './suv-wheels.js'
 import {suvTrim} from './suv-trim.js'
 import {suvOptics} from './suv-optics.js'
+import {auxiliaryPointers,wranglerWheel} from './meter-pointers.js'
 
 const corners=['FL','FR','RL','RR']
 export async function loadTruck(v){
@@ -232,7 +233,7 @@ export function importedRig(truck,v){
       if((v.id==='scorpio'&&m===2)||(v.id==='fortuner'&&m===14)){
         mat.color.set(0x151c22)
       }else{
-        mat.color.set(v.id==='scorpio'?0x82d8ff:0xff4421)
+        mat.color.set(v.id==='scorpio'?0xd5d2ff:0xff4421)
         mat.map=null;mat.emissive.copy(mat.color);mat.emissiveIntensity=.72;mat.metalness=0
         mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2
       }
@@ -264,6 +265,7 @@ export function importedRig(truck,v){
     roxxLamps(parts,lenses)
   }
   if(v.id==='xuv')attachXuvWheel(parts,steering)
+  const horn=v.id==='wrangler'?wranglerWheel(parts,steering):null
   fitSuvWheels(v,parts,wheels)
   suvTrim(parts,v.id,glass)
   suvOptics(parts,v.id,lenses)
@@ -272,6 +274,7 @@ export function importedRig(truck,v){
   const beam=optics(body,v),axis=new T.Vector3(),spin=new T.Vector3(1,0,0),yaw=new T.Vector3(0,1,0),tilt=new T.Vector3(0,0,1)
   const q=new T.Quaternion(),steerAxis=new T.Vector3(0,Math.sin(v.steering?.[3]||0),Math.cos(v.steering?.[3]||0))
   const needleAxis=calibration?new T.Vector3(0,Math.sin(calibration[4]),Math.cos(calibration[4])):null
+  const secondary=auxiliaryPointers(parts,dial,v.id,needleAxis)
   let night=0,brake=false,reverse=false,speed=0,rpm=820
   function signals(){
     beam(night,brake,reverse)
@@ -300,10 +303,12 @@ export function importedRig(truck,v){
       }
     }
     steering.quaternion.setFromAxisAngle(steerAxis,-c.steer*(v.id==='polaris'?1:2.45))
+    horn?.(c.steer*2.45)
     const response=1-Math.exp(-dt*17)
     speed+=(Math.hypot(c.speed,c.slide)*3.6-speed)*response
     rpm+=(c.rpm-rpm)*response
     if(calibration){
+      secondary?.(c,night)
       const [,,,,,arc,max,redline]=calibration
       dial[0].quaternion.setFromAxisAngle(needleAxis,-arc*Math.min(1,rpm/redline))
       dial[1].quaternion.setFromAxisAngle(needleAxis,-arc*Math.min(1,speed/max))

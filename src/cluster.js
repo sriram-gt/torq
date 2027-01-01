@@ -1,5 +1,9 @@
 import * as T from 'three'
 import {telltales} from './flashers.js'
+import {MeterState,meterFamily,meterReading} from './meter-state.js'
+import {digitalMahindra,scorpioMID} from './mahindra-meters.js'
+import {toyotaMID,landCruiserDial,jeepCluster,fortunerFace} from './trail-meters.js'
+import {wranglerCabin} from './wrangler-cabin.js'
 
 // All coordinates refer to the original, metre-scaled dashboard surfaces.
 // UV and depth are computed once per vertex. The shader replaces only the
@@ -7,7 +11,9 @@ import {telltales} from './flashers.js'
 const displays={
   scorpio:[['LCD_5',.39,1.196,-.609,.148,.091,.42,'trip']],
   hilux:[['LCD_33',.375,1.220,-.900,.056,.092,.402,'trip']],
-  fortuner:[['Shell_7',.3673,1.166,-.7195,.05,.086,.416,'trip']],
+  fortuner:[['Fortuner dials',.3673,1.166,-.7195,.05,.088,.416,'trip'],
+    ['Fortuner dials',.2767,1.16,-.716,.102,.102,.416,'tach'],
+    ['Fortuner dials',.458,1.16,-.716,.102,.102,.416,'speed']],
   // All three displays share the outer face of the LC300 cluster.
   lc300:[['Shell_8',-.435,1.247,-.632,.125,.084,.353,'trip'],
     ['Shell_8',-.551,1.2194,-.6168,.096,.096,.353,'tach'],
@@ -22,8 +28,23 @@ const displays={
     ['Shell_36',-.263,.954,-.186,.039,.039,0,'roll']],
   polaris:[['Steering_17',0,1.2,-.323,.101,.101,.758,'speed']]
 }
-const tones={scorpio:'#80dfff',fortuner:'#7bb8ff',hilux:'#7dd3f7',buggy:'#fac447',xuv:'#fc805b',polaris:'#ff563f',wrangler:'#ffbb77'}
+const tones={buggy:'#fac447',polaris:'#ff563f'}
+const panels={
+  scorpio:[624,scorpioMID],xuv:[1040,digitalMahindra],
+  lc300:[576,toyotaMID,landCruiserDial],fortuner:[224,toyotaMID,fortunerFace],
+  hilux:[234,toyotaMID],wrangler:[1224,jeepCluster]
+}
 function instrument(vehicle,style){
+  const panel=panels[vehicle.id]
+  if(panel){
+    const canvas=document.createElement('canvas'),round=style==='tach'||style==='speed'
+    canvas.width=round?384:panel[0];canvas.height=384
+    const g=canvas.getContext('2d')
+    return {canvas,draw(c,d){
+      if(round)panel[2](g,d,style==='tach')
+      else panel[1](g,c,d)
+    }}
+  }
   const color=tones[vehicle.id]||'#ffeab8'
   const canvas=document.createElement('canvas'),wide=style==='wide'
   canvas.width=wide?896:384;canvas.height=384
@@ -64,11 +85,6 @@ function instrument(vehicle,style){
     bg.addColorStop(0,'#1b252e');bg.addColorStop(.64,'#070b11');bg.addColorStop(1,'#10161d')
     ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,384)
     ctx.save()
-    if(vehicle.id==='scorpio'){ctx.translate(76,0);ctx.scale(.60,1)}
-    if(vehicle.id==='lc300'&&style==='trip'){ctx.translate(54,0);ctx.scale(.72,1)}
-    if(vehicle.id==='fortuner'||vehicle.id==='hilux'){
-      ctx.translate(-48,0);ctx.scale(1.25,1)
-    }
     if(style==='pitch'||style==='roll'){
       const degrees=car[style]*180/Math.PI
       arc(192,192,183,0,2*Math.PI,'#c2b89b',6)
@@ -85,11 +101,10 @@ function instrument(vehicle,style){
       gauge(192,192,192,style==='speed'?speed:rpm,style==='tach')
     }else{
       if(wide){
-        const jeep=vehicle.id==='wrangler',x=jeep?133:163,r=jeep?146:155
+        const x=163,r=155
         for(const [cx,val,tach] of [[x,rpm,true],[896-x,speed,false]]){
           ctx.save()
           ctx.translate(cx,192)
-          if(jeep)ctx.scale(.68,1)
           gauge(0,0,r,val,tach)
           ctx.restore()
         }
@@ -163,23 +178,29 @@ function bind(o,rects,vehicle){
         metalnessFactor=0.;roughnessFactor=.92;
       }`)
   }
-  return car=>{
-    pages.forEach(({canvas,draw},i)=>{draw(car);paint.drawImage(canvas,0,i*384,atlas.width,384)})
+  return (car,data)=>{
+    pages.forEach(({canvas,draw},i)=>{draw(car,data);paint.drawImage(canvas,0,i*384,atlas.width,384)})
     texture.needsUpdate=true
   }
 }
 export function nativeCabin(rig,v){
   const rows=displays[v.id]||[],updates=[]
+  const centre=v.id==='wrangler'?wranglerCabin(rig):null
   for(const key of new Set(rows.map(r=>r[0]))){
     const o=rig.parts.get(key)
     if(!o)throw new Error('Missing factory display '+v.id+' '+key)
     updates.push(bind(o,rows.filter(r=>r[0]===key),v))
   }
-  let last=-Infinity
-  return (car,inside,now)=>{
+  let last=-Infinity,signal,revision,active,fallback
+  const factory=meterFamily(v.id)
+  return (car,inside,now,input={},night=0)=>{
     for(const o of rig.glass)o.visible=!inside
-    if(now-last<(inside?33:250))return
-    last=now
-    for(const update of updates)update(car)
+    const state=factory&&(car.meters||(fallback??=new MeterState(v.id)))
+    const flags=+!!car.hazardLit+2*!!input.brake+4*!!car.locked+8*!!car.lowRange+16*!!car.rearDrive
+    if(now-last<(inside?33:250)&&signal===flags&&state?.revision===revision&&active===inside)return
+    signal=flags;revision=state?.revision;last=now;active=inside
+    const data=state&&meterReading(car,state,night,!!input.brake)
+    centre?.(car,data,now,inside)
+    for(const update of updates)update(car,data)
   }
 }

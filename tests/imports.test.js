@@ -3,6 +3,7 @@ import test from 'node:test'
 import {readFile} from 'node:fs/promises'
 import {PerspectiveCamera,Raycaster,Scene,Vector3} from 'three'
 import {importedRig} from '../src/imported-rig.js'
+import {offRoadButton,wheelButton} from '../src/meter-controls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 globalThis.location={search:'?vehicle=scorpio&trail=mesa'}
@@ -131,6 +132,74 @@ test('The XUV700 tailgate hides its liner and seat inserts face the passenger',a
     const ray=new Raycaster(eye,new Vector3(...point).sub(eye).normalize())
     const [surface]=ray.intersectObject(rig.parts.get('Shell_39'))
     assert.ok(surface.face.normal.z<-.85)
+  }
+})
+
+test('Wrangler keeps the instrument binnacle fixed while the wheel, switch bank and horn badge turn',async()=>{
+  const v=vehicles.find(v=>v.id==='wrangler')
+  const truck=await model(v.id),rig=importedRig(truck,v),car=new Car()
+  const shell=rig.parts.get('Shell_16'),rim=rig.parts.get('Steering_16')
+  const cap=rig.body.getObjectByName('Wrangler horn pad')
+  assert.equal(rim.geometry.attributes.position.count,1490*3)
+  assert.equal(rim.parent,rig.steering)
+  assert.equal(cap.geometry.attributes.position.count,60)
+  assert.notEqual(cap.material.map,shell.material.map)
+  for(const part of [shell,rim,cap]){
+    assert.equal(part.material.aoMap,null)
+    assert.equal(part.material.emissiveMap,part.material.map)
+    assert.ok(part.material.color.r>=1)
+  }
+  globalThis.document={createElement:()=>({getContext:()=>({})})}
+  try{nativeCabin(rig,v)}finally{delete globalThis.document}
+  const display=rig.body.getObjectByName('Wrangler Off Road Pages')
+  assert.ok(display.material.map.isCanvasTexture)
+  assert.ok(shell.material.dashboard&&!rim.material.dashboard)
+  const pad=rig.steering.getObjectByName('Wrangler · Switch marks')
+  assert.ok(pad)
+  rig.update(car,{},.1);truck.updateMatrixWorld(true)
+  const start=[shell,display,rim,pad].map(o=>o.matrixWorld.clone())
+  car.steer=.39
+  rig.update(car,{},.1);truck.updateMatrixWorld(true)
+  assert.ok(shell.matrixWorld.equals(start[0])&&display.matrixWorld.equals(start[1]))
+  assert.ok(!rim.matrixWorld.equals(start[2])&&!pad.matrixWorld.equals(start[3]))
+  assert.equal(cap.material.map.rotation,.39*2.45)
+  assert.equal(shell.material.map.rotation,0)
+  const camera=new PerspectiveCamera(58,16/9,.05,100)
+  camera.position.copy(rig.body.localToWorld(new Vector3(...v.eye.slice(0,3))))
+  camera.lookAt(display.getWorldPosition(new Vector3()))
+  camera.updateMatrixWorld()
+  const rect={left:8,top:20,width:1600,height:900}
+  function project(object,x,y,z){
+    const p=object.localToWorld(new Vector3(x,y,z)).project(camera)
+    return [rect.left+(1+p.x)*800,rect.top+(1-p.y)*450]
+  }
+  const key=project(rig.steering,-.113,-.023,.015)
+  assert.equal(wheelButton(v.id,rig.steering,camera,rect,...key),'down')
+  const ray=new Raycaster()
+  for(const layer of [0,1]){
+    display.layers.set(layer)
+    for(let i=0;i<3;i++){
+      const pt=project(display,-.09,(.5-(100+i*39)/288)*.116,0)
+      assert.equal(offRoadButton(ray,display,camera,rect,...pt),'tab'+i)
+    }
+    assert.equal(offRoadButton(ray,display,camera,rect,...project(display,.06,0,0)),undefined)
+  }
+})
+
+test('Toyota fuel and coolant needles follow separate sender values on their original pivots',async()=>{
+  for(const id of ['hilux','fortuner']){
+    const rig=importedRig(await model(id),vehicles.find(v=>v.id===id))
+    const c=new Car()
+    c.meters={coolant:63,remaining:60,capacity:80}
+    const heat=rig.body.getObjectByName('Coolant temperature'),fuel=rig.body.getObjectByName('Fuel level')
+    rig.update(c,{},.1)
+    const before=[heat.quaternion.clone(),fuel.quaternion.clone()]
+    c.meters.coolant=99
+    rig.update(c,{},.1)
+    assert.ok(!heat.quaternion.equals(before[0])&&fuel.quaternion.equals(before[1]))
+    c.meters.remaining=8
+    rig.update(c,{},.1)
+    assert.ok(!fuel.quaternion.equals(before[1]))
   }
 })
 

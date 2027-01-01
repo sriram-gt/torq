@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {clamp,road,checkpoints} from './world.js'
 import {trail} from './catalog.js'
+import {digitalMahindra} from './mahindra-meters.js'
+import {MeterState,meterReading} from './meter-state.js'
 
 const ice='#9ce5ff',white='#f5f9ff',teal='#5bd7ff',gold='#ffb450'
 const degree=180/Math.PI
@@ -37,61 +39,6 @@ function field(g,w,h){
   g.fillRect(0,0,w,h)
 }
 
-function gauge(g,x,value,max,steps,label){
-  const y=200,start=.77*Math.PI,sweep=1.46*Math.PI
-  const angle=start+sweep*clamp(value/max)
-  const glow=g.createRadialGradient(x,y,16,x,y,160)
-  glow.addColorStop(0,'#075399')
-  glow.addColorStop(.6,'#062450')
-  glow.addColorStop(1,'#020616')
-  g.beginPath();g.arc(x,y,158,0,2*Math.PI);g.fillStyle=glow;g.fill()
-  arc(g,x,y,157,start,start+sweep,'#33608d',10)
-  arc(g,x,y,157,start,angle,teal,10)
-  arc(g,x,y,149,start,start+sweep,white,2)
-  const redline=max===6
-  if(redline)arc(g,x,y,154,start+sweep*.75,start+sweep,'#f34333',6)
-  for(let i=0;i<=steps*5;i++){
-    const f=i/(steps*5),a=start+sweep*f,c=Math.cos(a),s=Math.sin(a)
-    const major=i%5===0,ink=redline&&f>=.75?'#ff5146':major?white:ice,r=major?124:134
-    g.beginPath();g.moveTo(x+144*c,y+144*s);g.lineTo(x+r*c,y+r*s)
-    g.strokeStyle=ink;g.lineWidth=major?5:2;g.stroke()
-    if(major)text(g,Math.round(f*max),x+103*c,y+103*s,23,ink)
-  }
-  text(g,redline?value.toFixed(1):Math.round(value),x,y,redline?49:54)
-  text(g,label,x,y+52,20,ice,500)
-  g.save();g.translate(x,y);g.rotate(angle)
-  g.beginPath();g.moveTo(148,0);g.lineTo(70,8);g.lineTo(70,-8);g.closePath()
-  g.fillStyle='#ff6e35';g.fill();g.restore()
-}
-function cluster(g,c,night,handbrake){
-  const speed=Math.hypot(c.speed,c.slide)*3.6
-  const gear=c.gear<0?'R':c.gear?'D'+c.gear:'N'
-  field(g,960,384)
-  gauge(g,186,c.rpm/1000,6,6,'×1000 rpm')
-  gauge(g,774,speed,200,10,'km/h')
-  text(g,gear+'   '+c.range,480,48,36,ice)
-  text(g,Math.round(speed),480,166,122)
-  text(g,'km/h',480,247,31,white,500)
-  g.fillStyle='#244168';g.fillRect(390,283,180,2)
-  text(g,c.line?'WINCH':c.locked?'LOCKED':c.lowRange?'LOW RANGE':'THAR  ROXX',480,326,27,c.line||c.locked||c.lowRange?gold:ice)
-  if(handbrake){
-    arc(g,358,274,19,0,Math.PI*2,'#ff4538',4)
-    text(g,'P',358,275,27,'#ff4538')
-  }
-  if(night>.45){
-    arc(g,606,276,16,-Math.PI/2,Math.PI/2,'#52e593',4)
-    g.fillStyle='#52e593';g.fillRect(602,260,4,32)
-    for(let k=-1;k<=1;k++){
-      g.beginPath();g.moveTo(597,276+9*k);g.lineTo(577,283+9*k);g.stroke()
-    }
-  }
-  if(c.hazardLit)for(const side of [-1,1]){
-    g.save();g.translate(480+side*131,49);g.scale(side,1)
-    g.beginPath();g.moveTo(20,0);g.lineTo(-2,-18);g.lineTo(-2,-8);g.lineTo(-20,-8)
-    g.lineTo(-20,8);g.lineTo(-2,8);g.lineTo(-2,18);g.closePath()
-    g.fillStyle='#62ff88';g.fill();g.restore()
-  }
-}
 
 // The compass points to the next checkpoint. It never draws an ideal line.
 function terrain(g,c){
@@ -139,7 +86,7 @@ function terrain(g,c){
 export function roxxInstruments(){
   const dash=display('ROXX · Driver display',960,384)
   const centre=display('ROXX · Terrain monitor',960,432)
-  let clusterTime=-Infinity,screenTime=-Infinity,flash=false,brake=false
+  let clusterTime=-Infinity,screenTime=-Infinity,flash=false,brake=false,revision,active,fallback
   function dim(display,night){
     if(!night)return
     const g=display.ctx
@@ -149,11 +96,12 @@ export function roxxInstruments(){
   return {
     dash:dash.material,centre:centre.material,
     update(c,inside,now,night,handbrake){
-      if(now-clusterTime>=(inside?33:350)||flash!==!!c.hazardLit||brake!==handbrake){
+      const state=c.meters||(fallback??=new MeterState('roxx'))
+      if(now-clusterTime>=(inside?33:350)||flash!==!!c.hazardLit||brake!==handbrake||revision!==state.revision||active!==inside){
+        revision=state.revision;active=inside
         flash=!!c.hazardLit
         brake=handbrake
-        cluster(dash.ctx,c,night,handbrake)
-        dim(dash,night)
+        digitalMahindra(dash.ctx,c,meterReading(c,state,night,handbrake))
         dash.map.needsUpdate=true
         clusterTime=now
       }

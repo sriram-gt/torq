@@ -33,6 +33,25 @@ export function disk(parent,m,x,y,z,r,d,n=32){
 export function panel(parent,m,x,y,z,w,h){
   return piece(parent,new T.PlaneGeometry(w,h),m,x,y,z)
 }
+// Flatten groups with local rotations into a single draw per finish.
+// Call this on rigid pieces only, leaving their parent pivot intact.
+export function combine(root){
+  root.updateWorldMatrix(true,true)
+  const local=new T.Matrix4().copy(root.matrixWorld).invert()
+  const sets=new Map()
+  root.traverse(o=>{
+    if(!o.isMesh)return
+    const geometry=o.geometry.index?o.geometry.toNonIndexed():o.geometry
+    geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(local,o.matrixWorld))
+    if(!sets.has(o.material))sets.set(o.material,[])
+    sets.get(o.material).push(geometry)
+  })
+  root.clear()
+  for(const [m,parts] of sets){
+    const mesh=piece(root,mergeGeometries(parts),m,0,0,0)
+    mesh.name=m.name
+  }
+}
 // Collapse static trim by material, preserving pivots for animated controls.
 export function batch(parent){
   const sets=new Map()
