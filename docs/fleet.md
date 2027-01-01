@@ -5,7 +5,7 @@ The garage reads one vehicle at a time. The following IDs can be used with `?veh
 | ID | Supplied file | Instrument integration |
 | --- | --- | --- |
 | scorpio | 2022_mahindra_scorpio-n.glb | Original dial faces and rotating needle assemblies, live centre LCD |
-| roxx | mahindra_-_thar_roxx.glb | Fitted right-hand-drive cabin and instrument pod for the exterior model |
+| roxx | mahindra_-_thar_roxx.glb | Right-hand-drive cabin with twin digital screens, a working steering wheel, pedals and selectors |
 | xuv | 2022-mahindra-xuv700.zip | Wide digital panel |
 | lc300 | 2022_toyota_land_cruiser_300_vx.r.glb | Speed, revs and centre display on the cluster |
 | fortuner | toyota_fortuner_2021.glb | Original needles and centre display |
@@ -19,6 +19,8 @@ The garage reads one vehicle at a time. The following IDs can be used with `?veh
 All source files came from the local collection. The [Willys Jeep licence](BLENDSWAP_LICENSE.txt) credits Jay-Artist. Check redistribution rights for the other source models before publishing. Torq uses local copies and has no runtime dependency on Downloads.
 
 ## Rig and calibration
+
+The Thar ROXX model arrived with an exterior shell. Its [fitted cabin](roxx-cabin.jpg) is a Three.js reconstruction. The instrument panel reads vehicle speed, revs, gear, transfer range and hazard state. The separate terrain monitor shows the heading to the next checkpoint, distance, pitch and roll. Try the [driver's seat](http://127.0.0.1:43185/?vehicle=roxx&trail=pine&view=cabin) or [instrument view](http://127.0.0.1:43185/?vehicle=roxx&trail=pine&view=dash).
 
 The packaged GLBs are centred between the axles, scaled to metres and oriented toward negative Z. The body shell, wheel groups, steering components where separable and analogue needles have independent pivots. Geometry is quantized and compressed. The vehicle measurements and gameplay parameters are in [fleet.js](../src/fleet.js). The standalone `4x4_independent_rh_front_suspension.glb` supplies the front assemblies for the Scorpio-N, XUV700, Fortuner, Hilux and Land Cruiser. The right corner is mirrored for the left. Travel follows the simulated hubs. Linkages move as a group.
 

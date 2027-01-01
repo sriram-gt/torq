@@ -1,12 +1,12 @@
 import {coat,group,box,oval,rim,disk,panel,batch} from './cabin-parts.js'
 import {vehicle} from './catalog.js'
 import {instruments} from './instruments.js'
+import {roxxCabin} from './roxx-cabin.js'
 
 const race=vehicle.id==='viper',pickup=vehicle.id==='gannet'
 const roxx=vehicle.id==='roxx'
-const X=roxx?.427:-.427
+const X=-.427
 const palettes={
-  roxx:[0xf6bb62,0x57372c],
   kestrel:[0xeba126,0x694937],
   gannet:[0x3ed0cb,0x263a47],
   viper:[0xff3721,0x251e24]
@@ -58,7 +58,7 @@ function modernCabin(root){
       box(console,accent,x,-.128,.048,.002,.008,.002,0)
     }
   }
-  panel(dash,badge,roxx?-.505:.505,1.486,face+.034,.188,.041)
+  panel(dash,badge,.505,1.486,face+.034,.188,.041)
   const needles=[]
   if(!race){
     for(const x of [-.718,.33,.695]){
@@ -169,31 +169,14 @@ function modernCabin(root){
 }
 
 export function buildCabin(body){
+  if(roxx)return roxxCabin(body)
   const root=group(body)
   root.name=vehicle.name+' cabin'
-  if(roxx){
-    root.scale.set(.96,.85,.95)
-    root.position.set(0,.02,-.077)
-    const seats=group(body)
-    seats.position.copy(root.position);seats.scale.copy(root.scale)
-    const seat=coat(0x714637),rubber=coat(0x17191b)
-    box(seats,rubber,0,1.24,1.63,1.42,.65,.19,.06)
-    for(const x of [-.47,0,.47])box(seats,seat,x,1.624,1.63,.31,.205,.155,.04)
-    for(const x of [-.427,.427]){
-      box(seats,seat,x,.85,.34,.517,.16,.55,.064)
-      box(seats,seat,x,1.16,.603,.52,.72,.147,.07)
-      box(seats,seat,x,1.647,.637,.325,.232,.145,.047)
-      box(root,rubber,Math.sign(x)*.86,1.12,.513,.097,.68,2.45,.03)
-    }
-    batch(seats)
-    box(root,rubber,0,.609,.45,1.79,.093,2.49,.04)
-  }
   const {wheel,update}=modernCabin(root)
   batch(wheel)
   const glazing=[]
-  body.traverse(o=>{if(o.material?.name==='Tint'||roxx&&o.name==='Shell_2')glazing.push(o)})
+  body.traverse(o=>{if(o.material?.name==='Tint')glazing.push(o)})
   return (c,inside,now,input)=>{
-    if(roxx)root.visible=inside
     for(const pane of glazing)pane.visible=!inside
     wheel.rotation.z=-c.steer*1.62
     update(c,inside,now,input)
