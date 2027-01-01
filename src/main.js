@@ -1,4 +1,5 @@
 import {loadTruck} from './imported-rig.js'
+import {flashers} from './flashers.js'
 import {nativeCabin} from './cluster.js'
 import {ImageLoader} from 'three'
 import {Car,checkpoints} from './sim.js'
@@ -119,6 +120,10 @@ const wetFinish=applyFinishes(truck)
 const cabin=vehicle.imported&&vehicle.id!=='roxx'?nativeCabin(rig,vehicle):buildCabin(rig.body)
 const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
+const signals=flashers(rig.body,vehicle.id)
+const hazardButton=$('hazards')
+hazardButton.hidden=!signals
+car.hazards=car.hazardLit=false
 const wipe=windshield(rig.body,vehicle.id,undefined,!!gfx.refraction)
 scene.userData.windshield=wipe?.film
 const precipitation=winter?snowfall(scene,trail.id==='summit'):rainfall(scene)
@@ -244,6 +249,13 @@ function zoom(amount){
 canvas.addEventListener('wheel',e=>zoom(e.deltaY*.001))
 const actions={
   garage,
+  hazards(){
+    if(!signals||paused||inspecting)return
+    signals.toggle(car)
+    hazardButton.setAttribute('aria-pressed',String(car.hazards))
+    hazardButton.title=car.hazards?'Switch hazards off (J)':'Switch hazards on (J)'
+    idle=0
+  },
   bearing(){if(trail.km&&!paused&&!inspecting)bearing()},
   pause(){if(picker.open)picker.close();else if(inspecting)inspect();else if(!car.finished)menu(!paused)},
   inspect,
@@ -293,6 +305,7 @@ function changeView(mode){
 $('unhook').onclick=actions.unhook
 $('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
+hazardButton.onclick=actions.hazards
 for(const [id,action] of Object.entries({rain:'rain',time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
   $(id).onclick=actions[action]
 }
@@ -357,6 +370,10 @@ function frame(now){
   else if(previous!==car.gate&&(!trail.km||car.gate%5===0))notice('Checkpoint '+car.gate+' cleared')
   if(car.blockedRock&&blocked!==car.blockedRock&&!car.mount){
     notice(scrambler||car.blockedRock.step>stepLimit(vehicle)?'Step too high for this vehicle':car.lowRange?'Approach below 12 km/h':'Select 4L for rock crawling')
+  }
+  if(signals){
+    signals.update(car,dt)
+    hazardButton.classList.toggle('lit',car.hazardLit)
   }
   rig.update(car,cmd,dt)
   cabin(car,view.mode===4||view.mode===6,now,cmd)

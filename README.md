@@ -105,6 +105,8 @@ Follow the yellow line on the rotating map. The flag gives the straight-line dis
 
 ## Controls
 
+Press **J** or tap the warning triangle for hazard lights on the Scorpio-N, Thar ROXX, XUV700, Land Cruiser, Hilux, Fortuner and Wrangler. All four lamps flash together with the dash indicators. The switch stays hidden on the open vehicles.
+
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |

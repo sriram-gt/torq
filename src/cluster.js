@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {telltales} from './flashers.js'
 
 // All coordinates refer to the original, metre-scaled dashboard surfaces.
 // UV and depth are computed once per vertex. The shader replaces only the
@@ -94,6 +95,7 @@ function instrument(vehicle,style){
       }
       const cx=canvas.width/2
       text(gear+'    '+car.range,cx,61,40,color)
+      if(car.hazardLit)telltales(ctx,cx,46,wide?123:136)
       ctx.fillStyle=color;ctx.fillRect(cx-(wide?96:156),82,wide?192:312,3)
       text(Math.round(speed),cx,215,wide?96:128)
       text('km/h',cx,261,32,color)

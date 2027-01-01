@@ -74,6 +74,10 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 @media(pointer:coarse){#switches kbd{display:none}#switches button{padding:9px 12px}}
 @media(max-width:560px){#terrain{top:96px}#toast{top:32%}.stage{gap:3px}}
 #time{color:var(--gold)}
+#hazards{color:#ff9782}
+#hazards[aria-pressed=true]{border-color:#ff8e63;background:#5c1d16e8}
+#hazards.lit{background:#d63922;color:white;box-shadow:0 0 15px #fd562966}
+@media(prefers-reduced-motion:reduce){#hazards.lit{background:#5c1d16e8;box-shadow:none}}
 #time[aria-pressed=false] .moon,#time[aria-pressed=true] .sun{display:none}
 #time[aria-pressed=true]{color:#bcdbff;background:#121d2bc9}
 #options{display:grid;grid-template-columns:1fr 2fr;gap:8px}
