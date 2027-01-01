@@ -144,7 +144,7 @@ function setCabin(){
     $('photoHint').textContent=name+'    /    '+guide
   }
   gfx.cabin(inside,inspecting?0:view.mode)
-  cabin(car,inside,performance.now())
+  cabin(car,inside,performance.now(),{},phase)
   recovery?.update(inspecting)
 }
 await loading('Preparing vehicle and trail…')
@@ -376,7 +376,7 @@ function frame(now){
     hazardButton.classList.toggle('lit',car.hazardLit)
   }
   rig.update(car,cmd,dt)
-  cabin(car,view.mode===4||view.mode===6,now,cmd)
+  cabin(car,view.mode===4||view.mode===6,now,cmd,phase)
   recovery?.update(false)
   effects.update(car,dt)
   scene.userData.tide?.(dt)

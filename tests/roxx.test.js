@@ -67,6 +67,10 @@ test('ROXX glass, wheel, displays and hazard control share a single fitted cabin
   const driver=cabin.getObjectByName('ROXX · Driver display')
   const screen=cabin.getObjectByName('ROXX · Terrain monitor')
   const lamp=cabin.getObjectByName('ROXX · Hazard switch')
+  const lighting=cabin.getObjectByName('ROXX · Light guides')
+  const buckle=cabin.getObjectByName('ROXX · Belt release')
+  assert.ok(cabin.getObjectByName('ROXX · Perforated hide').material.bumpMap)
+  assert.notEqual(lamp.material,buckle.material)
   const c=new Car()
   c.gear=3;c.speed=15;c.steer=.37;c.hazardLit=true
   update(c,true,1000,{gas:.55})
@@ -77,6 +81,7 @@ test('ROXX glass, wheel, displays and hazard control share a single fitted cabin
   assert.equal(wheel.rotation.z,-.37*2.45)
   assert.ok(labels.includes(54)&&labels.includes('PINE DIVIDE')&&labels.includes('D3   4H'))
   assert.ok(lamp.material.emissiveIntensity>1)
+  const day=lighting.material.emissiveIntensity,belt=buckle.material.emissiveIntensity
   const version=driver.material.map.version
   update(c,true,1010)
   assert.equal(driver.material.map.version,version)
@@ -84,6 +89,10 @@ test('ROXX glass, wheel, displays and hazard control share a single fitted cabin
   update(c,false,1015)
   assert.ok(driver.material.map.version>version)
   assert.ok(lamp.material.emissiveIntensity<.1)
+  assert.equal(buckle.material.emissiveIntensity,belt)
+  update(c,false,1020,{brake:true},1)
+  assert.ok(labels.includes('P'))
+  assert.ok(lighting.material.emissiveIntensity>day)
   assert.equal(parts.get('Shell_5').visible,true)
   assert.equal(driver.material.map.colorSpace,T.SRGBColorSpace)
   assert.equal(screen.material.map.colorSpace,T.SRGBColorSpace)

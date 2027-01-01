@@ -20,6 +20,8 @@ All source files came from the local collection. The [Willys Jeep licence](BLEND
 
 ## Rig and calibration
 
+The [ROXX wheels](roxx-tyres.jpg) retain the original spoke faces. A continuous casing replaces the split rubber on each wheel and the tailgate spare. Brake calipers turn with the steering knuckles. The [cabin](roxx-cabin.jpg) has dimming screens, a [night view](roxx-night.jpg), live tilt indicators and [perforated seat trim](roxx-seats.jpg). Climate and audio buttons are decorative.
+
 The Thar ROXX model arrived with an exterior shell. Its [fitted cabin](roxx-cabin.jpg) is a Three.js reconstruction. The instrument panel reads vehicle speed, revs, gear, transfer range and hazard state. The separate terrain monitor shows the heading to the next checkpoint, distance, pitch and roll. Try the [driver's seat](http://127.0.0.1:43185/?vehicle=roxx&trail=pine&view=cabin) or [instrument view](http://127.0.0.1:43185/?vehicle=roxx&trail=pine&view=dash).
 
 The packaged GLBs are centred between the axles, scaled to metres and oriented toward negative Z. The body shell, wheel groups, steering components where separable and analogue needles have independent pivots. Geometry is quantized and compressed. The vehicle measurements and gameplay parameters are in [fleet.js](../src/fleet.js). The standalone `4x4_independent_rh_front_suspension.glb` supplies the front assemblies for the Scorpio-N, XUV700, Fortuner, Hilux and Land Cruiser. The right corner is mirrored for the left. Travel follows the simulated hubs. Linkages move as a group.

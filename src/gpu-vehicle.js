@@ -100,7 +100,7 @@ export function gpuVehicle(scene,truck,renderer){
     if(source.dashboard)instrumentMaterial(m,source.dashboard)
     if(source.tireLoad)rubber(m,source.tireLoad)
     if(source.panelCoating||source.surfaceDetail)finishMaterial(m,source)
-    if(['Lamp','Brake','Stop strip','Indicator','Reverse'].includes(source.name)){
+    if(source.liveEmission||['Lamp','Brake','Stop strip','Indicator','Reverse'].includes(source.name)){
       const intensity=uniform(0).onObjectUpdate(()=>source.emissiveIntensity)
       m.emissiveNode=uniform(source.emissive).mul(intensity)
     }

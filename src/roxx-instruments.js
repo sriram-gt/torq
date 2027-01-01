@@ -63,7 +63,7 @@ function gauge(g,x,value,max,steps,label){
   g.beginPath();g.moveTo(148,0);g.lineTo(70,8);g.lineTo(70,-8);g.closePath()
   g.fillStyle='#ff6e35';g.fill();g.restore()
 }
-function cluster(g,c){
+function cluster(g,c,night,handbrake){
   const speed=Math.hypot(c.speed,c.slide)*3.6
   const gear=c.gear<0?'R':c.gear?'D'+c.gear:'N'
   field(g,960,384)
@@ -74,6 +74,17 @@ function cluster(g,c){
   text(g,'km/h',480,247,31,white,500)
   g.fillStyle='#244168';g.fillRect(390,283,180,2)
   text(g,c.line?'WINCH':c.locked?'LOCKED':c.lowRange?'LOW RANGE':'THAR  ROXX',480,326,27,c.line||c.locked||c.lowRange?gold:ice)
+  if(handbrake){
+    arc(g,358,274,19,0,Math.PI*2,'#ff4538',4)
+    text(g,'P',358,275,27,'#ff4538')
+  }
+  if(night>.45){
+    arc(g,606,276,16,-Math.PI/2,Math.PI/2,'#52e593',4)
+    g.fillStyle='#52e593';g.fillRect(602,260,4,32)
+    for(let k=-1;k<=1;k++){
+      g.beginPath();g.moveTo(597,276+9*k);g.lineTo(577,283+9*k);g.stroke()
+    }
+  }
   if(c.hazardLit)for(const side of [-1,1]){
     g.save();g.translate(480+side*131,49);g.scale(side,1)
     g.beginPath();g.moveTo(20,0);g.lineTo(-2,-18);g.lineTo(-2,-8);g.lineTo(-20,-8)
@@ -110,27 +121,45 @@ function terrain(g,c){
   const condition=depth>.01?'FORD  '+Math.round(100*depth)+' cm':c.weather?.rain>.02?'RAIN':c.range+'    '+(c.locked?'LOCKED':'OPEN')
   text(g,condition,355,344,34,gold,600,'left')
   g.fillStyle='#274467';g.fillRect(671,111,2,280)
-  for(const [label,value,y] of [['PITCH',c.pitch,139],['ROLL',c.roll,293]]){
-    text(g,label,798,y,30,ice,500)
-    text(g,Math.round(value*degree)+'°',798,y+62,62)
+  for(const [label,value,y] of [['PITCH',c.pitch,122],['ROLL',c.roll,274]]){
+    const ink=Math.abs(value)>.4?gold:teal
+    text(g,label,815,y,27,ice,500)
+    text(g,Math.round(value*degree)+'°',815,y+46,52)
+    // The level mark stays horizontal while the chassis line tilts.
+    g.save();g.translate(815,y+94)
+    g.fillStyle='#5886a8'
+    for(let i=-4;i<=4;i++)g.fillRect(i*24-2,-4,4,i%2?8:12)
+    g.rotate(-value)
+    g.fillStyle=ink;g.fillRect(-64,-3,128,6)
+    g.fillRect(-4,-12,8,12)
+    g.restore()
   }
 }
 
 export function roxxInstruments(){
   const dash=display('ROXX · Driver display',960,384)
   const centre=display('ROXX · Terrain monitor',960,432)
-  let clusterTime=-Infinity,screenTime=-Infinity,flash=false
+  let clusterTime=-Infinity,screenTime=-Infinity,flash=false,brake=false
+  function dim(display,night){
+    if(!night)return
+    const g=display.ctx
+    g.fillStyle='rgba(0,6,17,'+(.19*night)+')'
+    g.fillRect(0,0,960,432)
+  }
   return {
     dash:dash.material,centre:centre.material,
-    update(c,inside,now){
-      if(now-clusterTime>=(inside?33:350)||flash!==!!c.hazardLit){
+    update(c,inside,now,night,handbrake){
+      if(now-clusterTime>=(inside?33:350)||flash!==!!c.hazardLit||brake!==handbrake){
         flash=!!c.hazardLit
-        cluster(dash.ctx,c)
+        brake=handbrake
+        cluster(dash.ctx,c,night,handbrake)
+        dim(dash,night)
         dash.map.needsUpdate=true
         clusterTime=now
       }
       if(now-screenTime>=(inside?80:500)){
         terrain(centre.ctx,c)
+        dim(centre,night)
         centre.map.needsUpdate=true
         screenTime=now
       }
