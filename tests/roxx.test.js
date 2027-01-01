@@ -13,6 +13,40 @@ const {importedRig}=await import('../src/imported-rig.js')
 const {vehicle}=await import('../src/catalog.js')
 const {Car}=await import('../src/sim.js')
 
+test('ROXX tyres cover both shoulders through a full revolution and follow the correct pivots',async()=>{
+  const data=await readFile('assets/roxx.glb')
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
+    data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'')
+  const rig=importedRig(scene,vehicle)
+  const tyres=scene.getObjectsByProperty('name','ROXX all-terrain tyre')
+  assert.equal(tyres.length,5)
+  const tyre=tyres[0]
+  assert.ok(tyres.every(t=>t.geometry===tyre.geometry&&t.material.depthWrite&&!t.material.transparent))
+  const ray=new T.Raycaster(),normal=new T.Vector3()
+  // Test the shared casing in isolation. A wheel arch must never hide a gap.
+  const rubber=new T.Mesh(tyre.geometry,tyre.material)
+  for(let i=0;i<72;i++)for(const x of [-.113,0,.113]){
+    const angle=2*Math.PI*i/72
+    normal.set(0,Math.cos(angle),Math.sin(angle))
+    ray.ray.origin.copy(normal).multiplyScalar(.50).setX(x)
+    ray.ray.direction.copy(normal).negate()
+    const hit=ray.intersectObject(rubber,false)[0]
+    assert.ok(hit&&hit.distance<.13&&hit.distance>=.105,'Missing tread at '+x+' / '+i)
+  }
+  const c=new Car()
+  c.contacts.forEach((w,i)=>{w.compression=.04*i;w.spin=i+1;w.steer=i<2?.37:0})
+  rig.update(c,{},1/60)
+  scene.updateMatrixWorld()
+  for(const wheel of rig.wheels){
+    assert.equal(wheel.getObjectByName(tyre.name).parent,wheel)
+    assert.equal(wheel.parent.getObjectByName('ROXX axle end').parent,wheel.parent)
+    assert.equal(wheel.parent.getObjectByName(wheel.name+'_9').parent,wheel.parent)
+    const center=wheel.getObjectByName(wheel.name+'_16').geometry.boundingBox.getCenter(new T.Vector3())
+    assert.ok(Math.hypot(center.y,center.z)<.0001)
+  }
+  assert.ok(rig.body.getObjectByName(tyre.name))
+})
+
 test('ROXX glass, wheel, displays and hazard control share a single fitted cabin',async()=>{
   const data=await readFile('assets/roxx.glb')
   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(

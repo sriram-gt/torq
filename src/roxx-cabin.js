@@ -339,14 +339,14 @@ function cabinTrim(root,m,label){
 
 // The supplied shell uses an opaque inward-facing liner immediately behind
 // the windscreen. Remove the four faces and the inner seam after wiper
-// removal. The factory tint remains translucent from outside the cabin.
+// and fixed tyre removal. The factory tint remains translucent from outside.
 // The shared shell material also carries bumper, sill and mirror details.
 function openWindscreen(shell){
   if(!shell)return
   const g=shell.geometry,idx=g.index.array
   const visible=new idx.constructor(idx.length-36)
   let first=0,offset=0
-  for(const [start,end] of [[17833,17839],[24596,24598],[24610,24614]]){
+  for(const [start,end] of [[7748,7754],[14511,14513],[14525,14529]]){
     if(end*3>idx.length)throw Error('Check ROXX windscreen face ranges')
     visible.set(idx.subarray(first,start*3),offset)
     offset+=start*3-first
