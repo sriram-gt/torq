@@ -2,6 +2,7 @@ import * as T from 'three'
 import {features} from './lines.js'
 import {boulders} from './boulders.js'
 import {deadfall} from './deadfall.js'
+import {formations} from './terrain-formations.js'
 import {trail,forest,coast,winter} from './catalog.js'
 import {road,dir,random,base} from './world.js'
 import {ground} from './surfaces.js'
@@ -56,6 +57,7 @@ export function hazards(scene,obstacles,contacts,stone){
       }
     }
   }
+  formations(scene,obstacles,contacts,logs)
   logs.build()
   boulders(scene,obstacles,contacts,rock,(x,s,y,r,h,t)=>{
     obj.position.set(x,y+.07*r,-s)

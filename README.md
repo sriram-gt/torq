@@ -22,6 +22,8 @@ Press **G** to choose from 14 vehicles in four groups. **V** opens the driver's 
 
 ## Offroad
 
+On **Cedar Basin**, the river bends freeze unevenly. Crossing the blue ice shortens the turn, while the timbered bank offers grip. On **Fir Summit**, wind piles snow across the trail. Deep, bright drifts compress under load and slow the tyres. The terrain display reports the deepest snow under a wheel and warns when any wheel reaches ice.
+
 Open [Offroad](http://127.0.0.1:43185/?mode=offroad) and pick a line. The map shows contours, streams and the bearing to your next checkpoint. Press **H** or tap the map for a brief marker. Intermediate checkpoints allow a 12 m radius so you can pick your own way past a boulder, take the bank or ford the stream. The finish has a marked gate.
 
 On [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler), look for shallow gravel bars, fast bends and dry terraces between crossings. The depth readout shows the deepest wheel. Try the wide-tyred Mountain Buggy on soft ground, then take the heavier Land Cruiser through a cross-current. The garage lists the simulated running mass and handling traits of each vehicle.
@@ -41,12 +43,12 @@ On [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler), look for 
 | [Granite Pass](http://127.0.0.1:43185/?trail=granite&vehicle=wrangler) | 2.8 km | 22 | Ledges, loose scree and steep drops |
 | [Boulder Run](http://127.0.0.1:43185/?trail=ford&vehicle=wrangler) | 2.6 km | 20 | River crossings, gravel banks and boulders |
 | [Fern Gorge](http://127.0.0.1:43185/?trail=ravine&vehicle=willys) | 2.3 km | 18 | Forest creek, slick rocks and mud |
-| [Flint Stair](http://127.0.0.1:43185/?trail=flint) | 8.3 km | 65 | Rock shelves, optional rain |
-| [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet) | 8.8 km | 69 | Thaw, snow and black ice |
-| [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper) | 9.1 km | 71 | Ridgeline, optional rain |
-| [Sunken Kiln](http://127.0.0.1:43185/?trail=kiln&weather=rain) | 8.6 km | 68 | Riverbed, optional rain |
-| [Fir Summit](http://127.0.0.1:43185/?trail=summit&vehicle=gannet) | 9.6 km | 75 | Packed snow and ice |
-| [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=viper) | 9.3 km | 73 | Coastal shelves, optional rain |
+| [Flint Stair](http://127.0.0.1:43185/?trail=flint) | 8.3 km | 65 | Fractured terraces, off-camber rock spines |
+| [Cedar Basin](http://127.0.0.1:43185/?trail=cedar&vehicle=gannet) | 8.8 km | 69 | Frozen oxbows, thaw ruts and windfall |
+| [Needle Cape](http://127.0.0.1:43185/?trail=cape&vehicle=viper) | 9.1 km | 71 | Headlands, narrow saddles and banks of basalt |
+| [Sunken Kiln](http://127.0.0.1:43185/?trail=kiln&weather=rain) | 8.6 km | 68 | Forked washes, dunes and canyon walls |
+| [Fir Summit](http://127.0.0.1:43185/?trail=summit&vehicle=gannet) | 9.6 km | 75 | Windblown chutes, cornices and ice |
+| [Ebb Point](http://127.0.0.1:43185/?trail=ebb&vehicle=viper) | 9.3 km | 73 | Raised causeways, tidal pools and shingle |
 
 [Rain preview](docs/review-rain.jpg) · [Snow preview](docs/review-snow.jpg) · [Try the Kestrel wipers](http://127.0.0.1:43185/?trail=kiln&weather=rain&view=cabin)
 

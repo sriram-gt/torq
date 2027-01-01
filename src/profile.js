@@ -1,4 +1,5 @@
 import {testLine} from './lines.js'
+import {reachAt} from './terrain-reaches.js'
 // Optional, read-only counters except for the explicitly requested repeatable drive.
 // ?profile=run fixes the drawing buffer and samples 360 frames after a warmup.
 // ?profile=live keeps player control and the normal viewport.
@@ -9,10 +10,13 @@ import {dir,clamp} from './sim.js'
 export function drive(car){
   const atv=vehicle.id==='polaris',short=vehicle.base<2.3
   const look=(atv?4.3:5.3)*Math.cos(dir(car.s))
-  const target=atv?6.2:winter?5.9:short?6.2:trail.km?7:8
+  // Brake before corrugated shingle, particularly where loose banks
+  // coincide with a detour. This controls the unattended driver only.
+  const shingle=trail.id==='ebb'&&reachAt(car.s+look)?.kind==='shingle'
+  const target=shingle?5.6:atv?6.2:winter?5.9:short?6.2:trail.km?7:8
   const turn=clamp((Math.atan2(testLine(car.s+look)-car.x,look)-car.angle)*(atv?1.65:short?2.35:2.9)-(short?car.yaw*.17:0),-1,1)
-  const gas=winter||short?clamp(.21+(target-car.speed)*.55,-.4,.8):car.speed<target?1:0
-  return {turn,gas,brake:!winter&&car.speed>target+1.5}
+  const gas=winter||short||shingle?clamp(.21+(target-car.speed)*.55,-.4,.8):car.speed<target?1:0
+  return {turn,gas,brake:!winter&&!shingle&&car.speed>target+1.5}
 }
 export function makeProfiler(renderer, camera){
   const params=new URLSearchParams(location.search)

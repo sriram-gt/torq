@@ -189,7 +189,11 @@ export function hud(car,camera,now){
   const mud=car.contacts.reduce((v,w)=>v+w.mud,0)/4
   const surface=car.contacts.some(w=>w.lift>0)?'rock':surfaceAt(car.x,car.s)
   const depth=Math.max(...car.contacts.map(w=>w.depth))
-  $('surface').textContent=depth>.01?'Ford · '+Math.round(depth*100)+' cm':mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
+  const snow=Math.max(...car.contacts.map(w=>w.powder))
+  const ice=car.contacts.some(w=>w.surface==='ice')
+  $('surface').textContent=depth>.01?'Ford · '+Math.round(depth*100)+' cm':
+    ice?'Ice':snow>.025?'Snow · '+Math.round(snow*100)+' cm':
+    mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
   $('grade').textContent=Math.round(car.incline*180/Math.PI)+'°'
   $('range').lastElementChild.textContent=car.range
   $('range').setAttribute('aria-pressed',car.range!=='4H')

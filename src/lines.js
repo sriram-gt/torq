@@ -1,21 +1,22 @@
-import {trail} from './catalog.js'
+import {trail,winter} from './catalog.js'
+import {winterCover} from './terrain-reaches.js'
 import {end,finish,dir,road,smooth,random,noise,clamp} from './world.js'
 
 // The terrain, rock and trunk meshes and collision volumes all use the same
 // stations. Sectors are wide enough for a slow approach and a second line.
 const settings={
   mesa:    [32,62,108,['slab','rock','notch','wash']],
-  pine:    [27,60,94,['timber','roots','notch','rock']],
-  coast:   [23,57,92,['split','wash','rock','slab']],
-  granite: [31,46,95,['slab','notch','rock','split','slab']],
+  pine:    [27,40,66,['timber','roots','notch','snag','rock']],
+  coast:   [23,38,71,['split','wash','rock','slab']],
+  granite: [31,39,76,['slab','notch','rock','split','slab']],
   ford:    [22,42,101,['split','wash','snag','rock','bar','notch']],
   ravine:  [27,38,83,['snag','roots','split','rock','timber','wash']],
-  flint:   [28,43,100,['rock','slab','notch','split','slab']],
-  cedar:   [34,53,126,['timber','roots','snag','wash','split']],
-  cape:    [26,46,103,['notch','rock','wash','slab','split']],
-  kiln:    [37,52,131,['wash','bar','rock','split','notch']],
-  summit:  [30,44,107,['split','timber','slab','rock','notch']],
-  ebb:     [34,48,117,['bar','snag','wash','split','slab']]
+  flint:   [28,39,78,['rock','slab','notch','split','slab']],
+  cedar:   [34,43,80,['timber','roots','snag','wash','split']],
+  cape:    [26,39,87,['notch','rock','wash','slab','split']],
+  kiln:    [37,42,92,['wash','bar','rock','split','notch']],
+  summit:  [30,41,77,['split','timber','slab','rock','notch']],
+  ebb:     [34,43,89,['bar','snag','wash','split','slab']]
 }
 const [first,min,max,kinds]=settings[trail.id]
 const rng=random(41023+trail.seed)
@@ -47,7 +48,16 @@ export function splitLine(s,e=featureAt(s)){
 // Players choose their own line with unassisted steering.
 export function testLine(s){
   const e=featureAt(s)
-  return road(s)+(e?.solid?splitLine(s,e)/Math.cos(dir(s)):0)
+  if(!e?.solid)return road(s)
+  let shift=splitLine(s,e)
+  if(winter&&e.kind==='split'){
+    // On a divided line the test driver can choose the less icy bank.
+    // Leave the actual ice patch and both exits available to the player.
+    const across=e.side*e.reach
+    const cover=u=>winterCover(road(e.s)+u/Math.cos(dir(e.s)),e.s,u)
+    if(cover(across)>1.5&&cover(-across)<1.35)shift=-shift
+  }
+  return road(s)+shift/Math.cos(dir(s))
 }
 export function featureRelief(s,u){
   const e=featureAt(s)
@@ -80,10 +90,10 @@ export function longRelief(x,s,u){
   let dy=0
   switch(trail.id){
     case 'flint':dy=lane*(.17*lip+.09*noise(.9*x,.89*s))+.86*n;break
-    case 'cedar':dy=lane*(.108*Math.sin(skew*2.16)-.164*axle)+.47*n;break
+    case 'cedar':dy=lane*(.096*Math.sin(skew*2.16)-.134*axle)+.33*n;break
     case 'cape':dy=clamp(u,-3,3)*(.093*b+.089*Math.sin(.067*s))+.081*lip*lane+.38*n;break
     case 'kiln':dy=.54*n+lane*(.037*u*u+.14*Math.sin(skew*.72+u));break
-    case 'summit':dy=2.1*b+.64*n+lane*(.108*Math.cos(.81*s+1.2*u)-.11*axle);break
+    case 'summit':dy=2.1*b+.31*n+lane*(.085*Math.cos(.81*s+1.2*u)-.082*axle);break
     case 'ebb':dy=.49*b+.18*lane*Math.sin(.79*skew)*Math.cos(1.34*u)+.21*n;break
   }
   return width*dy

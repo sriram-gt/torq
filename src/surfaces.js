@@ -1,4 +1,5 @@
 import {longRelief,featureRelief} from './lines.js'
+import {influence,reachAt,reachHeight,winterCover,snowDepth} from './terrain-reaches.js'
 import {compound,relief as expeditionHeight} from './expedition.js'
 // A single material field drives the terrain shader, tire forces and debris.
 // Evaluate in world space so patches continue over both shoulders.
@@ -12,12 +13,7 @@ function band(s, a, b, blend=3) {
 // interpolate these same fields at the vertices used for wheel heights.
 export function frost(x,s,u){
   if(!winter)return 0
-  const alpine=trail.id==='summit'
-  const drift=noise(.18*x,.079*s)
-  const cold=alpine?1:smooth(-.42,.17,Math.cos(s*.0093)+drift*.26)
-  const pool=Math.cos(.033*s+.7*Math.sin(.011*s)+(alpine?0:5.2))+.19*drift
-  const ice=smooth(.44,.87,pool)*(1-smooth(2.3,4.45,Math.abs(u)+drift))
-  return cold*(1+ice)
+  return winterCover(x,s,u)
 }
 export function weightsAt(x,s,out=[0,0,0]) {
   if(trail.terrain)return compound(x,s,offset(x,s),out)
@@ -26,8 +22,11 @@ export function weightsAt(x,s,out=[0,0,0]) {
     const slope=noise(.044*s+.024*x,trail.seed+.18)+.41*n
     const basin=noise(.019*s,trail.seed+.039*x)+.24*n
     const gravel=noise(.081*s+.185,.11*x+trail.seed)+.23*n
-    const rock=smooth(.16,.73,slope+(trail.id==='flint'?.23:coast?.07:-.05))
-    const sand=smooth(.19,.67,basin+(trail.id==='kiln'?.12:forest?-.18:0))*(1-rock)
+    const z=reachAt(s),zone=influence(s,z)
+    const loose=z?.kind==='dune'||z?.kind==='lagoon'||z?.kind==='fork'
+    const shift=loose?-.42:trail.id==='flint'||z?.kind==='headland'?.19:0
+    const rock=smooth(.16,.73,slope+(trail.id==='flint'?.23:coast?.07:-.05)+shift*zone)
+    const sand=smooth(.19,.67,basin+(trail.id==='kiln'?.12:forest?-.18:0)+(loose?.76*zone:0))*(1-rock)
     out[0]=sand;out[1]=(1-sand-rock)*smooth(-.16,.51,gravel);out[2]=rock
     return out
   }
@@ -105,20 +104,36 @@ export function relief(x,s,u) {
 export function ground(x,s){
   const u=offset(x,s),d=Math.abs(u),m=smooth(3,15,d)
   if(trail.terrain)return expeditionHeight(x,s,u)
-  let h=base(s)+.13*noise(x*.61,s*.57)+.042*noise(x*2,s*2)+.21*noise(x*.19,s*.25)
-  h+=featureRelief(s,u)
-  h+=.115*clamp(d-2,0,3)-.06*Math.exp(-12*(d-1.12)**2)
+  const rough=.13*noise(x*.61,s*.57)+.042*noise(x*2,s*2)+.21*noise(x*.19,s*.25)
+  let h=base(s)+(winter?.72:1)*rough
+  const z=reachAt(s),power=influence(s,z)
+  h+=featureRelief(s,u)+reachHeight(x,s,u)
+  h+=(1-power)*(.115*clamp(d-2,0,3)-.06*Math.exp(-12*(d-1.12)**2))
   if(winter){
     const cold=frost(x,s,u),ice=clamp(cold-1)
-    h+=clamp(cold)*smooth(2.3,5.1,d)*(.56+.39*noise(x*.33,s*.24))
-    h+=.72*ice*(base(s)-h)
+    h+=snowDepth(x,s,u,cold)
+    // The glaze follows the grade. Smooth only the small bumps so a
+    // polished sidehill cannot form a sudden cliff at the thaw line.
+    h+=.33*ice*clamp(base(s)-h,-.27,.27)
+  }
+  let tide=0,strength=0
+  if(trail.id==='ebb'&&power>0&&(z.kind==='causeway'||z.kind==='lagoon')){
+    // Expose a low spine between tidal pools. Existing ocean waves and
+    // foam use these same bed elevations. Leave a route above high water.
+    const pool=z.kind==='causeway'?d:u
+    const wet=smooth(3.32,6.3,pool+.31*noise(.6*x,.43*s))
+    const sill=.84+.33*noise(.07*x,.17*s)+.15*noise(.66*x,.44*s)
+    tide=sill-2.71*wet+featureRelief(s,u)*.45
+    strength=power*(1-smooth(9,19,d))
   }
   if(coast&&u>0){
-    const drop=smooth(5.6,16+3.5*noise(1,s*.056),d)
-    return h+relief(x,s,u)+m*noise(x*.39,s*.24)-drop*(base(s)+4.7+1.9*noise(x*.19,s*.26))
+    const scarp=z?.kind==='headland'||z?.kind==='teeth'||z?.kind==='inlet'?power:0
+    const drop=smooth(5.6-2.06*scarp,16-7.4*scarp+3.5*noise(1,s*.056),d)
+    h+=m*noise(x*.39,s*.24)-drop*(base(s)+4.7+1.9*noise(x*.19,s*.26))
+  }else{
+    h+=m*(1.3+2.5*noise(x*.059,s*.055)+1.2*noise(x*.15,s*.123)+.32*noise(x*.66,s*.64))
+    h+=smooth(9,65,d)*(8+9*noise(x*.027,s*.018))
+    if(forest||coast)h+=smooth(6,47,d)*(8+8*noise(x*.047,s*.036))
   }
-  h+=m*(1.3+2.5*noise(x*.059,s*.055)+1.2*noise(x*.15,s*.123)+.32*noise(x*.66,s*.64))
-  h+=smooth(9,65,d)*(8+9*noise(x*.027,s*.018))
-  if(forest||coast)h+=smooth(6,47,d)*(8+8*noise(x*.047,s*.036))
-  return h+relief(x,s,u)
+  return h+(tide-h)*strength+relief(x,s,u)*(1-.74*strength)
 }

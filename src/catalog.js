@@ -8,26 +8,26 @@ export const vehicles=[
   ...imports
 ]
 export const trails=[
-  {id:'mesa',name:'Red Mesa',type:'Sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},
-  {id:'pine',name:'Pine Divide',type:'Forest climb',gates:[61,143,213,297,374,456],seed:384,fog:0xacc3c9,haze:.0077},
-  {id:'coast',name:'Basalt Coast',type:'Cliffside gravel',gates:[46,110,187,256,345,433],seed:867,fog:0x9ec6d7,haze:.0051},
-  {id:'granite',name:'Granite Pass',type:'Cliff ledges & pine ridges',biome:'pine',terrain:'shelf',seed:172,
+  {id:'mesa',name:'Red Mesa',type:'Slot canyons & sandstone steps',gates:[52,118,192,268,350,445],seed:0,fog:0xe3c9b8,haze:.00593},
+  {id:'pine',name:'Pine Divide',type:'Windfall & forest cutbanks',gates:[61,143,213,297,374,456],seed:384,fog:0xacc3c9,haze:.0077},
+  {id:'coast',name:'Basalt Coast',type:'Basalt columns & inlets',gates:[46,110,187,256,345,433],seed:867,fog:0x9ec6d7,haze:.0051},
+  {id:'granite',name:'Granite Pass',type:'Hanging shelves & scree',biome:'pine',terrain:'shelf',seed:172,
     km:2.8,fog:0xa8c3df,haze:.00295},
   {id:'ford',name:'Boulder Run',type:'River crossings & grasslands',biome:'pine',terrain:'river',seed:819,
     km:2.6,fog:0xc8d8cf,haze:.0056},
   {id:'ravine',name:'Fern Gorge',type:'Jungle creek & slick rock',biome:'pine',terrain:'gorge',seed:428,
     km:2.3,fog:0x9ebab0,haze:.0082},
-  {id:'flint',name:'Flint Stair',type:'Split rock shelves',biome:'mesa',seed:192,
+  {id:'flint',name:'Flint Stair',type:'Faults & terraced rock',biome:'mesa',seed:192,
     km:8.3,fog:0xe7b591,haze:.0066},
-  {id:'cedar',name:'Cedar Basin',type:'Forest thaw & black ice',biome:'pine',seed:643,
+  {id:'cedar',name:'Cedar Basin',type:'Frozen oxbows & fallen timber',biome:'pine',seed:643,
     km:8.8,fog:0x9eafa6,haze:.0098},
-  {id:'cape',name:'Needle Cape',type:'Exposed ridgeline',biome:'coast',seed:211,
+  {id:'cape',name:'Needle Cape',type:'Headlands & narrow saddles',biome:'coast',seed:211,
     km:9.1,fog:0xa4d6de,haze:.0048},
-  {id:'kiln',name:'Sunken Kiln',type:'Dry river descent',biome:'mesa',seed:381,
+  {id:'kiln',name:'Sunken Kiln',type:'Dunes & split washes',biome:'mesa',seed:381,
     km:8.6,fog:0xe8c9a2,haze:.008},
-  {id:'summit',name:'Fir Summit',type:'Snowdrifts & ice',biome:'pine',seed:721,
+  {id:'summit',name:'Fir Summit',type:'Drifted chutes & ice',biome:'pine',seed:721,
     km:9.6,fog:0xd0e2ef,haze:.008},
-  {id:'ebb',name:'Ebb Point',type:'Low tidal shelves',biome:'coast',seed:475,
+  {id:'ebb',name:'Ebb Point',type:'Tidal pools & causeways',biome:'coast',seed:475,
     km:9.3,fog:0x91b2ca,haze:.0074}
 ]
 // Survey the centre line at quarter-metre intervals, including grade.

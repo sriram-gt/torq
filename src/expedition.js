@@ -2,6 +2,7 @@
 // contacts. Distances and water levels are in metres, including at tile seams.
 import {trail} from './catalog.js'
 import {featureRelief,splitLine} from './lines.js'
+import {reachHeight,weatheredLine} from './terrain-reaches.js'
 import {road,base,noise,smooth,clamp,random,end} from './world.js'
 export const shelf=trail.terrain==='shelf',gorge=trail.terrain==='gorge'
 export const stream=gorge||trail.terrain==='river'
@@ -93,7 +94,7 @@ export function compound(x,s,u,out){
 }
 // A second, tighter line pinches back into the main bed where the creek bends.
 export function wheelLine(x,s,u){
-  if(!stream)return u
+  if(!stream)return shelf?weatheredLine(x,s,u):u
   const bypass=u-splitLine(s)
   // On a bank the second line follows the shore. In the bed drivers can
   // take the shallows nearest the gravel bar or stay in the current.
@@ -113,7 +114,7 @@ export function relief(x,s,u){
     const drop=verge*(.62+Math.min(74,Math.max(0,u-2.22))*(.79+.25*noise(.064*x,.029*s))+.55*b)
     const ledges=smooth(.3,.89,Math.sin(.075*s))*(.12*Math.tanh(Math.sin(1.52*s+u*.91)*3)+.084*n)
     const far=smooth(16,103,d)*(11*noise(.03*x,.024*s)+5*noise(.13*x,.075*s))
-    const near=base(s)+roll-.051*rut+ledges+wall-drop+far-.056*clamp(u,-3,3)
+    const near=base(s)+roll-.051*rut+ledges+wall-drop+far-.056*clamp(u,-3,3)+reachHeight(x,s,u)
     const basin=54+.051*s+(u<0?41:-39)+18*noise(x*.014,s*.015)+7*noise(x*.037,s*.035)
     return near+(basin-near)*smooth(23,82,Math.abs(x-road(s)))
   }

@@ -4,6 +4,7 @@ import {Weather} from './moisture.js'
 import {surfaceAt,ground,weightsAt} from './surfaces.js'
 import {makeContact, updateVehicle} from './dynamics.js'
 import {wheelLift} from './crawl.js'
+import {snowDepth} from './terrain-reaches.js'
 import {clamp,dir,checkpoints,road,end,offset} from './world.js'
 import {coast,vehicle,scrambler,trail} from './catalog.js'
 export * from './world.js'
@@ -74,14 +75,22 @@ export class Car{
       w.lift=this.mount?wheelLift(this.mount,x,s,a,b,vehicle.radius):0
       this.weather.sample(w,x,s,this.weather.water?offset(x,s):0,this.weather.water?weightsAt(x,s):null,w.lift>0?0:dt)
       if(w.lift>0){w.rut=0;w.mud=0}
-      this.wheels[i]=w.terrain=ground(x,s)-w.rut+w.lift
+      w.surface=w.lift>0?'rock':surfaceAt(x,s)
+      w.powder=w.surface==='snow'?snowDepth(x,s,offset(x,s)):0
+      // A tyre compresses loose snow under its footprint. Hard ice and an
+      // unloaded wheel have no sink. Bound the load response for stability.
+      if(w.powder){
+        const pressure=vehicle.setup.pressure*clamp(4*w.load/(9.81*vehicle.setup.mass),0,1.45)
+        const sink=Math.min(.08,w.powder*.135*pressure)
+        w.sink=dt?w.sink+(sink-w.sink)*(1-Math.exp(-16*dt)):sink
+      }else w.sink=0
+      this.wheels[i]=w.terrain=ground(x,s)-w.rut+w.lift-w.sink
       w.depth=depthAt(x,s,w.terrain)
       if(w.depth>0){
         flowAt(x,s,w)
         w.wet=Math.max(w.wet,clamp(w.depth*14))
         w.mud*=1-clamp(w.depth*6)
       }
-      w.surface=w.lift>0?'rock':surfaceAt(x,s)
     }
     const [fl,fr,rl,rr]=this.wheels
     this.target=(fl+fr+rl+rr)/4

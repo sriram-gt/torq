@@ -25,7 +25,7 @@ const surfaces={
 }
 export function makeContact(u,v){
   return {u,v,load:STATIC,grounded:true,compression:0,spin:0,omega:0,
-    steer:0,slip:0,depth:0,flowX:0,flowS:0,wet:0,mud:0,rut:0,lift:0,height:0,velocity:0,surface:'dirt'}
+    steer:0,slip:0,depth:0,flowX:0,flowS:0,wet:0,mud:0,rut:0,lift:0,powder:0,sink:0,height:0,velocity:0,surface:'dirt'}
 }
 
 // A compliant tire pushes the unsprung mass up. The opposing force goes
@@ -184,7 +184,8 @@ function tires(c,gas,handbrake,dt,pull){
     const softness=Math.max(w.mud,deformable)
     const stress=setup.pressure*clamp(w.load/STATIC,.46,1.45)
     const grip=(1-.23*w.wet-.42*w.mud)*(1+softness*(setup.bite-1+.12*(1-stress)))
-    const resistance=surface.drag*(1+.41*deformable*(stress-1))+.145*w.mud*stress+.85*w.rut
+    const plough=w.powder?Math.min(.06,.08*w.powder*setup.pressure/setup.bite):0
+    const resistance=surface.drag*(1+.41*deformable*(stress-1))+.145*w.mud*stress+.85*w.rut+plough
     const capacity=load*surface.drive*grip
     const stopped=handbrake&&w.v<0
     const braking=brake?(stopped?6100:4200):0

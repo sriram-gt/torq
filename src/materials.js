@@ -102,10 +102,11 @@ export function trailMaterial(grain,contacts,scans){
       shader.fragmentShader='varying vec2 shoreline; uniform sampler2D sample_trail,sample_relief,sample_bank,sample_bankNormal;\n'+shader.fragmentShader
     }
     shader.uniforms.contactMap={value:contacts.map}
-    const vary='varying vec2 retention; varying float coverage; varying vec4 pathCoord; varying vec3 materialField;\n'
-    shader.vertexShader=vary+'attribute vec2 soilWater; attribute float frost; attribute float lane; attribute vec3 weights;\n'+shader.vertexShader.replace(
+    const vary=(winter?'varying float snowPack;\n':'')+'varying vec2 retention; varying float coverage; varying vec4 pathCoord; varying vec3 materialField;\n'
+    shader.vertexShader=vary+(winter?'attribute float deposit;\n':'')+'attribute vec2 soilWater; attribute float frost; attribute float lane; attribute vec3 weights;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',`#include <begin_vertex>
       pathCoord=vec4(position.x,-position.z,position.y,lane);
+      ${winter?'snowPack=deposit;':''}
       materialField=weights;coverage=frost;retention=soilWater;`)
     shader.fragmentShader=vary+'uniform vec3 storm; uniform sampler2D grainMap; uniform sampler2D contactMap;\n'+shader.fragmentShader.replace(
       '#include <map_fragment>',`
@@ -155,7 +156,10 @@ export function trailMaterial(grain,contacts,scans){
         float ice=smoothstep(1.1,1.9,coverage);
         float snow=smoothstep(.15,.86,coverage);
         float veinIce=1.-smoothstep(.004,.022,abs(soil.r+.06*chips.r-.52));
-        vec3 powder=mix(vec3(.50,.65,.79),vec3(.92,.95,1.),clamp(.36+large.r*.5+edge*.22,0.,1.));
+        float loose=smoothstep(.025,.56,snowPack);
+        float wind=sin(dot(st,vec2(8.6,3.7))+soil.r*3.+large.r*16.);
+        vec3 powder=mix(vec3(.43,.56,.69),vec3(.94,.963,1.),clamp(.15+large.r*.45+loose*.53,0.,1.));
+        powder*=1.+.048*wind*loose*(1.-smoothstep(9.,37.,vViewPosition.z));
         vec3 glaze=vec3(.066,.172,.258)+.12*large.r+.15*veinIce
           +smoothstep(.1,.28,scour)*rut*.21+edge*.09;
         bed=mix(bed,mix(powder,glaze,ice),snow);

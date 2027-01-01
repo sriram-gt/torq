@@ -1,12 +1,13 @@
 import * as T from 'three'
 import {clamp,end} from './sim.js'
+import {vehicle} from './catalog.js'
 
 // A sparse world-space field of compacted soil. Each occupied 8 m square uses
 // one 8-bit layer, with a one-texel border shared by adjacent squares. Only
 // touched layers are uploaded. Long runs recycle the oldest tiles.
 const size=8, scale=32, pixels=size*scale, stride=pixels+2, area=stride*stride
 const width=32, height=Math.ceil((end+96)/8), layers=255
-const pitch=2*Math.PI*.521/36 // matches the staggered blocks on the Kestrel
+const pitch=2*Math.PI*vehicle.radius/36
 
 export function makeTracks(scene){
   const slots=new Uint8Array(width*height)
@@ -59,7 +60,7 @@ export function makeTracks(scene){
   // the fine tread pattern. Repeated passes deepen but never blacken a rut.
   function imprint(x,s,phase,a,b,pressure,skid){
     const u=(x+size*width/2)*scale,v=(s+size*6)*scale
-    const radius=.197+skid*.032
+    const radius=vehicle.setup.width*.55+skid*.032
     const extent=Math.ceil(scale*(radius+.071))
     const left=Math.floor(u)-extent, right=left+2*extent
     const bottom=Math.floor(v)-extent, top=bottom+2*extent
@@ -99,7 +100,8 @@ export function makeTracks(scene){
   function stamp(i,w,x,s,angle,pressure){
     const prev=last[i]
     if(!w.grounded||pressure<.025){prev.valid=false;return}
-    const phase=-w.spin*.521
+    const phase=-w.spin*vehicle.radius
+    if(w.surface==='snow')pressure=clamp(pressure*(.62+.95*w.powder))
     if(prev.valid){
       const dx=x-prev.x,ds=s-prev.s,dist=Math.hypot(dx,ds)
       // A spinning tire digs into loose soil even if the chassis is stuck.

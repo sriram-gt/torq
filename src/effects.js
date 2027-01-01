@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {clamp,ground,noise,random,smooth} from './sim.js'
 import {makeTracks} from './tracks.js'
-import {forest,coast} from './catalog.js'
+import {forest,coast,vehicle} from './catalog.js'
 
 const surface={
   // imprint strength, airborne fines, thrown stones, coating, dust colour
@@ -191,14 +191,15 @@ export function makeEffects(scene,truck,tracks=makeTracks(scene)){
       tracks.stamp(i,w,x,s,angle,(surfaceType.print+.31*w.mud)*clamp(Math.sqrt(load)*.93+slip*.18))
       if(!w.grounded)continue
       const speed=Math.hypot(car.speed-car.yaw*w.u,car.slide+car.yaw*w.v)
-      const spin=w.omega*.521
+      const spin=w.omega*vehicle.radius
       const churn=Math.max(speed,Math.abs(spin))*(1+slip*1.4)
       const impact=clamp((load-1.25)*.61+Math.max(0,w.compression-.08)*2.9)
       const work=Math.max(0,churn-.38)*clamp(Math.sqrt(load),0,1.32)+impact*6
       if(work<=0)continue
       const amount=dirt.getComponent(i)
       dirt.setComponent(i,amount+(1-amount)*work*(surfaceType.soil+3*w.mud)*dt*.0042)
-      meter.dust+=dt*(surfaceType.dust*(1-w.wet)+w.wet*.64)*Math.min(33,work*1.12)
+      const spray=w.surface==='snow'?.42+1.7*w.powder:1
+      meter.dust+=dt*(surfaceType.dust*spray*(1-w.wet)+w.wet*.64)*Math.min(33,work*1.12)
       meter.stone+=dt*(surfaceType.chips+1.7*w.mud)*Math.min(31,work*.92)
       if(meter.dust<1&&meter.stone<1)continue
       const a=Math.sin(angle),b=Math.cos(angle)

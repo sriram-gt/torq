@@ -1,5 +1,6 @@
 import {hazards} from './hazards.js'
 import {narrowing} from './crawl.js'
+import {weatheredLine,snowDepth} from './terrain-reaches.js'
 import * as T from 'three'
 import {mix,clamp,smooth,noise,random,road,dir,offset,ground,base,checkpoints,end} from './sim.js'
 import {weightsAt,frost} from './surfaces.js'
@@ -48,7 +49,7 @@ function dirt(scene,grain,contacts){
   // Recycle distant tiles instead of keeping an entire rally in GPU memory.
   // Every seam samples identical positions and normals, even after a restart.
   function build(start){
-    const data=buffer(),lanes=[],fields=[],cols=[],cover=[],soil=[],shore=[]
+    const data=buffer(),lanes=[],fields=[],cols=[],cover=[],soil=[],shore=[],deposit=[]
     const rows=start< -40||start>=end?16:!(forest||coast)&&start>=60&&start<120?144:80
     for(const dx of cross){
       const a=Math.abs(dx),step=a<6?1:a<11?2:a<23?4:a<48?8:16
@@ -64,8 +65,10 @@ function dirt(scene,grain,contacts){
           const clearance=stream?smooth(.95,1.34,channel(x,s)):1
           shore.push(turf*clearance,stream?1-smooth(.8,1.29,channel(x,s)):0)
           lanes.push(line)
-        }else lanes.push(d)
-        cover.push(frost(x,s,d))
+        }else lanes.push(weatheredLine(x,s,d))
+        const cold=frost(x,s,d)
+        cover.push(cold)
+        if(winter)deposit.push(snowDepth(x,s,d,cold))
         weightsAt(x,s,weights)
         soil.push(...soilAt(x,s,d,weights))
         fields.push(weights[0],weights[1],weights[2])
@@ -101,6 +104,7 @@ function dirt(scene,grain,contacts){
     g.setAttribute('weights',new T.Float32BufferAttribute(fields,3))
     g.setAttribute('soilWater',new T.Float32BufferAttribute(soil,2))
     g.setAttribute('frost',new T.Float32BufferAttribute(cover,1))
+    if(winter)g.setAttribute('deposit',new T.Float32BufferAttribute(deposit,1))
     const normals=g.attributes.normal,n=new T.Vector3(),p=g.attributes.position
     for(const col of cols)for(const i of [col.index,col.index+col.count]){
       const x=p.getX(i),s=-p.getZ(i)
