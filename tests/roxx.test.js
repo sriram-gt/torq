@@ -47,6 +47,41 @@ test('ROXX tyres cover both shoulders through a full revolution and follow the c
   assert.ok(rig.body.getObjectByName(tyre.name))
 })
 
+test('ROXX brake, running and reverse lights stay independent through rollback',async()=>{
+  const data=await readFile('assets/roxx.glb')
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(
+    data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'')
+  const rig=importedRig(scene,vehicle),car=new Car(),lamps=new Map()
+  rig.body.traverse(o=>{if(o.isMesh)lamps.set(o.material.name,o)})
+  const intensity=name=>lamps.get(name).material.emissiveIntensity
+  rig.body.updateWorldMatrix(true,true)
+  for(const x of [-.484,.482]){
+    const ray=new T.Raycaster(new T.Vector3(x,.998,-3),new T.Vector3(0,0,1))
+    const hit=ray.intersectObject(rig.body,true).find(h=>!h.object.material.transparent)
+    assert.equal(hit?.object,lamps.get('Lamp'),'headlight hidden behind housing')
+  }
+  for(const [name,faces] of [['Brake',444],['Stop strip',154],['ROXX reflectors',14]]){
+    assert.equal(lamps.get(name).geometry.index.count,faces*3)
+  }
+  car.gear=1;car.speed=-1
+  rig.update(car,{},1/60)
+  assert.equal(intensity('Reverse'),0)
+  assert.equal(intensity('Brake'),0)
+  rig.setNight(1)
+  assert.ok(intensity('Lamp')>1)
+  const running=intensity('Brake')
+  assert.ok(running>0)
+  assert.equal(intensity('Stop strip'),0)
+  rig.update(car,{brake:true},1/60)
+  assert.ok(intensity('Brake')>running&&intensity('Stop strip')>running)
+  assert.equal(lamps.get('ROXX reflectors').material.emissive.getHex(),0)
+  car.gear=-1
+  rig.update(car,{},1/60)
+  assert.ok(intensity('Reverse')>1)
+  assert.equal(intensity('Brake'),running)
+  assert.equal(intensity('Stop strip'),0)
+})
+
 test('ROXX glass, wheel, displays and hazard control share a single fitted cabin',async()=>{
   const data=await readFile('assets/roxx.glb')
   const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(

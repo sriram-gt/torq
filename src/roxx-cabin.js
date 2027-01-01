@@ -261,7 +261,7 @@ function steering(root,m,label){
   box(wheel,m.piano,0,-.014,.011,.178,.149,.068,.032)
   box(wheel,m.soft,0,-.014,.026,.168,.147,.066,.032)
   box(wheel,m.soft,0,-.052,.02,.139,.087,.06,.026)
-  label(wheel,13,0,-.054,.0596,.037,.015)
+  label(wheel,13,0,-.047,.0605,.037,.015)
   for(const side of [-1,1]){
     strip(wheel,m.plastic,[[side*.072,.03,.055],[side*.067,-.036,.057],[side*.052,-.068,.047]],.0021)
     for(let k=0;k<3;k++)box(wheel,m.plastic,side*(.044+k*.004),-.014,.0595,.001,.009-k*.001,.001,0)

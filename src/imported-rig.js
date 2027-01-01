@@ -101,6 +101,55 @@ function fitIFS(source,joints,v){
   }
 }
 
+// The ROXX uses the same orange material for the C-shaped lamps, high
+// stop strip, bumper reflectors and side badge. Split at the mesh seams.
+function roxxLamps(parts,lenses){
+  const lamp=parts.get('Shell_4'),g=lamp.geometry,p=g.attributes.position
+  const running=[],stop=[],trim=[]
+  for(let i=0;i<g.index.count;i+=3){
+    const a=g.index.getX(i),y=p.getY(a)
+    const target=y>1.6?stop:y<.75||p.getZ(a)<1.95?trim:running
+    target.push(a,g.index.getX(i+1),g.index.getX(i+2))
+  }
+  function split(indices,name){
+    const geo=new T.BufferGeometry()
+    geo.attributes={...g.attributes}
+    geo.setIndex(indices)
+    const mat=lamp.material.clone()
+    mat.name=name
+    lamp.parent.add(new T.Mesh(geo,mat))
+    return mat
+  }
+  g.setIndex(running)
+  lamp.material.color.set(0x970b18)
+  lamp.material.roughness=.21
+  const reflectors=split(trim,'ROXX reflectors')
+  reflectors.emissive.set(0)
+  lenses.push({mat:split(stop,'Stop strip'),type:'stop'})
+
+  // The source has open recesses above and below the clear reverse strip.
+  // Fit smoked inserts just behind its lip so the white tailgate stays hidden.
+  const inserts=[]
+  for(const side of [-1,1])for(const y of [.913,1.009]){
+    inserts.push(new T.BoxGeometry(.116,.075,.005).translate(side*.794,y,2.143))
+  }
+  lamp.parent.add(new T.Mesh(mergeGeometries(inserts),new T.MeshStandardMaterial({
+    name:'ROXX lamp inserts',color:0x352329,metalness:.31,roughness:.19
+  })))
+  const strip=parts.get('Shell_7').material
+  strip.color.set(0xa1acb4);strip.roughness=.24
+  // The bulb mesh faces into an almost coincident housing on Shell_20.
+  // Turn its lit side forward and clear the bowl by 1.5 mm.
+  const bulb=parts.get('Shell_23'),reflector=bulb.material,lens=parts.get('Shell_24').material
+  bulb.geometry.translate(0,0,-.0015)
+  reflector.side=T.BackSide
+  reflector.color.set(0x525860);reflector.roughness=.26;reflector.metalness=.72
+  reflector.transparent=false;reflector.opacity=1;reflector.depthWrite=true
+  lens.color.set(0xbac6d3);lens.roughness=.08;lens.metalness=.12
+  lens.transparent=true;lens.opacity=.19;lens.depthWrite=false
+  parts.get('Shell_24').castShadow=false
+}
+
 function optics(body,v){
   const lights=[]
   function beam(x,y,z,aim,color,angle,range){
@@ -207,7 +256,10 @@ export function importedRig(truck,v){
     }
   }
   removeParkedBlades(v.id,parts)
-  if(v.id==='roxx')fitRoxxTyres(parts,wheels,v.radius)
+  if(v.id==='roxx'){
+    fitRoxxTyres(parts,wheels,v.radius)
+    roxxLamps(parts,lenses)
+  }
   if(v.id==='xuv')attachXuvWheel(parts,steering)
   const ifs=truck.userData.suspension
   if(ifs){fitIFS(ifs,joints,v);delete truck.userData.suspension}
@@ -217,7 +269,11 @@ export function importedRig(truck,v){
   let night=0,brake=false,reverse=false,speed=0,rpm=820
   function signals(){
     beam(night,brake,reverse)
-    for(const {mat,type} of lenses)mat.emissiveIntensity=type==='head'?night*3.6:type==='reverse'?(reverse?2.6:0):brake?3.2:night*.68
+    for(const {mat,type} of lenses){
+      if(type==='head')mat.emissiveIntensity=night*3.6
+      else if(type==='reverse')mat.emissiveIntensity=reverse?2.6:0
+      else mat.emissiveIntensity=brake?3.2:type==='stop'?0:night*.68
+    }
   }
   function update(c,input,dt){
     truck.position.set(c.x,c.y,-c.s);truck.rotation.y=-c.angle
