@@ -78,8 +78,8 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 #hazards[aria-pressed=true]{border-color:#ff8e63;background:#5c1d16e8}
 #hazards.lit{background:#d63922;color:white;box-shadow:0 0 15px #fd562966}
 @media(prefers-reduced-motion:reduce){#hazards.lit{background:#5c1d16e8;box-shadow:none}}
-#time[aria-pressed=false] .moon,#time[aria-pressed=true] .sun{display:none}
-#time[aria-pressed=true]{color:#bcdbff;background:#121d2bc9}
+#time[data-period=night]{color:#bcdbff;background:#121d2bc9}
+#time[data-period=sunset]{color:#ffa15d}
 #options{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 #gpuSettings{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 #gpuSettings small{font-size:11px;letter-spacing:1.4px}
@@ -155,9 +155,9 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 #trails button:before{content:attr(data-gates);position:absolute;top:9px;left:10px;background:#10151bcc;border-radius:4px;padding:4px 7px;font:700 11px Bahnschrift,Arial;letter-spacing:.7px}
 #time{transition:color .6s,background .6s}
 #time svg{transition:transform 1.35s cubic-bezier(.2,.6,.35,1)}
-#time[aria-pressed=true] svg{transform:rotate(360deg)}
-#time[aria-pressed] .moon,#time[aria-pressed] .sun{display:block;transition:opacity .55s}
-#time[aria-pressed=true] .sun,#time[aria-pressed=false] .moon{opacity:0}
+#time[data-period=night] svg{transform:rotate(360deg)}
+#time svg>*{opacity:0;transition:opacity .55s}
+#time[data-period=night] .moon,#time[data-period=sunset] .dusk,#time[data-period=day] .sun{opacity:1}
 .cabin #gauge,.cabin #keys,.cabin #brand{display:none}
 .cabin #map{width:min(16vw,130px)}
 .cabin .stage{margin-top:0}
@@ -194,7 +194,7 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
   #recovery{max-width:208px}
   #toast{bottom:18%}
 }
-@media(prefers-reduced-motion:reduce){#time svg,#time .moon,#time .sun{transition:none!important}}
+@media(prefers-reduced-motion:reduce){#time,#time svg,#time svg>*{transition:none!important}}
 
 #progress.long{gap:1px}
 #mileage{margin-top:5px;font-size:12px;letter-spacing:1px;font-variant-numeric:tabular-nums}
@@ -249,40 +249,170 @@ h1{font:italic 900 46px/1 Arial;letter-spacing:-2px;margin:12px 0}
 #recovery [data-code]{touch-action:none;user-select:none}
 #recovery #reel{white-space:nowrap;font-variant-numeric:tabular-nums}
 
-.atHome{background:#0c1012}
+/* Startup mode selector. The driving HUD and garage have their own controls. */
+.atHome{background:#0c1012;touch-action:pan-y pinch-zoom}
 .atHome>:not(#entry,#selection){display:none!important}
-#entry{display:grid;grid-template-rows:auto 1fr auto;gap:clamp(16px,3vh,40px);height:100dvh;padding:clamp(20px,4vh,58px) clamp(20px,4vw,84px) clamp(16px,3vh,46px)}
-.entryHead,.entryFoot,.pickActions{display:flex;align-items:center;justify-content:space-between}
-#emblem{display:flex;align-items:center;gap:.26em;font:1000 italic clamp(28px,3.2vw,56px)/1 'Arial Black',Arial,sans-serif;letter-spacing:-.07em;transform:skew(-4deg)}
-#emblem svg{width:1.68em;color:var(--gold)}
-.entryHead h1,.entryFoot,.mapCount{font:600 clamp(11px,1.04vw,16px)/1.25 Bahnschrift,Arial,sans-serif;text-transform:uppercase;letter-spacing:.18em;margin:0}
-.entryHead h1:before,.entryFoot span:first-child:before{content:'';background:var(--gold);display:inline-block;width:26px;height:2px;vertical-align:middle;margin-right:12px}
-.entryFoot{font-size:clamp(10px,.85vw,14px);color:#b4bfc1}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.65vw,32px);min-height:0}
-.modes button{position:relative;isolation:isolate;border:1px solid #fff2;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:clamp(24px,3vw,65px);background:#192326}
-.modes img,.modes button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .8s}
-.modes button:before{content:'';background:linear-gradient(170deg,#080b1070,transparent 24%),linear-gradient(0deg,#04090df7,transparent 56%);z-index:-1}
-.modes button:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:1px}
-.modes button:is(:hover,:focus-visible) img{transform:scale(1.035)}
-.mapCount{background:#0a0f13cb;padding:9px 13px;color:#fff;border-left:3px solid var(--gold);margin-bottom:auto}
-.modeTitle{font:1000 italic clamp(40px,5.65vw,112px)/1 'Arial Black',Arial,sans-serif;letter-spacing:-.075em;text-transform:uppercase}
-.modeCopy{font-size:clamp(14px,1.2vw,24px);font-weight:400;margin-top:12px;color:#e8edf0;max-width:85%}
-.go{display:grid;place-content:center;position:absolute;right:6%;bottom:clamp(66px,6.4vw,120px);border:1px solid #fff9;border-radius:50%;width:1.9em;height:1.9em;font:400 clamp(21px,2.2vw,46px)/1 Arial}
-.modes button:is(:hover,:focus-visible) .go{background:var(--gold);border-color:transparent;color:#151710}
+#entry{
+  --inset:clamp(24px,4.4vw,112px);
+  --edge:clamp(18px,4.4dvh,62px);
+  --menu:clamp(316px,min(30.5vw,57dvh),680px);
+  display:grid;grid-template-rows:auto 1fr auto;position:relative;isolation:isolate;
+  height:100dvh;overflow:auto;padding:var(--edge) var(--inset);
+  background:#090b0c;color:#faf9f4
+}
+.terrainArt,.terrainArt img,#entry:before{
+  position:absolute;inset:0;pointer-events:none
+}
+.terrainArt{z-index:-2;overflow:hidden}
+.terrainArt img{
+  width:100%;height:100%;object-fit:cover;object-position:51% 50%;transform-origin:68% 52%
+}
+.terrainArt img+img{opacity:0}
+#entry[data-preview=trails] .terrainArt img+img{opacity:1}
+#entry:before{
+  content:"";z-index:-1;
+  background:linear-gradient(90deg,#050708ed,#050608a8 30%,transparent 51%),
+    linear-gradient(#06090be8,transparent 21% 71%,#060708ed)
+}
+.entryHead,.entryFoot,.menuLocation,.inventory,.conditions,.menuKeys,.strap,.pickActions{
+  display:flex;align-items:center
+}
+.entryHead,.entryFoot,.pickActions{justify-content:space-between}
+.entryHead,.entryFoot,.strap,.mapCount{
+  font:700 clamp(12px,.92vw,18px)/1.15 Bahnschrift,"Segoe UI",sans-serif;
+  letter-spacing:.105em;text-transform:uppercase
+}
+.menuLocation{gap:1.22em;font-size:1.06em;letter-spacing:.2em}
+.menuLocation svg{width:3.45em;fill:var(--gold)}
+.inventory,.conditions,.menuKeys{gap:.78em}
+.inventory svg,.conditions svg,.menuKeys svg{
+  width:1.65em;height:1.65em;fill:none;stroke:var(--gold);
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round
+}
+#fleetSize:after{content:"";border-left:1px solid #ffffff73;display:inline-block;height:1.1em;vertical-align:middle;margin:0 1em 0 1.78em;transform:skew(-15deg)}
+.driveMenu{width:var(--menu);align-self:center;margin:2em 0 2em 1.7vw;font-size:calc(var(--menu) * .04)}
+.driveMenu h1{margin:0;font:inherit}
+.wordmark{display:block;width:100%}
+.strap{gap:1.25em;margin-top:.92em;color:var(--gold);letter-spacing:.4em;font-size:.91em;white-space:nowrap}
+.strap:before,.strap:after{content:"";flex:1;height:2px;background:currentColor;transform:skew(-35deg)}
+.strap:after{margin-left:-.4em}
+.modes{margin:3.8em .53em 0;display:grid;gap:.86em}
+.modes button{
+  position:relative;isolation:isolate;grid-template-columns:3.2em minmax(0,1fr) auto 1em;
+  gap:1.08em;padding:0 1.55em;height:5.14em;align-items:center;border-radius:0;
+  border:0;background:none;text-align:left;text-transform:uppercase;
+  color:inherit;touch-action:manipulation
+}
+.modes button:before,.modes button:after{
+  content:"";position:absolute;inset:0;transform:skew(-12deg);z-index:-1;
+  background:#171b1fe0;border:1px solid #ffffff78
+}
+.modes button[aria-current=true]{color:#111211}
+.modes button[aria-current=true]:before{background:var(--gold);border-color:var(--gold)}
+/* Carry the gravel from the lower left of the drive capture into the paint. */
+.modes button:after{background:url('./assets/menu-offroad.jpg') left bottom / 285% auto;mix-blend-mode:soft-light;opacity:.34;border:0}
+.modes button:focus-visible{outline:none}
+.modes button:focus-visible:before{outline:2px solid white;outline-offset:.27em}
+.modes svg{fill:currentColor}
+.modeIcon{width:100%}
+.modeTitle{
+  justify-self:start;font:900 italic 1.95em/1 'Arial Black',Arial,sans-serif;
+  letter-spacing:-.035em;transform:skew(-3deg) scaleX(.9);transform-origin:left
+}
+.mapCount{white-space:nowrap;font-size:max(10px,.77em);letter-spacing:.07em;color:#e2e1de}
+[aria-current=true] .mapCount{color:inherit}
+.go{width:.84em;overflow:visible}
+.modeCopy{display:grid;margin-top:1.4em;font-size:max(13px,1em);line-height:1.45;font-weight:400;color:#e5e4df;text-wrap:balance}
+.modeCopy span{grid-area:1/1}
+#entry[data-preview=offroad] #trailsCopy,#entry[data-preview=trails] #offroadCopy{visibility:hidden}
+.entryFoot{position:relative;padding-top:1.55em;border-top:1px solid #ffffff42}
+.entryFoot:before{content:"";position:absolute;top:-2px;left:0;width:4.1em;height:3px;background:var(--gold);transform:skew(-28deg)}
+.menuKeys kbd{
+  padding:.38em .65em;min-width:2.1em;margin:0;line-height:1.25;font-size:.95em;
+  letter-spacing:.05em;border-color:#ffffff80;border-radius:4px
+}
+.menuKeys kbd:has(svg){padding:.36em}
+.menuKeys svg{width:1.28em;height:1.28em;display:block;stroke:currentColor}
+.menuKeys kbd+kbd{margin-left:-.44em}
+.menuKeys kbd:last-of-type,.conditions svg+svg{margin-left:1.7em}
+@media(prefers-reduced-motion:no-preference){
+  .terrainArt img{transition-property:opacity,transform;transition-duration:.38s,1.1s;transition-timing-function:cubic-bezier(.2,.8,.25,1)}
+  [data-preview=offroad] .terrainArt img+img,[data-preview=trails] .terrainArt img:first-child{transform:scale(1.04)}
+  .go{transition:transform .22s ease-out}
+  [aria-current=true] .go{transform:translateX(.28em)}
+  .modes button:active{transform:scale(.98)}
+}
+@media(min-aspect-ratio:2/1){
+  .terrainArt{left:auto;width:198dvh;mask-image:linear-gradient(90deg,transparent,#000 25%)}
+  .driveMenu{margin-left:5vw}
+}
+@media(max-aspect-ratio:3/2){
+  .terrainArt img{object-position:40% 48%}
+  .driveMenu{margin-left:0}
+}
+@media(max-width:940px) and (orientation:landscape),(max-height:590px){
+  #entry{--menu:clamp(252px,36vw,320px);--edge:4dvh}
+  .entryHead,.entryFoot{font-size:11px}
+  .driveMenu{margin:.7em 0}
+  .modes{margin-top:2em}
+  .modeCopy{font-size:max(12px,1.1em)}
+  .entryFoot{padding-top:1em}
+}
+@media(max-height:490px) and (orientation:landscape){
+  .modeCopy,.entryFoot{display:none}
+  .modes button{min-height:44px;height:4.6em}
+  .modes{margin-top:1.6em}
+}
+@media(orientation:portrait){
+  #entry{--inset:6vw;--edge:3.3dvh;--menu:min(88vw,max(240px,48dvh))}
+  .terrainArt{top:12%;height:57%;mask-image:linear-gradient(transparent,#000 16% 72%,transparent)}
+  .terrainArt img{object-position:74% center}
+  #entry:before{background:linear-gradient(#090b0c 8%,#090b0c9e 22%,transparent 36% 53%,#090b0c 71%)}
+  .entryHead,.entryFoot{font-size:clamp(10px,2.4vw,14px)}
+  .menuLocation{gap:.8em;letter-spacing:.1em}
+  .menuLocation svg{width:2.75em}
+  .inventory,.conditions{gap:.55em}
+  #fleetSize:after{margin:0 .45em 0 1em}
+  .driveMenu{margin:0;justify-self:center;display:flex;flex-direction:column;align-self:stretch;justify-content:flex-end}
+  .driveMenu h1{width:76%;margin:3.4dvh auto auto}
+  .strap{font-size:.76em}
+  .modes{margin:2em .53em 0}
+  .modes button{height:4.85em}
+  .modeCopy{margin:1.2em 0;text-align:center;min-height:2.9em}
+  .entryFoot{justify-content:center}
+  .entryFoot:before,.menuKeys{display:none}
+}
+@media(max-width:360px){
+  .menuLocation span{display:none}
+  .inventory{font-size:10px}
+}
+@media(max-width:670px) and (orientation:landscape){
+  .terrainArt img{object-position:26% center}
+  .conditions{display:none}
+}
+@media(max-height:540px) and (orientation:portrait){
+  .entryFoot,.modeCopy{display:none}
+  .driveMenu h1{margin-top:2dvh}
+  .modes button{min-height:44px}
+}
+@media(pointer:coarse){.menuKeys{display:none}.entryFoot{justify-content:center}}
 .pickActions{gap:20px}
 #home{font-size:14px;color:#d2d9db;text-decoration:none}
 .atHome #home{display:none}
 #home:hover{color:var(--gold)}
 #selection .pickerBottom{position:sticky;bottom:-1px;z-index:1;padding:12px 0;background:#12171b;box-shadow:0 -8px 10px #12171bd9,0 36px #12171b}
 #selection{padding-bottom:12px}
-@media(max-width:760px) and (orientation:portrait){
-  .modes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
-  .go{bottom:25px}.modeCopy{max-width:80%;margin-top:6px}
-  .entryHead h1:before,.entryFoot span:first-child:before{display:none}
-  .entryFoot{letter-spacing:.065em}.entryHead h1{font-size:10px}
+@media(max-width:800px){
+  #selection .pickerBottom{flex-wrap:wrap;gap:6px}
+  #driveNote{order:3;width:100%;font-size:12px}
+  #selection #periods button{padding:9px}
 }
-@media(max-height:520px){#entry{padding:10px 16px;gap:9px}.entryFoot,.modeCopy{display:none}.go{bottom:22px}.modes button{padding:18px}.modeTitle{font-size:34px}}
-@media(prefers-reduced-motion:reduce){.modes img{transition:none}}
+@media(max-width:430px){
+  #selection #periods{flex:1}
+  #selection #periods button{flex:1;padding:9px 5px}
+  #selection #rainChoice{padding:10px 7px}
+  #selection #startDrive{width:100%}
+}
 
 #selectedCar{letter-spacing:.03em;color:var(--gold);padding-left:8px}
 @media(min-width:681px){

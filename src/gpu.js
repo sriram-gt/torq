@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {pass,mrt,output,velocity,vec2,vec4,uniform,emissive,renderOutput,int,mix,screenUV,texture,smoothstep} from 'three/tsl'
+import {pass,mrt,output,velocity,vec2,vec4,uniform,emissive,renderOutput,int,mix,screenUV,texture,smoothstep,pmremTexture} from 'three/tsl'
 import {CSMShadowNode} from 'three/addons/csm/CSMShadowNode.js'
 import {smaa} from 'three/addons/tsl/display/SMAANode.js'
 import {motionBlur} from 'three/addons/tsl/display/MotionBlur.js'
@@ -107,6 +107,11 @@ export async function initGPU(canvas){
   }
   return {renderer,cut,pipeline,cascades,wingGlass,setBlur(enabled){blurEnabled=enabled},
     generator:()=>new T.PMREMGenerator(renderer),
+    reflections(day,night,blend){
+      const weight=uniform(0).onRenderUpdate(()=>blend.value)
+      const sky=mix(pmremTexture(day),pmremTexture(night),weight)
+      return material=>{material.envNode=sky}
+    },
     landscape:scene=>gpuLandscape(scene,wind,renderer),
     vehicle:(scene,truck)=>gpuVehicle(scene,truck,renderer)}
 }

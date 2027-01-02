@@ -27,7 +27,7 @@ import {windshield} from './windshield.js'
 import {rainfall,snowfall} from './rain.js'
 import {vehicle,trail,winter,scrambler} from './catalog.js'
 
-import {createPicker,rainButton} from './picker.js'
+import {createPicker,rainButton,periods,periodFor} from './picker.js'
 
 const sound=makeSound(state=>{
   const button=$('audio'),on=state==='on'
@@ -160,24 +160,27 @@ function setCabin(){
 }
 await loading('Preparing vehicle and trail…')
 let paused=false,idle=0,toastTimer,quality=0
-let inspecting=false,night=params.get('time')==='night'
+let inspecting=false,period=periodFor(params.get('time'))
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let phase=Number(night)
+let phase,targetPhase
 function timeOfDay(value,instant=false){
-  night=value
+  period=value
+  targetPhase=periods.indexOf(period)/2
   if(instant||reduced.matches){
-    phase=Number(night)
+    phase=targetPhase
     lighting.setTime(phase)
   }
-  $('time').setAttribute('aria-pressed',night)
-  $('time').title=night?'Switch to day (N)':'Switch to night (N)'
-  $('period').textContent=night?'Night':'Day'
+  const name=period[0].toUpperCase()+period.slice(1)
+  $('time').dataset.period=period
+  $('time').title=name+' · Switch to '+(period==='night'?'day':'night')+' (N) · Sunset (Shift+N)'
+  $('time').setAttribute('aria-label',$('time').title)
+  $('period').textContent=name
   idle=0
 }
-timeOfDay(night,true)
+timeOfDay(period,true)
 setCabin()
 function advanceLight(dt){
-  const target=Number(night)
+  const target=targetPhase
   if(phase===target)return
   phase+=Math.sign(target-phase)*Math.min(Math.abs(target-phase),dt/2.6)
   if(Math.abs(target-phase)<1e-6)phase=target
@@ -191,7 +194,6 @@ if(quality){
   $('quality').textContent='Graphics · '+presets[quality]
 }
 const picker=$('selection')
-let wasPaused=false
 const chooser=createPicker(()=>car.running&&!car.finished,options=>{
   options.set('quality',presets[quality])
   if(gpu)options.set('blur',$('blur').getAttribute('aria-pressed')==='true'?'on':'off')
@@ -209,12 +211,13 @@ function setPaused(open){
 }
 function garage(){
   if(inspecting||picker.open)return
-  wasPaused=paused
   setPaused(true)
-  chooser.open(trail,vehicle,night,car.weather.raining)
+  chooser.open(trail,vehicle,period,car.weather.raining)
 }
 $('garage').onclick=$('choose').onclick=garage
-picker.onclose=()=>setPaused(wasPaused)
+// The dialog close event is queued. A rapid Escape or a second garage open
+// may already have changed which overlay owns the pause.
+picker.onclose=()=>{if(!picker.open)setPaused(!$('menu').hidden)}
 function notice(message){
   $('toast').textContent=message
   $('toast').hidden=false
@@ -270,7 +273,7 @@ const actions={
     idle=0
   },
   bearing(){if(trail.km&&!paused&&!inspecting)bearing()},
-  pause(){if(picker.open)picker.close();else if(inspecting)inspect();else if(!car.finished)menu(!paused)},
+  pause(){if(picker.open)picker.close();else if(inspecting)inspect();else if(!car.finished)menu($('menu').hidden)},
   inspect,
   rain(){
     if(inspecting||winter)return
@@ -279,10 +282,10 @@ const actions={
     idle=0
     if(!paused)notice(on?'Rain · Ground getting wetter':'Rain off · Ground drying')
   },
-  time(){
+  time(event){
     if(inspecting)return
-    timeOfDay(!night)
-    if(!paused)notice(night?'Night  ·  Headlights on':'Day  ·  Headlights off')
+    timeOfDay(event?.shiftKey?'sunset':period==='night'?'day':'night')
+    if(!paused)notice($('period').textContent+'  ·  Headlights '+(period==='day'?'off':'on'))
   },
   recover(){if(!paused&&!inspecting)reset(false)},
   camera(){changeView()},
@@ -319,7 +322,8 @@ $('unhook').onclick=actions.unhook
 $('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
 hazardButton.onclick=actions.hazards
-for(const [id,action] of Object.entries({rain:'rain',time:'time',period:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
+$('period').onclick=()=>timeOfDay(periods[(periods.indexOf(period)+1)%periods.length])
+for(const [id,action] of Object.entries({rain:'rain',time:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
   $(id).onclick=actions[action]
 }
 $('closer').onclick=()=>zoom(-.22)

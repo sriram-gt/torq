@@ -7,6 +7,31 @@ import {sunDir,moonDir} from './materials.js'
 import {clamp} from './sim.js'
 import {trail,forest,coast} from './catalog.js'
 
+// Sample the same roughness mip in both prefiltered cubemaps. In particular,
+// chrome and glass still need a horizon when the sun drops below the ridge.
+function glReflections(day,night,weight){
+  const chunk=T.ShaderChunk.envmap_physical_pars_fragment
+  const mixed=`
+    #ifdef ENVMAP_TYPE_PMREM
+      uniform samplerCube moonProbe;
+      uniform float moonWeight;
+      vec4 trailProbe(vec3 direction,float lod){
+        return mix(textureLod(envMap,direction,lod),textureLod(moonProbe,direction,lod),moonWeight);
+      }
+    #endif
+  `+chunk.replaceAll('textureLod( envMap, ','trailProbe( ')
+  return material=>{
+    const previous=material.onBeforeCompile,key=material.customProgramCacheKey()
+    material.customProgramCacheKey=()=>key+'-trail-reflections'
+    material.onBeforeCompile=(shader,r)=>{
+      previous.call(material,shader,r)
+      shader.uniforms.moonProbe={value:night}
+      shader.uniforms.moonWeight=weight
+      shader.fragmentShader=shader.fragmentShader.replace('#include <envmap_physical_pars_fragment>',mixed)
+    }
+  }
+}
+
 // Vehicle AO is projected into the actual trail fragment. A plane beneath
 // the body would cut through sandstone or float when the suspension extends.
 function vehicleShade(scene){
@@ -159,25 +184,26 @@ export function graphics(canvas,gpu){
       scene.userData.updateRiver?.(car,dt)
       shade(car)
     }
-    const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff8343)
+    const direction=new T.Vector3(),endColor=new T.Color(),dusk=new T.Color(0xff873e)
+    const settingSun=new T.Vector3(Math.sign(sunDir.x),.205,.27).normalize()
     function illuminate(dark,lights){
       const rain=car.weather.rain
       sky.storm.value=rain
       const twilight=4*dark*(1-dark)
-      direction.lerpVectors(sunDir,moonDir,dark)
-      direction.y*=1-.74*twilight
+      if(dark<=.5)direction.lerpVectors(sunDir,settingSun,dark*2)
+      else direction.lerpVectors(settingSun,moonDir,2*dark-1)
       sky.night.value=dark
       sky.source.value=direction.normalize()
       scene.userData.lightSea?.(dark,direction,rain)
-      scene.fog.color.set(trail.fog).lerp(endColor.set(0x475e81),dark).lerp(dusk,twilight*.27)
+      scene.fog.color.set(trail.fog).lerp(endColor.set(0x475e81),dark).lerp(dusk,twilight*.52)
       scene.fog.color.lerp(endColor.set(0x99abb8),rain*(1-.84*dark))
       scene.fog.density=trail.haze+(.0081-trail.haze)*dark+rain*.006
       hemi.color.set(0xc5dfff).lerp(endColor.set(0x96bbff),dark)
       hemi.groundColor.set(forest?0xb4b89a:coast?0xcebeaa:0xd8a17b).lerp(endColor.set(0x928aa1),dark)
       hemi.intensity=(.88-.46*dark)*(1+.21*rain)+(trail.terrain==='gorge'?.39*(1-dark):0)
       for(const light of lights){
-        light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.76*twilight)
-        light.intensity=(.68+3.4*(1-dark)**2)*(1-.86*rain)
+        light.color.set(0xffe2bd).lerp(endColor.set(0x99bfff),dark).lerp(dusk,.91*twilight)
+        light.intensity=(.68+3.4*(1-dark)**2+1.4*twilight)*(1-.86*rain)
       }
     }
     // Capture two original linear HDR panoramas of the selected trail before the vehicle,
@@ -200,31 +226,32 @@ export function graphics(canvas,gpu){
     renderer.shadowMap.enabled=true
     function connect(truck,rig){
       gpu?.vehicle(scene,truck)
-      csm=gpu?gpu.cascades(scene):installCascades(scene,camera,truck)
       const dust=scene.getObjectByName('Windblown dust').material.uniforms
-      const finishes=new Set()
+      const finishes=new Set(),weight={value:0}
       truck.traverse(o=>{if(o.material?.isMeshStandardMaterial)finishes.add(o.material)})
-      function reflections(probe,intensity){
-        scene.environment=probe.texture
-        for(const m of finishes){
-          m.envMap=probe.texture
-          m.envMapIntensity=intensity*(m.name==='Tint'?1.52:1)
-        }
+      if(post.hdr){
+        const install=(gpu?.reflections??glReflections)(probes[0].texture,probes[1].texture,weight)
+        for(const m of finishes){m.envMap=probes[0].texture;install(m)}
+      }
+      csm=gpu?gpu.cascades(scene):installCascades(scene,camera,truck)
+      function reflections(phase,intensity){
+        // Radiance in the daylight capture is much higher than at night.
+        weight.value=1-(1-phase)**2.35
+        for(const m of finishes)m.envMapIntensity=intensity*(m.name==='Tint'?1.52:1)
+        scene.environment=probes[phase<.5?0:1].texture
+        scene.environmentIntensity=Math.abs(2*phase-1)*(.58+.28*phase)
       }
       function setTime(dark){
         dark=Number(dark)
         night=dark
         illuminate(dark,csm.lights)
         csm.lightDirection.copy(sky.source.value).negate()
-        // Fade probe contribution at dusk so swapping the two baked HDRs is continuous.
-        const fade=Math.abs(2*dark-1)
-        reflections(probes[dark<.5?0:1],fade*(dark<.5?.79:2.7))
-        scene.environmentIntensity=fade*(.58+.28*dark)
+        reflections(dark,.79+1.91*dark)
         renderer.toneMappingExposure=1.02+.19*dark
         reflectors.emissive.set(0xffad4f)
         reflectors.emissiveIntensity=.68*dark
         dust.dustLight.value.set(0xffffff).lerp(endColor.set(0x586883),dark)
-        rig.setNight(dark)
+        rig.setNight(T.MathUtils.smoothstep(dark,.12,.64))
       }
       const hidden=[]
       function inspect(active){
@@ -235,7 +262,7 @@ export function graphics(canvas,gpu){
           }
           illuminate(0,csm.lights)
           rig.setNight(false)
-          reflections(probes[0],.85)
+          reflections(0,.85)
           hemi.groundColor.set(0xd3e7ff)
           hemi.intensity=1.21
           renderer.toneMappingExposure=.94

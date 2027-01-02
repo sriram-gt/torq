@@ -2,6 +2,8 @@ import {vehicles,trails,isWinter} from './catalog.js'
 const $=id=>document.getElementById(id)
 const pressed=(id,value)=>$(id).setAttribute('aria-pressed',value)
 const active=id=>$(id).getAttribute('aria-pressed')==='true'
+export const periods=['day','sunset','night']
+export const periodFor=value=>periods.includes(value)?value:'day'
 export function rainButton(id,on){
   pressed(id,on)
   $(id).textContent=on?'Rain · On':'Rain · Off'
@@ -59,23 +61,24 @@ export function createPicker(running=()=>false,configure=()=>{}){
   })
   const chooseVehicle=group('vehicles',vehicles,'series',fleetTabs)
   const chooseMap=group('trails',trails,'mode',[['trails',$('classic')],['offroad',$('trials')]])
-  function period(dark){pressed('day',!dark);pressed('night',dark)}
-  $('day').onclick=()=>period(false)
-  $('night').onclick=()=>period(true)
+  function period(time){
+    for(const id of periods)pressed(id,id===time)
+  }
+  for(const id of periods)$(id).onclick=()=>period(id)
   $('rainChoice').onclick=()=>rainButton('rainChoice',!active('rainChoice'))
   $('cancelDrive').onclick=()=>dialog.close()
   $('startDrive').onclick=()=>{
     const trail=trails.find(t=>t.id===$('trails').dataset.id)
     const options=new URLSearchParams({mode:trail.mode,vehicle:$('vehicles').dataset.id,trail:trail.id,
-      time:active('night')?'night':'day'})
+      time:periods.find(active)})
     const params=new URLSearchParams(location.search)
     for(const key of ['quality','renderer','blur'])if(params.has(key))options.set(key,params.get(key))
     if(!isWinter(trail)&&active('rainChoice'))options.set('weather','rain')
     configure(options)
     location.search=options.toString()
   }
-  return {open(trail,vehicle,dark,rain){
-    chooseVehicle(vehicle);chooseMap(trail);period(dark);rainButton('rainChoice',rain)
+  return {open(trail,vehicle,time,rain){
+    chooseVehicle(vehicle);chooseMap(trail);period(periodFor(time));rainButton('rainChoice',rain)
     dialog.showModal()
     dialog.scrollTop=0
   }}

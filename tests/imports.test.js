@@ -135,6 +135,27 @@ test('The XUV700 tailgate hides its liner and seat inserts face the passenger',a
   }
 })
 
+test('Wrangler headlamps illuminate both original lenses without lighting the indicators',async()=>{
+  const v=vehicles.find(v=>v.id==='wrangler')
+  const rig=importedRig(await model(v.id),v)
+  const lamp=rig.body.getObjectByName('Shell_26 head'),wing=rig.parts.get('Shell_26')
+  assert.equal(lamp.material.emissiveIntensity,0)
+  assert.equal(lamp.material.emissiveMap.channel,1)
+  const p=lamp.geometry.attributes.position,sides=new Set()
+  for(const i of lamp.geometry.index.array){
+    sides.add(Math.sign(p.getX(i)))
+    assert.ok(Math.hypot(Math.abs(p.getX(i))-.48068,p.getY(i)-.97678)<.1)
+  }
+  assert.equal(sides.size,2)
+  assert.ok(wing.geometry.index.array.every(i=>Math.abs(p.getX(i))>.62))
+  const off=wing.material.emissiveIntensity
+  rig.setNight(.8)
+  assert.ok(lamp.material.emissiveIntensity>1)
+  assert.equal(wing.material.emissiveIntensity,off)
+  rig.setNight(0)
+  assert.equal(lamp.material.emissiveIntensity,0)
+})
+
 test('Wrangler keeps the instrument binnacle fixed while the wheel, switch bank and horn badge turn',async()=>{
   const v=vehicles.find(v=>v.id==='wrangler')
   const truck=await model(v.id),rig=importedRig(truck,v),car=new Car()

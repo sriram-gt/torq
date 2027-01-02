@@ -36,7 +36,12 @@ fn atmosphere(ray:vec3f, light:vec3f, dark:f32, storm:f32, clock:f32, grain:text
   col+=vec3f(1.0,.78,.51)*(.33*pow(sun,8.0)+1.54*pow(sun,147.0)+10.0*pow(sun,2400.0)+
     24.0*smoothstep(.99987,.99996,sun))*(1.0-.83*mask);
   let maria=textureSample(grain,samp,(v.xy-light.xy)*19.0).r;
-  let daylight=col;
+  // Low-angle light catches the cloud edges while the upper sky cools.
+  // Preserve the sea horizon, full daylight and full night.
+  let low=dusk*dusk*smoothstep(0.0,.06,h);
+  let amber=exp(-3.7*h)*(.43+.57*sun);
+  let rimLight=vec3f(1.75,.55,.11)*amber*(.66+2.3*rim+.45*scatter);
+  let daylight=mix(col,col*vec3f(.32,.22,.28)+rimLight,low);
   if(dark>0.0){
     let stars=v*169.0;
     var seed=fract(floor(stars)*vec3f(0.1031,0.103,0.0973));
@@ -44,7 +49,7 @@ fn atmosphere(ray:vec3f, light:vec3f, dark:f32, storm:f32, clock:f32, grain:text
     let delta=fract(stars)-0.5;
     let intensity=smoothstep(0.953,1.0,fract((seed.x+seed.y)*seed.z))*exp(-dot(delta,delta)*58.0);
     let twilight=mix(vec3f(0.065,0.108,0.19),vec3f(0.004,0.012,0.044),1.0-exp(-h*7.5));
-    col=mix(twilight+vec3f(0.55,0.7,1.0)*smoothstep(0.025,0.22,h)*intensity,
+    col=mix(twilight+vec3f(0.55,0.7,1.0)*smoothstep(0.025,0.22,h)*intensity*smoothstep(.61,.95,dark),
       vec3f(0.047,0.072,0.13)+0.095*pow(sun,13.0),mask*0.75);
     let moon=1.0-smoothstep(0.014,0.0155,length(v-light));
     col+=vec3f(0.55,0.74,1.0)*(0.12*pow(sun,28.0)+0.31*pow(sun,530.0)+
