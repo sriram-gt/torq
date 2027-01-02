@@ -16,36 +16,6 @@ function mount(parent,name,g,m){
   return mesh
 }
 
-// Four road tyres share one mould. The crown follows the measured shoulder
-// radius of each GLB. Cut the grooves into the original rolling envelope.
-function tread(radius,width,drop,count){
-  const xyz=[],idx=[],step=2*Math.PI/count
-  function vertex(x,a,depth){
-    const r=radius-drop*x**4-depth
-    return [width*x,r*Math.cos(a),r*Math.sin(a)]
-  }
-  function face(a,b,c,d){
-    const start=xyz.length/3
-    xyz.push(...a,...b,...c,...d)
-    idx.push(start,start+1,start+2,start,start+2,start+3)
-  }
-  for(let row=-2;row<=2;row++)for(let j=0;j<count;j++){
-    const side=Math.sign(row)||1,x=row*.4
-    const l=x-.172,r=x+.172
-    const lead=(j+(row*.37%1)+.04)*step
-    const skew=(row===0?(j%2?.17:-.17):side*.29)*step
-    const end=lead+step*(Math.abs(row)===2?.82:.88)
-    const a=vertex(l,lead,0),b=vertex(l,end,0),c=vertex(r,end+skew,0),d=vertex(r,lead+skew,0)
-    const e=vertex(l,lead,.008),f=vertex(l,end,.008),g=vertex(r,end+skew,.008),h=vertex(r,lead+skew,.008)
-    face(a,b,c,d);face(a,e,f,b);face(b,f,g,c);face(c,g,h,d);face(d,h,e,a)
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
-}
-
 // The XUV's four discs and four calipers came welded to the body, with
 // their centres up to 40 mm away from the hubs. Keep each matching pair.
 function xuvBrakes(parts,wheels){
@@ -84,8 +54,6 @@ export function fitSuvWheels(v,parts,wheels){
   const xuv=v.id==='xuv',toyota=v.id==='lc300',scorpio=v.id==='scorpio'
   if(!xuv&&!toyota&&!scorpio)return
   if(xuv)xuvBrakes(parts,wheels)
-  const belt=tread(v.radius,...(xuv?[.104,.009,62]:toyota?[.114,.006,57]:[.107,.006,54]))
-  const blocks=new T.MeshStandardMaterial({name:'Tread',color:0x28292b,roughness:.92})
   for(const [i,wheel] of wheels.entries()){
     const part=id=>wheel.getObjectByName(wheel.name+'_'+id)
     let casing=part(xuv?46:toyota?15:2)
@@ -120,16 +88,8 @@ export function fitSuvWheels(v,parts,wheels){
         barrel.color.set(0x26282c);barrel.metalness=.62;barrel.roughness=.36
       }
     }
-    const pos=casing.geometry.attributes.position
-    for(let j=0;j<pos.count;j++){
-      const y=pos.getY(j),z=pos.getZ(j),r=Math.hypot(y,z)
-      if(r<v.radius-.032)continue
-      const scale=1-.005*T.MathUtils.smoothstep(r,v.radius-.032,v.radius-.01)/r
-      pos.setY(j,y*scale);pos.setZ(j,z*scale)
-    }
     casing.geometry.computeBoundingBox()
     casing.material.name='Sidewall';casing.material.roughness=.88
     if(casing.material.map)casing.material.map.anisotropy=4
-    mount(wheel,'Road tread',belt,blocks)
   }
 }

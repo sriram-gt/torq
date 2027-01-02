@@ -135,11 +135,13 @@ function transmission(c,gas,braking,dt){
     const top=ratios.length-1
     c.gear=clamp(c.gear,1,top)
     const rpm=speed/R*9.55*ratios[c.gear]*range
-    if(!c.shiftTime){
+    // On a hard stop a pending upshift mustn't hold the box in a tall
+    // gear well below idle. The brake already cuts engine torque.
+    if(!c.shiftTime||braking&&rpm<1130){
       const demand=braking?0:Math.max(0,gas)
       const climb=clamp(c.incline*4)
       const up=low?3780:2220+demand*820+climb*340
-      const down=low?1860:1130+460*demand+climb*290
+      const down=low?1860:braking?1440:1130+460*demand+climb*290
       const lower=rpm*ratios[c.gear-1]/ratios[c.gear]
       if(rpm>up&&c.gear<top&&!braking)c.gear++
       else if(c.gear>1&&lower<up-280&&(rpm<down||demand>.91&&rpm<1810))c.gear--
@@ -202,9 +204,9 @@ function tires(c,gas,handbrake,dt,pull){
     const deformable=w.surface==='sand'||w.surface==='snow'?1:w.surface==='gravel'?.26:0
     const softness=Math.max(w.mud,deformable)
     const stress=setup.pressure*clamp(w.load/STATIC,.46,1.45)
-    const grip=(1-.23*w.wet-.42*w.mud)*(1+softness*(setup.bite-1+.12*(1-stress)))
+    const grip=(1-.23*w.wet-.42*w.mud)*(1+softness*(setup.bite-1+.12*(1-stress)+.16*setup.lugRatio))
     const plough=w.powder?Math.min(.06,.08*w.powder*setup.pressure/setup.bite):0
-    const resistance=surface.drag*(1+.41*deformable*(stress-1))+.145*w.mud*stress+.85*w.rut+plough
+    const resistance=surface.drag*(1+.41*deformable*(stress-1))+(.145+.036*setup.lugRatio)*w.mud*stress+.85*w.rut+plough
     const capacity=load*surface.drive*grip
     const stopped=handbrake&&w.v<0
     const braking=brake?(stopped?6100:4200):0
@@ -253,8 +255,15 @@ function tires(c,gas,handbrake,dt,pull){
     side+=lateral;drive+=longitudinal;turn+=lateral*w.v-longitudinal*w.u
   }
   c.spin=0
+  // The transfer case couples the front and rear propshafts in 4H and 4L.
+  // Conserve angular momentum between the two axle averages while allowing
+  // left and right wheels to turn at different rates through open diffs.
+  const [fl,fr,rl,rr]=c.contacts
+  const correction=!c.rearDrive&&!c.locked&&!handbrake&&vehicle.id!=='polaris'?
+    (rl.omega+rr.omega-fl.omega-fr.omega)*.25:0
   for(const w of c.contacts){
     if(c.locked&&!handbrake&&share(c,w))w.omega=shaft
+    else w.omega+=w.v>0?correction:-correction
     w.spin-=w.omega*dt;c.spin+=w.spin/4
   }
   if(pull){

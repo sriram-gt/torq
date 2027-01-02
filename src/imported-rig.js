@@ -1,3 +1,5 @@
+import {fitTrailTyres} from './trail-rubber.js'
+import {drivingLights} from './driving-lights.js'
 ﻿import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -252,6 +254,11 @@ export function importedRig(truck,v){
       if(v.id==='xuv')mat.color.set(0xdfebef)
       if(v.id==='fortuner')mat.color.set(0xbcc3c8)
       if(v.id==='scorpio')mat.color.set(0x21452e)
+      if(v.id==='hilux'||v.id==='wrangler'){
+        mat.color.set(v.id==='hilux'?0x282b30:0x181b20)
+        if(v.id==='wrangler')mat.map=null
+        mat.roughness=.205;mat.metalness=.47
+      }
     }
     if(part==='Shell')for(const [type,ids] of Object.entries(v.lights))if(ids.includes(m)){
       mat.name={head:'Lamp',brake:'Brake',reverse:'Reverse'}[type]
@@ -267,6 +274,7 @@ export function importedRig(truck,v){
   if(v.id==='xuv')attachXuvWheel(parts,steering)
   const horn=v.id==='wrangler'?wranglerWheel(parts,steering):null
   fitSuvWheels(v,parts,wheels)
+  fitTrailTyres(v,parts,wheels)
   suvTrim(parts,v.id,glass)
   suvOptics(parts,v.id,lenses)
   const ifs=truck.userData.suspension
@@ -275,9 +283,12 @@ export function importedRig(truck,v){
   const q=new T.Quaternion(),steerAxis=new T.Vector3(0,Math.sin(v.steering?.[3]||0),Math.cos(v.steering?.[3]||0))
   const needleAxis=calibration?new T.Vector3(0,Math.sin(calibration[4]),Math.cos(calibration[4])):null
   const secondary=auxiliaryPointers(parts,dial,v.id,needleAxis)
-  let night=0,brake=false,reverse=false,speed=0,rpm=820
+  const fog=drivingLights(body,v)
+  let night=0,brake=false,reverse=false,speed=0,rpm=820,rain=false,forced=null
+  const fogOn=()=>!!fog&&(forced??(night>.16||rain))
   function signals(){
     beam(night,brake,reverse)
+    fog?.(fogOn())
     for(const {mat,type} of lenses){
       if(type==='head')mat.emissiveIntensity=night*3.6
       else if(type==='reverse')mat.emissiveIntensity=reverse?2.6:0
@@ -315,7 +326,10 @@ export function importedRig(truck,v){
     }
     brake=!!input.brake||input.gas*c.speed<0
     reverse=c.gear<0
+    rain=!!c.weather?.raining
     signals()
   }
-  return {body,wheels,parts,glass,steering,dial,update,setNight(value){night=Number(value);signals()}}
+  return {body,wheels,parts,glass,steering,dial,update,hasFog:!!fog,fogOn,
+    setFog(value){forced=value;signals()},
+    setNight(value){night=Number(value);signals()}}
 }

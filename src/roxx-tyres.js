@@ -1,3 +1,4 @@
+import {trailRubber} from './trail-rubber.js'
 import * as T from 'three'
 
 // The source splits each tyre between Shell_2 (upper arcs) and a rotating
@@ -26,56 +27,6 @@ function removeRubber(geometry,cuts){
   geometry.setIndex(new T.BufferAttribute(keep,1))
 }
 
-// Millimetres in the axle frame. A closed carcass continues under the
-// tread channels, shoulder cuts and moulded sidewall ribs, even at full lock.
-function casing(radius){
-  const p=[],idx=[],tau=2*Math.PI,steps=96
-  function point(x,r,a){
-    p.push(x*.001,r*Math.cos(a)*.001,r*Math.sin(a)*.001)
-    return p.length/3-1
-  }
-  const outer=radius*1000
-  const side=[[116,245],[136,245],[139,251],[141,256],[139,260],[142,267],
-    [144,278],[145,280],[144,282],[144,304],[143,318],[144,320],[142,322],
-    [140,335],[136,350],[130,362],[120,outer-17],[109,outer-12],[82,outer-10],[52,outer-9]]
-  const profile=[...side.map(([x,r])=>[-x,r]),[0,outer-9],...side.reverse()]
-  for(let i=0;i<profile.length;i++){
-    for(let j=0;j<steps;j++){
-      const [x,r]=profile[i],a=point(x,r,tau*j/steps),b=i*steps+(j+1)%steps
-      const d=(a+steps)%(steps*profile.length),c=(b+steps)%(steps*profile.length)
-      idx.push(a,b,d,b,c,d)
-    }
-  }
-  // Four staggered blocks per pitch. Each face has its own normals so
-  // the raised crown catches light separately from the recessed groove.
-  function quad(a,b,c,d){
-    const i=p.length/3
-    for(const v of [a,b,c,d])point(...v)
-    idx.push(i,i+1,i+2,i,i+2,i+3)
-  }
-  for(let j=0;j<54;j++)for(let row=0;row<4;row++){
-    const shoulder=row===0||row===3,sign=row<2?-1:1
-    const pitch=tau/54,phase=pitch*(j+[.3,.1,.57,.8][row])
-    const lo=[-126,-54,5,62][row],hi=[-62,-5,54,126][row]
-    const block=(x,leading,top)=>{
-      const lip=Math.max(0,Math.abs(x)-89)*.34
-      return [x,outer-lip-(top?0:16),phase+(leading?1:-1)*pitch*(top?.415:.46)+sign*x*(shoulder?.00047:-.00054)]
-    }
-    const ring=top=>[block(lo,false,top),block(lo,true,top),block(hi,true,top),block(hi,false,top)]
-    const base=ring(false),cap=ring(true)
-    quad(...cap)
-    for(let k=0;k<4;k++){
-      const h=(k+1)%4
-      quad(base[k],base[h],cap[h],cap[k])
-    }
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
-  g.setIndex(idx)
-  g.computeVertexNormals()
-  return g
-}
-
 function alloy(m,id){
   const color={0:0x48505b,7:0x807e78,8:0x384048,9:0x343944,11:0x83858a,
     13:0xc3c7cb,15:0x494b50,16:0x85898c}[id]
@@ -87,8 +38,8 @@ function alloy(m,id){
 
 export function fitRoxxTyres(parts,wheels,radius){
   removeRubber(parts.get('Shell_2').geometry,shellCuts)
-  const geometry=casing(radius)
-  const rubber=new T.MeshStandardMaterial({name:'ROXX rubber',color:0x252628,roughness:.91})
+  const geometry=trailRubber('roxx',radius)
+  const rubber=new T.MeshStandardMaterial({name:'ROXX rubber',color:0x38393b,vertexColors:true,roughness:.91})
   function fit(parent){
     const tyre=new T.Mesh(geometry,rubber)
     tyre.name='ROXX all-terrain tyre'

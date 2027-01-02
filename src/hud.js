@@ -5,7 +5,8 @@ import {trail} from './catalog.js'
 import {surfaceAt} from './surfaces.js'
 export const $=id=>document.getElementById(id)
 const route=$('route').getContext('2d'), dial=$('dial').getContext('2d'), marker=new T.Vector3()
-const gold='#ffbf37',tau=Math.PI*2
+const gold='#ffca63',tau=Math.PI*2
+const rangeButtons=[...document.querySelectorAll('[data-range]')]
 let bearingTime=0,lastHud=0
 export function bearing(){bearingTime=5600;dirty=true}
 if(trail.km){
@@ -73,12 +74,15 @@ function mapTile(s){
 }
 function minimap(car){
   let c=route
-  c.clearRect(0,0,420,420);c.save();c.translate(210,210)
-  circle(c,0,0,195,'#181c1bc2');circle(c,0,0,195,'#ffffffbf',3)
-  circle(c,0,0,183,'#ffffff40',1.5)
-  c.beginPath();c.arc(0,0,193,0,tau);c.clip()
+  c.clearRect(0,0,512,300);c.save();c.translate(256,150)
+  c.fillStyle='#121719cb';c.fillRect(-256,-150,512,300)
+  c.strokeStyle='#f5efe818';c.lineWidth=1
+  for(let i=-4;i<=4;i++){
+    c.beginPath();c.moveTo(i*58,-150);c.lineTo(i*58,150)
+    c.moveTo(-256,i*58);c.lineTo(256,i*58);c.stroke()
+  }
   c.save();c.rotate(-car.angle)
-  c.save();c.scale(3.1,3.1);c.translate(-car.x,car.s)
+  c.save();c.scale(3.7,3.7);c.translate(-car.x,car.s)
   if(origin===undefined||Math.abs(car.s-origin)>52)mapTile(car.s)
   c.drawImage(atlas,-156,-origin-120,312,240)
   if(!trail.km){
@@ -101,31 +105,41 @@ function minimap(car){
   }
   if(trail.km&&!car.finished){
     const s=checkpoints[car.gate],x=road(s)-car.x,z=s-car.s
-    const f=53/Math.max(53,Math.hypot(x,z))
-    if(f<1)circle(c,x*f,-z*f,3.6,gold)
+    const cos=Math.cos(car.angle),sin=Math.sin(car.angle)
+    const f=1/Math.max(1,Math.abs(x*cos-z*sin)/63,Math.abs(x*sin+z*cos)/35)
+    if(f<1){
+      circle(c,x*f,-z*f,4.1,'#181514')
+      circle(c,x*f,-z*f,3.2,gold)
+    }
   }
   c.restore()
-  c.translate(0,-157);c.rotate(car.angle)
-  circle(c,0,0,21,'#212224dc');c.fillStyle='white';c.textAlign='center';c.font='bold 26px Arial';c.fillText('N',0,9)
   c.restore()
+  c.save();c.translate(-220,-115)
+  circle(c,0,0,25,'#111517e6');c.fillStyle='white';c.textAlign='center';c.font='bold 23px Arial';c.fillText('N',0,8)
+  c.rotate(-car.angle);c.fillStyle='#ff5343';c.beginPath();c.moveTo(-8,-16);c.lineTo(0,-29);c.lineTo(8,-16);c.fill();c.restore()
   c.beginPath();c.moveTo(0,-30);c.lineTo(20,22);c.lineTo(0,14);c.lineTo(-20,22);c.closePath()
   c.lineJoin='round';c.strokeStyle='#121416';c.lineWidth=8;c.stroke();c.fillStyle='white';c.fill();c.restore()
 }
 function gauge(kph,rev){
-  let c=dial;c.clearRect(0,0,500,500);c.save();c.translate(250,250)
-  const gradient=c.createRadialGradient(0,0,60,0,0,231)
-  gradient.addColorStop(0,'#17171566');gradient.addColorStop(.96,'#1517199c');gradient.addColorStop(1,'#15171900')
-  circle(c,0,0,233,gradient)
-  const a=2.35,span=tau-1.56
-  for(let [end,color,w] of [[1,'#f9f5e870',6],[rev,gold,10]]){
-    c.beginPath();c.arc(0,0,225,a,a+span*end);c.strokeStyle=color;c.lineWidth=w;c.stroke()
+  // The five zones follow actual engine speed, independent of gear.
+  dial.clearRect(0,0,540,84)
+  dial.save()
+  dial.transform(1,0,-.29,1,20,0)
+  for(let i=0;i<50;i++){
+    const x=i*10.34,hot=i>=41
+    dial.fillStyle=hot?'#ba382f99':'#ffffff45'
+    dial.fillRect(x,44,8,22)
+    const fill=clamp(rev*50-i)
+    dial.fillStyle=hot?'#ff503b':'#fff6e5'
+    if(fill)dial.fillRect(x,44,8*fill,22)
   }
-  for(let i=0;i<=48;i++){
-    c.save();c.rotate(a+span*i/48);c.fillStyle=i>=42?'#ff693b':i<=rev*48?gold:'#fff'
-    c.fillRect(210,i%6?-1.8:-3.4,i%6?-13:-30,i%6?3.6:6.8);c.restore()
-  }
-  c.restore()
+  dial.restore()
+  dial.font='700 24px Condensed, sans-serif'
+  dial.fillStyle='#f6f2e9'
+  for(let i=0;i<=5;i++)dial.fillText(i,i*101+7,31)
+  $('rpm').textContent=Math.round(rev*5000)+' RPM'
   $('speed').textContent=kph
+  $('speed').dataset.pad=kph<10?'00':kph<100?'0':''
 }
 $('total').textContent='/ '+String(checkpoints.length).padStart(2,'0')
 // Work in CSS pixels, including space for the rotated diamond and its shadow.
@@ -195,8 +209,10 @@ export function hud(car,camera,now){
     ice?'Ice':snow>.025?'Snow · '+Math.round(snow*100)+' cm':
     mud>.4?'Mud':car.weather.water>.16?'Wet '+surface:surface
   $('grade').textContent=Math.round(car.incline*180/Math.PI)+'°'
-  $('range').lastElementChild.textContent=car.range
-  $('range').setAttribute('aria-pressed',car.range!=='4H')
+  for(const button of rangeButtons){
+    const selected=button.dataset.range===car.range
+    if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',selected)
+  }
   $('lock').lastElementChild.textContent=car.locked?(car.rearDrive?'Rear lock':'Locked'):'Open'
   $('lock').setAttribute('aria-pressed',car.locked)
   $('rangeText').textContent=car.range
@@ -207,5 +223,5 @@ export function hud(car,camera,now){
   })
   $('keys').style.opacity=car.time>5?'0':'1'
   minimap(car)
-  gauge(Math.round(Math.abs(car.speed)*3.6),clamp(car.rpm/4730))
+  gauge(Math.round(Math.abs(car.speed)*3.6),clamp(car.rpm/5000))
 }

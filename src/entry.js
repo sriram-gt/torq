@@ -17,10 +17,11 @@ function preview(button){
 }
 function enter(button){
   preview(button)
-  const mode=button.dataset.mode,start=mapsFor(mode)[0]
+  const mode=button.dataset.mode,offroad=mode==='offroad'
+  const start=mapsFor(mode).find(t=>t.id===(offroad?'ford':'mesa'))
   picker??=createPicker()
-  picker.open(start,mode==='offroad'?vehicles.find(v=>v.id==='wrangler'):vehicles[0],
-    params.get('time'),params.get('weather')==='rain')
+  picker.open(start,vehicles.find(v=>v.id===(offroad?'wrangler':'hilux')),
+    params.get('time')??(offroad?'night':'sunset'),params.get('weather')==='rain')
 }
 for(const button of modes){
   button.querySelector('.mapCount').textContent=String(mapsFor(button.dataset.mode).length).padStart(2,'0')+' maps'

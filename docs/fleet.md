@@ -32,7 +32,13 @@ The [instrument renderer](../src/cluster.js) projects the readings into the sour
 
 The four SUVs keep their supplied GLBs, paint colours and body profiles. [Door seals and trim](../src/suv-trim.js) follow each model's panel edges. On the XUV700 the tailgate seal sits behind the painted skin, the seat inserts sit above the cushions, and the [driver's view](xuv-cabin.jpg) retains the two factory screen surfaces. The gauges respond to driving. The XUV700 media tiles and Land Cruiser centre logo use static artwork from the original textures.
 
-The [wheel assemblies](../src/suv-wheels.js) use the existing tyre radii. On the XUV700, Land Cruiser and Scorpio-N the discs spin with the hubs while the calipers follow the suspension and steering. The ROXX keeps its own tyres and spare. The [lamp profiles](../src/suv-optics.js) place the [XUV700 projectors](xuv-projectors.jpg) and Land Cruiser lights on their original lenses. Reverse lights follow gear selection, including when a car rolls downhill in a forward gear.
+The [wheel assemblies](../src/suv-wheels.js) use the existing tyre radii. On the XUV700, Land Cruiser and Scorpio-N the discs spin with the hubs while the calipers follow the suspension and steering. The [lamp profiles](../src/suv-optics.js) place the [XUV700 projectors](xuv-projectors.jpg) and Land Cruiser lights on their original lenses. Reverse lights follow gear selection, including when a car rolls downhill in a forward gear.
+
+## Tyres, lighting and interior
+
+All eleven vehicles have [off-road tyres](../src/trail-rubber.js) with a continuous casing, raised shoulder lugs and staggered tread blocks. The [simulation settings](../src/handling.js) specify the bead radius, section width, block count and groove depth for each model. The ratio of groove depth to block spacing affects grip on loose surfaces and drag in mud. The dimensions and shift limits are game tuning values.
+
+The Wrangler and Hilux use dark enamel. They and both classic Jeeps have [bumper-mounted fog lamps](../src/driving-lights.js) with fluted lenses and paired beams. The Wrangler's [cabin fittings](../src/wrangler-trim.js) include a stitched wheel, grab handles, door panels and a transfer lever that follows the range. The illuminated dials and off-road touchscreen keep their working controls.
 
 The fit depends on the vertex positions and face order of the packaged models. After re-exporting a vehicle, run `node --test tests/imports.test.js` and inspect the lights, mirrors, wheel motion and cabin on both renderers.
 

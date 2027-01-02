@@ -56,6 +56,35 @@ test('Rear drive excludes both front hubs even with the axle locked',()=>{
   assert.ok(c.contacts.every(w=>w.driveTorque>0))
 })
 
+test('High range can couple moving axles but low range and spinning wheels are interlocked',()=>{
+  const c=new Car()
+  c.gear=3;c.speed=10
+  for(const w of c.contacts)w.omega=26
+  assert.equal(c.selectRange('2H'),true)
+  assert.equal(c.gear,3)
+  c.step({gas:.6},1/120)
+  assert.ok(c.contacts.every(w=>w.v>0?w.driveTorque===0:w.driveTorque>0))
+  assert.equal(c.selectRange('4L'),false)
+  c.contacts[2].omega+=35
+  assert.equal(c.selectRange('4H'),false)
+  c.contacts[2].omega-=35
+  assert.ok(c.cycleRange())
+  assert.equal(c.range,'4H')
+  c.step({gas:.6},1/120)
+  const [a,b,d,e]=c.contacts
+  assert.ok(c.contacts.every(w=>w.driveTorque>0))
+  assert.ok(Math.abs(a.omega+b.omega-d.omega-e.omega)<1e-8)
+  assert.ok(c.cycleRange())
+  assert.equal(c.range,'2H')
+  c.speed=20
+  assert.equal(c.selectRange('4H'),false)
+  c.recover()
+  assert.ok(c.selectRange('4L'))
+  c.slide=2
+  assert.equal(c.selectRange('2H'),false)
+  assert.equal(c.range,'4L')
+})
+
 test('Rolling back under forward throttle keeps first gear until reverse is requested',()=>{
   const car=new Car()
   car.step({gas:1},1/120)

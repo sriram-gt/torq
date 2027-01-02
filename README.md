@@ -16,9 +16,11 @@ Choose **Offroad** for nine mountain, river, forest and coastal drives or **Trai
 
 Hover over either mode or use the arrow keys to preview it. Click, tap or press **Enter** to open its garage. **Back** or **Esc** returns to the menu.
 
-Both backgrounds are direct 1920 × 1080 captures from Torq with the HUD hidden and the camera framed for the menu. Try the same vehicles and lighting on [Boulder Run with the Wrangler](http://127.0.0.1:43185/?vehicle=wrangler&trail=ford&time=sunset&quality=Quality) or [Red Mesa with the Scorpio-N](http://127.0.0.1:43185/?vehicle=scorpio&trail=mesa&time=sunset&quality=Quality).
+The **After Hours** menu uses direct 1920 × 1080 captures from Torq with the HUD hidden and a low camera angle. Offroad opens with the [Wrangler on Boulder Run at night](http://127.0.0.1:43185/?vehicle=wrangler&trail=ford&time=night&quality=Quality). Trails opens with the [Hilux on Red Mesa at sunset](http://127.0.0.1:43185/?vehicle=hilux&trail=mesa&time=sunset&quality=Quality). Choose any other setup in the garage.
 
-Press **G** to open the garage. Trails starts with the Scorpio-N selected and Offroad starts with the Wrangler. **V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
+Press **G** to open the garage. Use **↑** and **↓** in a vehicle or map list to change the selection. **V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
+
+[Garage](docs/after-hours-garage.jpg) · [Driving view](docs/after-hours-drive.jpg) · [Wrangler interior](docs/instruments/wrangler-cabin.jpg)
 
 [Seven dashboards and controls](docs/instruments.md) · [Scorpio-N instruments](http://127.0.0.1:43185/?vehicle=scorpio&view=dash) · [Wrangler driver's seat](http://127.0.0.1:43185/?vehicle=wrangler&trail=pine&view=cabin) · [Model notes](docs/fleet.md)
 
@@ -60,7 +62,15 @@ Use **T** or the pause menu to toggle rain on any snow-free route, including the
 
 [Drive the Scorpio-N in rain](http://127.0.0.1:43185/?vehicle=scorpio&view=cabin&trail=mesa&weather=rain) · [Scorpio-N mirrors](docs/review-glass.jpg) · [Split-screen Willys wipers](docs/review-willys.jpg)
 
-On vehicles with selectable ranges, **L** cycles **4H → 4L → 2H** below 5 km/h. In 2H the rear wheels receive the drive torque and **X** locks the rear axle. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark the edges in Trails. Offroad has occasional single pennants.
+Select a range below the speedometer or press **1** for 2H, **2** for 4H or **3** for 4L. The Scrambler has no transfer selector. **L** cycles **4H → 4L → 2H** at up to 5 km/h. Above that speed it switches between the two high ranges.
+
+| Range | Operation in Torq |
+| --- | --- |
+| 2H | Rear wheels receive drive torque. **X** locks the rear axle. |
+| 4H | The transfer case couples both axles. Left and right wheels can still turn at different speeds until you lock the differentials. |
+| 4L | The same coupling adds a vehicle-specific gear reduction for stronger wheel torque and slower crawling. |
+
+Shift between high ranges at up to 60 km/h with open differentials. Slow to 5 km/h to enter or leave low range or shift with the differentials locked. Clear any rock step and let wheelspin settle before shifting. The five-speed automatic shifts with road speed, grade and accelerator demand. Amber pennants mark the edges in Trails. Offroad has occasional single pennants.
 
 The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 
@@ -114,12 +124,15 @@ On a climb, lifting off the accelerator lets the vehicle coast to a stop and rol
 
 Press **J** or tap the warning triangle for hazard lights on the Scorpio-N, Thar ROXX, XUV700, Land Cruiser, Hilux, Fortuner and Wrangler. All four lamps flash together with the dash indicators. The switch stays hidden on the open vehicles.
 
+The Hilux, Wrangler, Willys MB and Willys Jeep have yellow fog lamps. They come on at sunset, at night and in rain. Tap the lamp symbol or press **Y** to override them for the current drive. On smaller screens, open the menu beside the camera to access the lighting controls.
+
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
 | **A / D** | Steer left / right | **N** / **Shift+N** | Switch day and night / set sunset |
 | **Space** | Handbrake | **C** | Cycle views, including exterior and dashboard close-ups |
-| **L** | Cycle 4H, 4L and 2H below 5 km/h where fitted | **Drag** | Orbit the camera |
+| **L** | Cycle available ranges | **Drag** | Orbit the camera |
+| **1 / 2 / 3** | Select 2H / 4H / 4L where fitted | **Y** | Toggle yellow fog lamps where fitted |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |
 | **R** | Recover to the last gate | **M** | Mute or restore sound |
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
