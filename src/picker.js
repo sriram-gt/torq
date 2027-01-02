@@ -9,10 +9,20 @@ export function rainButton(id,on){
   $(id).textContent=on?'Rain · On':'Rain · Off'
 }
 
-// The entry page and garage share one chooser. No GPU or vehicle assets are
-// needed until a drive is started.
+// The entry page and garage share one chooser. Request just the selected
+// photo, leaving 3D model loading and rendering until the drive starts.
 export function createPicker(running=()=>false,configure=()=>{}){
   const dialog=$('selection')
+  const photo=$('pairPhoto')
+  function preview(){
+    const vehicle=$('vehicles').dataset.id,trail=$('trails').dataset.id
+    const url='./assets/garage/'+trail+'-'+vehicle+'.webp'
+    if(photo.getAttribute('src')!==url)photo.setAttribute('src',url)
+  }
+  // A missing photo should never prevent selecting a route or starting a drive.
+  photo.onerror=()=>{
+    if(photo.getAttribute('src')?.endsWith('.webp'))photo.setAttribute('src','./assets/'+$('vehicles').dataset.id+'.jpg')
+  }
   function group(id,items,key,tabs){
     const parent=$(id),choices=new Map()
     const buttons=items.map(item=>{
@@ -32,17 +42,18 @@ export function createPicker(running=()=>false,configure=()=>{}){
     function select(item){
       if(!item.gates){
         $('selectedCar').textContent=item.name
-        $('portrait').style.backgroundImage='url(./assets/'+item.id+'.jpg)'
         $('setup').textContent=item.setup.mass.toLocaleString('en-US')+' kg · '+item.setup.character+' · '+item.setup.section+' mm tyres'
       }
       choices.set(item[key],item)
       parent.dataset.id=item.id
       if(item.gates){
+        $('selectedMap').textContent=item.name
         $('rainChoice').hidden=isWinter(item)
         $('pickerTitle').textContent=item.mode==='offroad'?'Offroad':'Trails'
         $('driveNote').textContent=item.name+' · '+item.gates.length+' gates'+(running()?' · Resets drive':'')
       }
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',items[i]===item))
+      if(dialog.open)preview()
     }
     function show(item){
       const category=item[key]
@@ -89,6 +100,7 @@ export function createPicker(running=()=>false,configure=()=>{}){
   }
   return {open(trail,vehicle,time,rain){
     chooseVehicle(vehicle);chooseMap(trail);period(periodFor(time));rainButton('rainChoice',rain)
+    preview()
     dialog.showModal()
     dialog.scrollTop=0
     $('picks').scrollTop=0

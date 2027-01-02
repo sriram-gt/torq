@@ -18,7 +18,9 @@ Hover over either mode or use the arrow keys to preview it. Click, tap or press 
 
 The **After Hours** menu uses direct 1920 × 1080 captures from Torq with the HUD hidden and a low camera angle. Offroad opens with the [Wrangler on Boulder Run at night](http://127.0.0.1:43185/?vehicle=wrangler&trail=ford&time=night&quality=Quality). Trails opens with the [Hilux on Red Mesa at sunset](http://127.0.0.1:43185/?vehicle=hilux&trail=mesa&time=sunset&quality=Quality). Choose any other setup in the garage.
 
-Press **G** to open the garage. Use **↑** and **↓** in a vehicle or map list to change the selection. **V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
+Press **G** to open the garage. Use **↑** and **↓** in a vehicle or map list to change the selection. The photo shows your chosen vehicle on that terrain. Each map has a fixed camera angle and lighting for its photos. Time and rain settings apply when you start the drive.
+
+**V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
 
 [Garage](docs/after-hours-garage.jpg) · [Driving view](docs/after-hours-drive.jpg) · [Wrangler interior](docs/instruments/wrangler-cabin.jpg)
 
