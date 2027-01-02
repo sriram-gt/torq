@@ -10,9 +10,13 @@
 
 </div>
 
-Choose **Trails** for three short six-gate runs or **Offroad** for nine mountain, river, forest and coastal drives. Each of the 11 vehicles can drive every map, by day or at night.
+Choose **Offroad** for nine mountain, river, forest and coastal drives or **Trails** for three short six-gate runs. All 11 vehicles can drive every map by day, at sunset or at night.
 
 ## Choose a drive
+
+Hover over either mode or use the arrow keys to preview it. Click, tap or press **Enter** to open its garage. **Back** or **Esc** returns to the menu.
+
+Both backgrounds are direct 1920 × 1080 captures from Torq with the HUD hidden and the camera framed for the menu. Try the same vehicles and lighting on [Boulder Run with the Wrangler](http://127.0.0.1:43185/?vehicle=wrangler&trail=ford&time=sunset&quality=Quality) or [Red Mesa with the Scorpio-N](http://127.0.0.1:43185/?vehicle=scorpio&trail=mesa&time=sunset&quality=Quality).
 
 Press **G** to open the garage. Trails starts with the Scorpio-N selected and Offroad starts with the Wrangler. **V** puts you in the driver's seat. Press **I** for instrument controls in any SUV or Trail vehicle. You can also click the cluster buttons on the steering wheel. Press **C** twice from the cabin for a close-up.
 
@@ -60,7 +64,7 @@ On vehicles with selectable ranges, **L** cycles **4H → 4L → 2H** below 5 km
 
 The engine idles audibly as soon as the drive loads from either Windows launcher. If a browser tab blocks playback, click **Start sound** or press **M** while parked. Press **M** to mute or restore sound.
 
-**V** enters or leaves the cabin. Drag to look around. Switch lighting with **N** or the sun and moon button. The change takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
+**V** enters or leaves the cabin. Drag to look around. **N** or the sun and moon button switches between day and night. Press **Shift+N** for sunset. You can also pick all three lighting settings in the garage or cycle through them while paused. A full day-to-night transition takes 2.6 seconds and can reverse mid-transition. Reduced motion makes it instant.
 
 To [test the winch](docs/review-winch.jpg), take the [Scorpio-N](http://127.0.0.1:43185/?vehicle=scorpio&trail=mesa) off the shoulder and stop with an amber-striped tree ahead. Hold **F** to attach and reel. Release **F** to stop the drum. **B** cycles available trees and **Q** unhooks the rope. The winch prefers an unobstructed pull across the road when you are off the trail. Watch the orange line and load in kN. When the vehicle reaches the centre of the trail, the line detaches and the brakes engage briefly. If the pull is blocked or no tree is within 42 metres ahead, reposition or press **R** to return to the last checkpoint.
 
@@ -113,7 +117,7 @@ Press **J** or tap the warning triangle for hazard lights on the Scorpio-N, Thar
 | Key | Action | Key | Action |
 | --- | --- | --- | --- |
 | **W / S** | Accelerate / brake, hold to reverse | **G** | Choose a vehicle and trail |
-| **A / D** | Steer left / right | **N** | Switch day and night mid-drive |
+| **A / D** | Steer left / right | **N** / **Shift+N** | Switch day and night / set sunset |
 | **Space** | Handbrake | **C** | Cycle views, including exterior and dashboard close-ups |
 | **L** | Cycle 4H, 4L and 2H below 5 km/h where fitted | **Drag** | Orbit the camera |
 | **X** | Toggle differential locks | **U** | Inspect the underbody |

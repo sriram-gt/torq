@@ -322,12 +322,16 @@ export function sky(scene,grain){
       col=mix(col,vapour,.97*mask);
       col+=vec3(1.0,.78,.51)*(.33*pow(sun,8.0)+1.54*pow(sun,147.0)+10.0*pow(sun,2400.0)+
             24.0*smoothstep(.99987,.99996,sun))*(1.0-.83*mask);
-      vec3 dayColor=col;
+      // Same low sun scattering as the WebGPU atmosphere.
+      float low=dusk*dusk*smoothstep(0.,.06,h);
+      float amber=exp(-3.7*h)*(.43+.57*sun);
+      vec3 rimLight=vec3(1.75,.55,.11)*amber*(.66+2.3*rim+.45*scatter);
+      vec3 dayColor=mix(col,col*vec3(.32,.22,.28)+rimLight,low);
       if(night>0.){
         vec3 twilight=mix(vec3(.065,.108,.19),vec3(.004,.012,.044),1.-exp(-h*7.5));
         float band=exp(-13.*abs(dot(v,normalize(vec3(.62,-.28,.32)))));
         float field=stars(v,169.)+.42*stars(v+4.83,313.);
-        twilight+=vec3(.55,.7,1.)*smoothstep(.025,.22,h)*
+        twilight+=vec3(.55,.7,1.)*smoothstep(.025,.22,h)*smoothstep(.61,.95,night)*
                   (field*(1.+band)+band*.035*curl);
         col=mix(twilight,vec3(.047,.072,.13)+.095*pow(sun,13.),mask*.75);
         vec2 disc=(v.xy-source.xy)*19.;

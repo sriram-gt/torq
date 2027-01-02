@@ -53,7 +53,14 @@ function lensProfile(id,type,m,mesh){
     const x=.36+.6*(i+.5)/w,y=low+.44*(j+.5)/h
     let glow
     if(head){
-      if(toyota){
+      if(id==='wrangler'){
+        // The two circular lenses are 197 mm across. Keep a dim bowl between
+        // the projector and the outer light guide instead of lighting a disc.
+        const r=Math.hypot(x-.48068,y-.97678)
+        const guide=1-smooth(Math.abs(r-.084),.003,.009)
+        const beam=1-smooth(r,.012,.051)
+        glow=.035+.95*guide+.91*beam
+      }else if(toyota){
         const dx=Math.min(Math.abs(x-.652),Math.abs(x-.726),Math.abs(x-.798))
         const dy=y-(x>.76?1.06:1.056)
         glow=.032+.85*(1-smooth(Math.hypot(dx,dy),.013,.034))
@@ -93,6 +100,14 @@ export function suvOptics(parts,id,lenses){
     if(type==='stop')m.emissiveMap=null
     else lensProfile(id,type,m,part)
     lenses.push({mat:m,type})
+  }
+  if(id==='wrangler'){
+    // The factory cover shares its glass with the indicators in the wings.
+    // Keep those on the hazard circuit and leave the original auxiliary lamps.
+    separate(shell(26),x=>x<.62?'head':undefined,(m,type,part)=>{
+      light(m,type,part)
+      m.emissive.set(0xffe5b8).multiplyScalar(1/m.opacity)
+    })
   }
   if(id==='roxx'){
     // The original long step plates shared their material with the lamp

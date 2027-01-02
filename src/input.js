@@ -30,7 +30,7 @@ export function controls(canvas,actions){
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
     if(e.code==='KeyF')actions.winch()
-    if(bindings[e.code])actions[bindings[e.code]]()
+    if(bindings[e.code])actions[bindings[e.code]](e)
     else keys.add(e.code)
   })
   addEventListener('keyup',e=>keys.delete(e.code))
