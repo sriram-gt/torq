@@ -56,6 +56,7 @@
   </div>
 </main>
 <canvas id="view" aria-label="Torq off-road trail"></canvas>
+<canvas id="pauseFrame" hidden aria-hidden="true"></canvas>
 <div id="shade"></div>
 <header>
 <div id="trailName"></div>
@@ -116,9 +117,13 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <section id="menu" hidden aria-label="Pause">
-  <div class="pauseLayout">
+  <div class="pauseLayout" id="pausePanel">
     <div class="run"><h1>Paused</h1><small id="runName"></small><p id="summary"></p></div>
-    <div class="pauseList">
+    <div class="pauseTabs" role="group" aria-label="Pause menu">
+      <button id="driveTab" aria-controls="drivePanel" aria-pressed="true">Drive</button>
+      <button id="settingsTab" aria-controls="settingsPanel" aria-pressed="false">Settings</button>
+    </div>
+    <div class="pauseList" id="drivePanel">
       <button id="resume">Resume drive</button>
       <button id="reset">Recover vehicle</button>
       <button id="restart">Restart trail</button>
@@ -126,14 +131,14 @@
       <button id="inspect" title="Inspect underbody (U)">Inspect underbody</button>
       <a href="./">Main menu</a>
     </div>
-    <div class="tuning">
+    <div class="tuning" id="settingsPanel" hidden>
       <button id="period" title="Cycle day, sunset and night">Day</button>
       <button id="rain" title="Toggle rain (T)">Rain · Off</button>
       <button id="quality">Graphics · Auto</button>
       <div id="gpuSettings" hidden><button id="blur">Motion blur · On</button></div>
       <button id="menuSound">Sound</button>
-    </div>
     <div id="guide"><span id="rangeGuide">1 / 2 / 3 &nbsp; 2H / 4H / 4L &nbsp;·&nbsp; </span>X &nbsp; Diff lock &nbsp;·&nbsp; N &nbsp; Day / night &nbsp;·&nbsp; Shift+N &nbsp; Sunset<br>V &nbsp; Cabin &nbsp;·&nbsp; C &nbsp; View &nbsp;·&nbsp; M &nbsp; Sound &nbsp;·&nbsp; Drag to look</div>
+    </div>
   </div>
 </section>
 <section id="inspection" hidden>
