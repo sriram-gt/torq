@@ -24,7 +24,7 @@ export function createPicker(running=()=>false,configure=()=>{}){
       if(item.gates)button.dataset.gates=(item.km?item.km+' KM  ·  ':'')+item.gates.length+' GATES'
       button.title=item.name+' · '+item.type
       button.append(caption,detail)
-      button.style.backgroundImage='linear-gradient(transparent 34%,#090d12f5), url(./assets/'+item.id+'.jpg)'
+      if(item.gates)button.style.backgroundImage='linear-gradient(90deg,#090b10e8, #090b1060 70%, #090b10c9),url(./assets/'+item.id+'.jpg)'
       button.onclick=()=>select(item)
       parent.appendChild(button)
       return button
@@ -32,7 +32,8 @@ export function createPicker(running=()=>false,configure=()=>{}){
     function select(item){
       if(!item.gates){
         $('selectedCar').textContent=item.name
-        $('setup').textContent=item.setup.mass.toLocaleString('en-US')+' kg · '+item.setup.character
+        $('portrait').style.backgroundImage='url(./assets/'+item.id+'.jpg)'
+        $('setup').textContent=item.setup.mass.toLocaleString('en-US')+' kg · '+item.setup.character+' · '+item.setup.section+' mm tyres'
       }
       choices.set(item[key],item)
       parent.dataset.id=item.id
@@ -51,6 +52,15 @@ export function createPicker(running=()=>false,configure=()=>{}){
       select(item)
     }
     for(const [name,button] of tabs)button.onclick=()=>show(choices.get(name)??items.find(i=>i[key]===name))
+    parent.onkeydown=event=>{
+      const step={ArrowUp:-1,ArrowDown:1}[event.key]
+      if(!step)return
+      const visible=buttons.filter(b=>!b.hidden)
+      const next=visible[(visible.indexOf(event.target)+step+visible.length)%visible.length]
+      event.preventDefault()
+      next.focus()
+      next.click()
+    }
     return show
   }
   const fleetTabs=[...new Set(vehicles.map(v=>v.series))].map(series=>{
@@ -81,5 +91,10 @@ export function createPicker(running=()=>false,configure=()=>{}){
     chooseVehicle(vehicle);chooseMap(trail);period(periodFor(time));rainButton('rainChoice',rain)
     dialog.showModal()
     dialog.scrollTop=0
+    $('picks').scrollTop=0
+    for(const id of ['vehicles','trails']){
+      const list=$(id),active=list.querySelector?.('[aria-pressed=true]')
+      if(active)list.scrollTop=active.offsetTop>list.clientHeight-active.offsetHeight?active.offsetTop:0
+    }
   }}
 }

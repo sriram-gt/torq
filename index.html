@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Torq — Off-road driving</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{
@@ -16,7 +16,7 @@
     <img data-src="./assets/menu-trails.jpg" fetchpriority="low" alt="">
   </div>
   <div class="entryHead">
-    <span class="menuLocation"><svg viewBox="0 0 68 40" aria-hidden="true"><use href="#peaks"/></svg><span>Main menu</span></span>
+    <span class="menuLocation"><i></i>Main menu</span>
     <span class="inventory">
       <svg viewBox="0 0 28 24" aria-hidden="true"><path d="m4 10 2-6q.4-1 2-1h12q1.6 0 2 1l2 6m-23-2h3m20 0h3M3 18v3h4v-3m14 0v3h4v-3M2 18v-5l2-3h20l2 3v5zM6 14h2m12 0h2m-10 0h4"/></svg>
       <span id="fleetSize"></span>
@@ -25,18 +25,7 @@
     </span>
   </div>
   <div class="driveMenu">
-    <h1 aria-label="Torq — Off-road driving">
-      <svg class="wordmark" viewBox="-6 0 398 110" aria-hidden="true">
-        <g transform="translate(25 0) skewX(-14)" fill="currentColor" fill-rule="evenodd">
-          <path d="M-25 0H89L82 8V25H58V100H25V25H-25Z"/>
-          <path d="M102 0H164L175 11V86L161 100H99L88 89V14ZM124 25 120 29V72L123 75H139L143 71V28L140 25Z"/>
-          <path d="M182 0H261L272 11V51L258 65L277 100H241L225 69H214V100H182ZM214 24V46H236L240 42V27L237 24Z"/>
-          <path d="M293 0H356L367 11V84L359 92L335 65V28L332 25H315L311 29V72L314 75H322L344 100H290L279 89V14Z"/>
-          <path fill="var(--gold)" d="M318 62H328L371 110H360Z"/>
-        </g>
-      </svg>
-      <span class="strap">Off-road driving</span>
-    </h1>
+    <h1 aria-label="Torq After Hours"><span>TORQ</span><em>After Hours</em></h1>
     <div class="modes" role="group" aria-label="Choose your drive">
       <button data-mode="offroad" aria-haspopup="dialog" aria-describedby="offroadCopy">
         <svg class="modeIcon" viewBox="0 0 48 36" aria-hidden="true"><path fill-rule="evenodd" d="M0 32 19 3 28 17 34 9 48 32ZM9 26 18.8 11 25 21 19 17 16 22 15 20ZM29 24 34 16 39 24 34 21 33 24 31 22Z"/></svg>
@@ -50,8 +39,8 @@
       </button>
     </div>
     <div class="modeCopy">
-      <span id="offroadCopy">Mountain ledges, river crossings and long expeditions.</span>
-      <span id="trailsCopy">Short runs through desert, forest and coast.</span>
+      <span id="offroadCopy">Pick a line through riverbeds, cliffs and forests.</span>
+      <span id="trailsCopy">Race through six gates on a marked course.</span>
     </div>
   </div>
   <div class="entryFoot" aria-hidden="true">
@@ -60,16 +49,16 @@
       <kbd><svg viewBox="0 0 16 16"><path d="M8 2v12M3 9l5 5 5-5"/></svg></kbd>
       Navigate <kbd>Enter</kbd> Select
     </span>
-    <span class="conditions">
-      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10A9 9 0 0 1 12 2Z"/><path d="M19 1v6m-3-3h6"/></svg>Day &amp; night
-      <svg viewBox="0 0 24 24"><path d="M5 16A5 5 0 0 1 5 6a7 7 0 0 1 13 2 4 4 0 0 1 1 8M10 14l-2 5m7-5-3 8m6-3-1 3"/></svg>Dynamic weather
-    </span>
+    <div class="caption">
+      <span class="ford">Wrangler <b> / </b> Boulder Run</span>
+      <span class="mesa">Hilux <b> / </b> Red Mesa</span>
+    </div>
   </div>
 </main>
 <canvas id="view" aria-label="Torq off-road trail"></canvas>
 <div id="shade"></div>
 <header>
-<div id="brand"><svg viewBox="0 0 68 40" fill="currentColor"><path id="peaks" d="M0 36 26 3h8l8 11 6-7 20 29H54L44 22l-5 6-10-14-17 22zm19 0 10-13 9 13z"/></svg>TORQ</div>
+<div id="trailName"></div>
 <div class="stage"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 2h2v20H3zm3 1h15v13H6zm0 0v4.34h5V3zm10 0v4.34h5V3zm-5 4.34v4.33h5V7.34zm-5 4.33V16h5v-4.33zm10 0V16h5v-4.33z" fill-rule="evenodd"/></svg> CHECKPOINT <strong id="count">01</strong><span id="total"></span></div>
 <div id="progress"></div><div id="mileage" hidden></div>
 <button id="garage" title="Choose vehicle and map (G)"><kbd>G</kbd> Vehicles &amp; maps</button>
@@ -80,7 +69,9 @@
 <button data-code="KeyF" id="reel" hidden>F · Hold to pull</button>
 </div>
 </header>
-<nav>
+<nav aria-label="Drive controls">
+<button id="more" aria-expanded="false" aria-label="More controls"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button id="fog" hidden aria-pressed="false" title="Yellow fog lamps (Y)" aria-label="Yellow fog lamps"><svg viewBox="0 0 24 24"><path d="M13 6v12c11 0 11-12 0-12ZM2 9l8-2M2 13l8-2M2 17l8-2M6 5c-4 6 4 8 0 14"/></svg></button>
 <button id="hazards" hidden title="Switch hazards on (J)" aria-label="Hazard lights" aria-pressed="false" aria-keyshortcuts="J"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 1.5 21h21Z"/><path d="m12 10-4 7h8Z"/></svg></button>
 <button id="time" data-period="day" aria-label="Time of day" aria-keyshortcuts="N Shift+N"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></g><path class="dusk" d="M6 15a6 6 0 1 1 12 0M2 15h20M5 19h14M12 2v3M4 6l2 2m12 0 2-2"/><path class="moon" d="M21 14A9.5 9.5 0 0 1 10 3a9.5 9.5 0 1 0 11 11Z"/></svg></button>
 <button id="audio" title="Mute (M)" aria-label="Toggle sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
@@ -90,32 +81,61 @@
 <aside id="terrain" aria-label="Terrain and drivetrain">
   <div id="surfaceLine"><span id="surface">Dirt</span><svg viewBox="0 0 24 18"><path d="M2 16h20V4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="grade">0°</span></div>
   <div id="switches">
-    <button id="range" aria-pressed="false" title="Cycle 4H, 4L and 2H below 5 km/h (L)"><kbd>L</kbd><span>4H</span></button>
+    <div id="range" role="group" aria-label="Transfer case">
+      <button data-range="2H" title="Rear drive (1)" aria-pressed="false">2H</button>
+      <button data-range="4H" title="Four-wheel high (2)" aria-pressed="true">4H</button>
+      <button data-range="4L" title="Four-wheel low (3), below 5 km/h" aria-pressed="false">4L</button>
+    </div>
     <button id="lock" aria-pressed="false" title="Toggle differential locks (X)"><kbd>X</kbd><span>Open</span></button>
   </div>
 </aside>
 <div id="marker" hidden><div id="distance"></div><div class="diamond"><svg viewBox="0 0 24 24"><path d="M5 21V4c5-4 8 4 15 0v10c-6 4-10-4-15 0" fill="none" stroke="currentColor" stroke-width="2.5"/></svg></div></div>
-<div id="map"><canvas id="route" width="420" height="420"></canvas><div id="trailName"></div></div>
+<div id="map"><canvas id="route" width="512" height="300"></canvas></div>
 <div id="gauge">
-<canvas id="dial" width="500" height="500"></canvas>
-<div id="gear">N</div><div id="speed">0</div><div id="unit">KM/H</div>
+<canvas id="dial" width="540" height="84"></canvas>
+<div id="gear">N</div><div id="speed">0</div><div id="unit">KM/H</div><div id="rpm"></div>
 <div id="drive" title="Wheel load · white under load, amber slipping, dim airborne"><svg viewBox="0 0 32 24"><path d="M8 5h16M8 19h16M16 5v14" stroke="currentColor" fill="none" stroke-width="2"/><g id="contact"><rect x="2" y="0" width="7" height="10" rx="2"/><rect x="23" y="0" width="7" height="10" rx="2"/><rect x="2" y="14" width="7" height="10" rx="2"/><rect x="23" y="14" width="7" height="10" rx="2"/></g></svg><span id="rangeText">4H</span></div>
 </div>
 <div id="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Drive</span><span><kbd>Space</kbd> Handbrake</span><span><kbd>R</kbd> Recover</span><span><kbd>V</kbd> Cabin</span></div>
-<div id="touch"><div><button data-code="KeyA">◀</button><button data-code="KeyD">▶</button></div><div><button data-code="Space">P</button><button data-code="KeyS">▼</button><button data-code="KeyW">▲</button></div></div>
+<div id="touch">
+  <div>
+    <button data-code="KeyA" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button data-code="KeyD" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <div>
+    <button data-code="Space" aria-label="Handbrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M11 16V8h2a2.4 2.4 0 0 1 0 5h-2M3 5A12 12 0 0 0 3 19M21 5a12 12 0 0 1 0 14"/></svg></button>
+    <button data-code="KeyS" aria-label="Brake or reverse"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10v4m5-4v4m5-4v4"/></svg></button>
+    <button data-code="KeyW" aria-label="Accelerate"><svg viewBox="0 0 24 24"><g transform="rotate(11 12 12)"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 6v12m4-12v12"/></g></svg></button>
+  </div>
+</div>
 <div id="photoHint" hidden></div>
 <div id="meters" role="group" aria-label="Instrument cluster controls" hidden>
   <span id="meterHelp" hidden></span>
   <div id="meterPad" hidden></div>
   <button id="meterToggle" aria-expanded="false" aria-controls="meterPad" aria-keyshortcuts="I">I  ·  Instruments</button>
 </div>
-<div id="toast" hidden></div>
-<section id="menu" hidden><div><small id="runName"></small><h1>Paused</h1><p id="summary"></p><button id="resume">Resume drive</button><button id="reset">Recover vehicle</button><button id="restart">Restart trail</button><button id="choose">Vehicles &amp; maps</button><button id="quality">Graphics · Auto</button>
-<div id="gpuSettings" hidden><small>WebGPU · SMAA</small><button id="blur">Motion blur · On</button></div>
-<button id="rain" title="Toggle rain (T)">Rain · Off</button>
-<div id="options"><button id="period" title="Cycle day, sunset and night">Day</button><button id="inspect" title="Inspect underbody (U)">Inspect underbody</button></div>
-<div id="guide"><span id="rangeGuide">L &nbsp; 4H / 4L / 2H &nbsp; · &nbsp; </span>X &nbsp; Differential locks<br>N &nbsp; Day / night &nbsp; · &nbsp; Shift+N &nbsp; Sunset &nbsp; · &nbsp; U &nbsp; Underbody<br>V &nbsp; Cabin &nbsp; · &nbsp; C &nbsp; View &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Drag to look</div>
-</div></section>
+<div id="toast" role="status" hidden></div>
+<section id="menu" hidden aria-label="Pause">
+  <div class="pauseLayout">
+    <div class="run"><h1>Paused</h1><small id="runName"></small><p id="summary"></p></div>
+    <div class="pauseList">
+      <button id="resume">Resume drive</button>
+      <button id="reset">Recover vehicle</button>
+      <button id="restart">Restart trail</button>
+      <button id="choose">Vehicles &amp; maps</button>
+      <button id="inspect" title="Inspect underbody (U)">Inspect underbody</button>
+      <a href="./">Main menu</a>
+    </div>
+    <div class="tuning">
+      <button id="period" title="Cycle day, sunset and night">Day</button>
+      <button id="rain" title="Toggle rain (T)">Rain · Off</button>
+      <button id="quality">Graphics · Auto</button>
+      <div id="gpuSettings" hidden><button id="blur">Motion blur · On</button></div>
+      <button id="menuSound">Sound</button>
+    </div>
+    <div id="guide"><span id="rangeGuide">1 / 2 / 3 &nbsp; 2H / 4H / 4L &nbsp;·&nbsp; </span>X &nbsp; Diff lock &nbsp;·&nbsp; N &nbsp; Day / night &nbsp;·&nbsp; Shift+N &nbsp; Sunset<br>V &nbsp; Cabin &nbsp;·&nbsp; C &nbsp; View &nbsp;·&nbsp; M &nbsp; Sound &nbsp;·&nbsp; Drag to look</div>
+  </div>
+</section>
 <section id="inspection" hidden>
   <div><small id="modelName"></small><h1>Underbody</h1></div>
   <button id="back">Return</button>
@@ -125,13 +145,18 @@
   <footer><button id="farther" aria-label="Zoom out">−</button>Drag to rotate<button id="closer" aria-label="Zoom in">+</button></footer>
 </section>
 <dialog id="selection" aria-labelledby="pickerTitle">
-  <div class="pickerTop"><div><small>Torq &nbsp; / &nbsp; New drive</small><h1 id="pickerTitle">Vehicles &amp; maps</h1></div><div class="pickActions"><a href="./" id="home">Main menu</a><button id="cancelDrive">Back</button></div></div>
-  <div id="fleetTabs"><h2>Vehicle <span id="selectedCar"></span></h2></div><div class="cards" id="vehicles"></div>
-  <div id="setup" aria-live="polite"></div>
-  <div id="routes"><h2>Map</h2><button id="classic">Trails</button><button id="trials">Offroad</button></div><div class="cards" id="trails"></div>
+  <div class="pickerTop"><div><h1 id="pickerTitle">Vehicles &amp; maps</h1></div><div class="pickActions"><a href="./" id="home">Main menu</a><button id="cancelDrive">Back</button></div></div>
+  <div id="picks">
+  <section class="garageBay">
+  <div id="fleetTabs"><h2>Vehicle</h2></div>
+  <div id="portrait"><h3 id="selectedCar"></h3><div id="setup" aria-live="polite"></div></div>
+  <div class="cards" id="vehicles"></div>
+  </section>
+  <section class="routeBay">
+  <div id="routes"><h2>Map</h2><button id="classic">Trails</button><button id="trials">Offroad</button></div><div class="cards" id="trails"></div></section></div>
   <div class="pickerBottom"><div id="periods" role="group" aria-label="Time of day"><button id="day">Day</button><button id="sunset">Sunset</button><button id="night">Night</button></div><button id="rainChoice" aria-pressed="false">Rain · Off</button><span id="driveNote" aria-live="polite"></span><button id="startDrive">Start drive &nbsp; →</button></div>
 </dialog>
-<div id="load">Loading Torq…</div>
+<div id="load" role="status">Loading Torq…</div>
 <script type="module">
   const query=new URLSearchParams(location.search)
   const drive=['vehicle','trail','view','profile','practice'].some(k=>query.has(k))

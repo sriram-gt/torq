@@ -135,6 +135,31 @@ test('The XUV700 tailgate hides its liner and seat inserts face the passenger',a
   }
 })
 
+test('Off-road casings turn with each axle, and the yellow auxiliary beams can be overridden',async()=>{
+  for(const v of vehicles){
+    const truck=await model(v.id),rig=importedRig(truck,v)
+    const tyres=rig.wheels.map(w=>w.getObjectByName(v.id==='roxx'?'ROXX all-terrain tyre':'Off-road tread'))
+    assert.ok(tyres.every(t=>t&&t.geometry===tyres[0].geometry&&t.material.depthWrite&&!t.material.transparent))
+    const p=tyres[0].geometry.attributes.position
+    let radius=0
+    for(let i=0;i<p.count;i++)radius=Math.max(radius,Math.hypot(p.getY(i),p.getZ(i)))
+    assert.ok(Math.abs(radius-v.radius)<.0001,v.id)
+    const fitted=['hilux','wrangler','willys','jay'].includes(v.id)
+    assert.equal(rig.hasFog,fitted)
+    if(!fitted)continue
+    const lamps=rig.body.children.filter(o=>o.isSpotLight&&o.distance===15)
+    assert.equal(lamps.length,2)
+    rig.setNight(1)
+    assert.ok(lamps.every(l=>l.intensity>0&&l.color.r>l.color.b&&l.target.position.y<l.position.y))
+    rig.setFog(false)
+    assert.ok(lamps.every(l=>!l.intensity))
+    rig.setNight(0)
+    rig.setFog(null)
+    rig.update({ ...new Car(), weather:{raining:true} },{},.01)
+    assert.ok(lamps.every(l=>l.intensity>0))
+  }
+})
+
 test('Wrangler headlamps illuminate both original lenses without lighting the indicators',async()=>{
   const v=vehicles.find(v=>v.id==='wrangler')
   const rig=importedRig(await model(v.id),v)
@@ -233,7 +258,7 @@ test('SUV wheels run concentric and the brakes steer without spinning with the r
       const tyre=id==='scorpio'?wheel.getObjectByName('Scorpio casing'):part(id==='xuv'?46:15)
       const center=tyre.geometry.boundingBox.getCenter(new Vector3())
       assert.ok(center.length()<.001,id+' '+wheel.name+' off centre')
-      const tread=wheel.getObjectByName('Road tread').geometry
+      const tread=wheel.getObjectByName('Off-road tread').geometry
       belts.add(tread)
       const p=tread.attributes.position
       let radius=0

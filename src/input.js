@@ -26,9 +26,12 @@ export function controls(canvas,actions){
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
     if(document.querySelector?.('dialog[open]'))return
+    if(e.code==='Space'&&e.target?.closest?.('#menu, #inspection'))return
     if(e.code==='KeyG'&&!e.repeat)return actions.garage()
     if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
     if(e.repeat)return
+    if(e.code==='KeyY')return actions.fog()
+    if(/^Digit[123]$/.test(e.code))return actions.range(['2H','4H','4L'][Number(e.code.at(-1))-1])
     if(e.code==='KeyF')actions.winch()
     if(bindings[e.code])actions[bindings[e.code]](e)
     else keys.add(e.code)

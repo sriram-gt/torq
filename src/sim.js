@@ -26,13 +26,37 @@ export class Car{
     this.restart()
   }
   get range(){return scrambler?'':this.lowRange?'4L':this.rearDrive?'2H':'4H'}
-  cycleRange(){
-    if(scrambler||this.mount||Math.abs(this.speed)>1.5)return false
-    const next={'4H':'4L','4L':'2H','2H':'4H'}[this.range]
+  get nextRange(){
+    if(this.range==='4H'&&Math.hypot(this.speed,this.slide)*3.6>5)return '2H'
+    return {'4H':'4L','4L':'2H','2H':'4H'}[this.range]
+  }
+  rangeBlock(next){
+    if(scrambler||!['2H','4H','4L'].includes(next))return 'No transfer case'
+    if(next===this.range)return ''
+    if(this.mount)return 'Clear the rock before shifting range'
+    const low=this.lowRange||next==='4L',kmh=Math.hypot(this.speed,this.slide)*3.6
+    if(low&&kmh>5)return 'Slow to 5 km/h for low range'
+    if(this.locked&&kmh>5)return 'Unlock the differential or slow to 5 km/h'
+    if(kmh>60)return 'Slow to 60 km/h to shift high range'
+    // Avoid coupling a spinning rear axle to the rolling fronts.
+    const [a,b,c,d]=this.contacts
+    if(Math.abs(a.omega+b.omega-c.omega-d.omega)*vehicle.radius*.5>3.5)
+      return 'Lift off and let the wheels stop spinning'
+    return ''
+  }
+  selectRange(next){
+    if(this.rangeBlock(next))return false
+    if(this.range===next)return true
+    // Only the reduction stage needs a new gear. Preserve road speed and
+    // the current transmission gear when connecting the front propshaft.
+    if(this.lowRange||next==='4L'){
+      this.gear=Math.sign(this.gear)
+      this.shiftTime=0
+    }
     this.rearDrive=next==='2H';this.lowRange=next==='4L'
-    this.shiftTime=0
     return true
   }
+  cycleRange(){return this.selectRange(this.nextRange)}
   restart(){
     this.weather.ruts.clear()
     this.gate=0;this.time=0;this.finished=false;this.running=false

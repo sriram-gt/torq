@@ -36,11 +36,14 @@ const sound=makeSound(state=>{
   button.title={on:'Mute (M)',muted:'Enable sound (M)',waiting:'Start sound (M)',unavailable:'Sound unavailable'}[state]
   button.setAttribute('aria-label',button.title)
   button.setAttribute('aria-pressed',on)
+  $('menuSound').textContent='Sound · '+(on?'On':state==='unavailable'?'Unavailable':'Off')
+  $('menuSound').disabled=button.disabled
   $('waves').setAttribute('d',on?'M16 8q4 4 0 8m3-11q7 7 0 14':'m17 10 4 4m0-4-4 4')
 })
 let canvas=$('view')
 document.title='Torq — '+trail.name+' / '+vehicle.name
-$('trailName').textContent=trail.name.toUpperCase()
+$('trailName').textContent=trail.name
+$('load').style.setProperty('--scene','url("./assets/'+trail.id+'.jpg")')
 $('runName').textContent=trail.name+'  /  '+vehicle.name
 $('modelName').textContent=vehicle.name+'  /  '+vehicle.type
 canvas.setAttribute('aria-label',vehicle.name+' on '+trail.name)
@@ -81,7 +84,6 @@ const params=new URLSearchParams(location.search)
 car.weather=new Weather(params.get('weather')==='rain')
 if(scrambler){
   for(const id of ['range','rangeText','rangeGuide'])$(id).hidden=true
-  $('range').disabled=true
 }
 $('rain').hidden=winter
 rainButton('rain',car.weather.raining)
@@ -131,6 +133,8 @@ const recovery=vehicle.fairlead?winch(scene,rig.body,car,notice):null
 const lighting=light.connect(truck,rig)
 const signals=flashers(rig.body,vehicle.id)
 const hazardButton=$('hazards')
+const fogButton=$('fog')
+fogButton.hidden=!rig.hasFog
 hazardButton.hidden=!signals
 car.hazards=car.hazardLit=false
 const wipe=windshield(rig.body,vehicle.id,undefined,!!gfx.refraction)
@@ -230,7 +234,21 @@ function menu(open){
   $('resume').hidden=$('reset').hidden=car.finished
   $('menu').querySelector('h1').textContent=car.finished?'Trail complete':'Paused'
   $('summary').textContent=car.gate+' / '+checkpoints.length+' checkpoints   ·   '+car.time.toFixed(1)+' s'
+  if(open)$(car.finished?'restart':'resume').focus({preventScroll:true})
 }
+// Drive inputs still own arrows when playing. While paused, move between
+// the two columns without leaving the controls or scrolling the scene.
+$('menu').addEventListener('keydown',event=>{
+  if(!event.key.startsWith('Arrow')||picker.open||inspecting)return
+  const list=selector=>[...$('menu').querySelectorAll(selector)].filter(el=>el.offsetHeight&&!el.disabled)
+  const columns=[list('.pauseList button,.pauseList a'),list('.tuning button')]
+  const side=columns[1].includes(event.target)?1:0,group=columns[side],i=group.indexOf(event.target)
+  const step={ArrowUp:-1,ArrowDown:1}[event.key]
+  const next=step?group[(i+step+group.length)%group.length]:columns[1-side][Math.min(i,columns[1-side].length-1)]
+  event.preventDefault()
+  event.stopPropagation()
+  next?.focus()
+})
 function reset(full){
   gpu?.cut()
   if(full)car.restart()
@@ -264,6 +282,11 @@ function zoom(amount){
 }
 canvas.addEventListener('wheel',e=>zoom(e.deltaY*.001))
 const actions={
+  fog(){
+    if(paused||inspecting||!rig.hasFog)return
+    rig.setFog(!rig.fogOn())
+    notice('Fog lamps · '+(rig.fogOn()?'On':'Off'))
+  },
   garage,
   hazards(){
     if(!signals||paused||inspecting)return
@@ -294,11 +317,11 @@ const actions={
   unhook(){if(!paused&&!inspecting)recovery.release()},
   cycleAnchor(){if(!paused&&!inspecting&&recovery){recovery.connect(true);idle=0}},
   sound(){sound.toggle()},
-  range(){
+  range(request){
     if(scrambler||paused||inspecting)return
-    if(car.mount)return notice('Clear the rock before shifting range')
-    if(!car.cycleRange())return notice('Slow to 5 km/h to shift range')
-    idle=0;notice(car.range+'  ·  '+(car.lowRange?'Low range':car.rearDrive?'Rear-wheel drive':'Four-wheel drive'))
+    const target=typeof request==='string'?request:car.nextRange
+    if(!car.selectRange(target))return notice(car.rangeBlock(target))
+    idle=0;notice(car.range+'  ·  '+(car.lowRange?vehicle.setup.reduction.toFixed(2)+'× reduction':car.rearDrive?'Rear-wheel drive':'Four-wheel drive'))
   },
   lock(){
     if(paused||inspecting)return
@@ -322,8 +345,17 @@ $('unhook').onclick=actions.unhook
 $('anchor').onclick=actions.cycleAnchor
 const input=controls(canvas,actions)
 hazardButton.onclick=actions.hazards
+fogButton.onclick=actions.fog
+$('more').onclick=()=>{
+  const open=$('more').parentElement.classList.toggle('expanded')
+  $('more').setAttribute('aria-expanded',open)
+}
+$('menuSound').onclick=actions.sound
+for(const button of document.querySelectorAll('[data-range]')){
+  button.onclick=()=>actions.range(button.dataset.range)
+}
 $('period').onclick=()=>timeOfDay(periods[(periods.indexOf(period)+1)%periods.length])
-for(const [id,action] of Object.entries({rain:'rain',time:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',range:'range',lock:'lock'})){
+for(const [id,action] of Object.entries({rain:'rain',time:'time',inspect:'inspect',back:'inspect',audio:'sound',cam:'camera',pause:'pause',lock:'lock'})){
   $(id).onclick=actions[action]
 }
 $('closer').onclick=()=>zoom(-.22)
@@ -393,6 +425,7 @@ function frame(now){
     hazardButton.classList.toggle('lit',car.hazardLit)
   }
   rig.update(car,cmd,dt)
+  if(rig.hasFog&&fogButton.getAttribute('aria-pressed')!==String(rig.fogOn()))fogButton.setAttribute('aria-pressed',rig.fogOn())
   meterKeys?.advance(now)
   scene.userData.cabinSeal?.update(rig.body)
   cabin(car,view.mode===4||view.mode===6,now,cmd,phase)

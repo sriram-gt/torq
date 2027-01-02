@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {box,group,disk,panel,coat,combine} from './cabin-parts.js'
 import {offRoadPages} from './wrangler-screen.js'
+import {wranglerTrim} from './wrangler-trim.js'
 
 function finish(name,color,metal,rough){
   const m=coat(color,metal,rough)
@@ -130,6 +131,7 @@ export function wranglerCabin(rig){
   m.white.emissiveIntensity=2
   const trim=group(rig.body)
   trim.name='Wrangler dash fittings'
+  const shift=wranglerTrim(rig,trim,m)
   vent(trim,m,-.609,1.289,-.127,.074,.02)
   vent(trim,m,-.17,1.295,-.093,.054,.24)
   vent(trim,m,.608,1.295,-.105,-.064,0)
@@ -152,6 +154,7 @@ export function wranglerCabin(rig){
   panel(glass,screen.material,0,.012,.0365,.293,.116).name='Wrangler Off Road Pages'
   combine(trim)
   return (car,data,now,inside)=>{
+    shift(car)
     m.red.emissiveIntensity=data.flash?1.35:.12+.21*data.night
     screen.update(car,data,now,inside)
   }
