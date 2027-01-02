@@ -140,7 +140,7 @@ The Hilux, Wrangler, Willys MB and Willys Jeep have yellow fog lamps. They come 
 | **T** | Toggle rain on snow-free routes | **V** | Toggle cabin camera |
 | **H** | Show the next Offroad bearing briefly | **Tap map** | Show the same bearing |
 | **Hold F** | Attach and reel | **B / Q** | Next anchor / unhook |
-| **Arrow keys** | Drive and steer with instrument controls closed | **Esc / P** | Pause, restart or change graphics |
+| **Arrow keys** | Drive and steer with instrument controls closed | **Esc / P** | Pause or resume |
 | **I** | Open or close instrument controls | **Arrows / Enter** | Navigate the cluster and confirm while open |
 
 With the [instrument controls](docs/instruments.md) open, use **WASD** to drive. Hold **Enter** on a trip page to reset it. **O** cycles the Toyota odometer and trips. **K** recalls a Mahindra favourite. In the Wrangler, click a tab on the centre screen for drivetrain, gauges or pitch and roll.
@@ -153,9 +153,13 @@ Press **U** with a wheel on a rock to freeze the suspension under load. Select e
 
 ## Graphics and performance
 
-**Auto** targets 60 FPS with a 1080p pixel budget and adaptive resolution. Use **Esc → Graphics** to switch to **Quality** for close inspection or **Performance** for a lighter render load. On a laptop with two GPUs, use the Windows launcher to request the discrete GPU.
+**Esc** freezes the drive and moves the camera around to the front of the vehicle. The hood, cabin and dashboard views dissolve into the front shot. Press **Esc** again to return to your driving view. Use **← / →** to switch between Drive and Settings and **↑ / ↓** to move through the options. Reduced motion makes camera changes immediate.
 
-**WebGPU** uses per-object motion vectors for speed blur and SMAA for smoother silhouettes. Press **Esc → Motion blur** to toggle it. Torq starts with blur off when your device requests reduced motion.
+[Pause at Boulder Run](docs/pause-camera.jpg) · [Pause on Granite Pass](docs/pause-granite.jpg)
+
+**Auto** targets 60 FPS with a 1080p pixel budget and adaptive resolution. Use **Esc → Settings → Graphics** to switch to **Quality** for close inspection or **Performance** for a lighter render load. On a laptop with two GPUs, use the Windows launcher to request the discrete GPU.
+
+**WebGPU** uses per-object motion vectors for speed blur and SMAA for smoother silhouettes. Press **Esc → Settings → Motion blur** to toggle it. Torq starts with blur off when your device requests reduced motion.
 
 Look closely at the loose stones in the trail and the bedding on vertical rock faces. Parallax mapping gives the ground depth, and triplanar textures wrap around the cliffs. Wind moves the grasses and firs. Tire shadows respond to the weight on each corner.
 

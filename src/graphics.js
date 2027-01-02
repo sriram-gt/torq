@@ -281,9 +281,9 @@ export function graphics(canvas,gpu){
     }
     return {update,connect}
   }
-  function render(dt=0,speed=0){
+  function render(dt=0,speed=0,exterior=false){
     camera.updateMatrixWorld()
-    film.project(inside&&post.hdr?scene.userData.windshield:null,camera)
+    film.project(inside&&!exterior&&post.hdr?scene.userData.windshield:null,camera)
     csm.update()
     renderer.info.reset()
     post.render(scene,scene.background?0:night,dt,speed)
@@ -296,5 +296,6 @@ export function graphics(canvas,gpu){
     camera.updateProjectionMatrix()
     csm.updateFrustums()
   }
-  return {scene,camera,renderer,resize,prepare,quality,balance,render,cabin,refraction:post.hdr}
+  return {scene,camera,renderer,resize,prepare,quality,balance,render,cabin,refraction:post.hdr,
+    reframe(){csm.updateFrustums()},fieldOfView}
 }

@@ -15,6 +15,7 @@ import {roxxCabin} from './roxx-cabin.js'
 import {winch} from './winch.js'
 import {hud,$,bearing} from './hud.js'
 import {makeProfiler} from './profile.js'
+import {pauseShot} from './pause-camera.js'
 import {followCamera,inspectionCamera} from './camera.js'
 import {createVehicle} from './vehicle.js'
 import {controls} from './input.js'
@@ -205,49 +206,147 @@ const chooser=createPicker(()=>car.running&&!car.finished,options=>{
   if(view.mode===4)options.set('view','cabin')
   else if(view.mode>=5)options.set('view',view.mode===6?'dash':'front')
 })
-function setPaused(open){
+function setPaused(open,clear=true){
   paused=open
   meterKeys?.view(view.mode,!paused&&!inspecting)
   if(open)car.meters?.save()
   sound.pause(paused||inspecting)
-  input.clear()
+  if(clear)input.clear()
   idle=0
 }
 function garage(){
-  if(inspecting||picker.open)return
+  if(inspecting||picker.open||returning)return
   setPaused(true)
   chooser.open(trail,vehicle,period,car.weather.raining)
 }
 $('garage').onclick=$('choose').onclick=garage
 // The dialog close event is queued. A rapid Escape or a second garage open
 // may already have changed which overlay owns the pause.
-picker.onclose=()=>{if(!picker.open)setPaused(!$('menu').hidden)}
+picker.onclose=()=>{if(!picker.open)setPaused(!!shot)}
 function notice(message){
   $('toast').textContent=message
   $('toast').hidden=false
   clearTimeout(toastTimer)
   toastTimer=setTimeout(()=>$('toast').hidden=true,1760)
 }
-function menu(open){
-  setPaused(open)
+const panel=$('pausePanel'),still=$('pauseFrame')
+let shot=null,progress=0,returning=false,stillPhase
+function fitPause(resized=false){
+  if(!shot||inspecting)return
+  const rect=panel.getBoundingClientRect()
+  const portrait=matchMedia('(orientation: portrait)').matches
+  shot.fit(portrait?0:rect.right/innerWidth,portrait?panel.offsetHeight/innerHeight:0,
+    resized?gfx.fieldOfView():undefined)
+  gpu?.cut()
+  idle=0
+}
+function outside(){
+  cabin(car,false,performance.now(),{},phase)
+  refreshMirrors(false,0)
+  wipe?.(car.weather.rain,car.speed,0,snowOnGlass,car.roll,false)
+}
+function captureSource(){
+  // WebGL can clear the drawing buffer between frames. Copy immediately
+  // after rendering and release this single frame when the drive resumes.
+  gpu?.cut()
+  gfx.render()
+  still.width=canvas.width;still.height=canvas.height
+  still.getContext('2d').drawImage(canvas,0,0)
+  stillPhase=phase
+}
+function startPause(){
+  if(!$('load').hidden)view.update(car,rig.body,0)
+  shot=pauseShot(camera,rig.body,car,vehicle,obstacles,view.mode)
+  progress=0
+  document.body.classList.add('pauseShot')
+  if(shot.dissolve&&!reduced.matches){
+    captureSource()
+    still.style.opacity=1
+    still.hidden=false
+  }
+  outside()
+  fitPause()
+}
+function endPause(){
+  shot?.restore()
+  shot=null;returning=false
+  still.hidden=true
+  still.width=still.height=0
+  document.body.classList.remove('pauseShot')
+  gpu?.cut()
+  setPaused(false,false)
+  setCabin()
+  gfx.reframe()
+  wipe?.(car.weather.rain,car.speed,0,snowOnGlass,car.roll,view.mode===4||view.mode===6)
+  refreshMirrors(view.mode===4,performance.now())
+}
+function movePause(dt){
+  if(idle&&!returning&&progress===1)return
+  const leaving=returning&&progress===1
+  const step=reduced.matches?1:dt/(returning?.52:shot.duration)
+  progress=returning?Math.max(0,progress-step):Math.min(1,progress+step)
+  if(returning&&progress===0){
+    endPause()
+    gfx.render()
+    return
+  }
+  // The settings panel can change the lighting or render size. Refresh a
+  // stale cabin frame before dissolving back into it, never every tick.
+  if(leaving&&shot.dissolve&&
+    (stillPhase!==phase||still.width!==canvas.width||still.height!==canvas.height)){
+    shot.restore()
+    gfx.reframe()
+    setCabin()
+    refreshMirrors(view.mode===4,performance.now())
+    captureSource()
+    outside()
+  }
+  const opacity=shot.draw(progress)
+  if(shot.dissolve){
+    still.hidden=opacity===0||!still.width
+    still.style.opacity=opacity
+  }
+  gfx.reframe()
+  gfx.render(0,0,true)
+  idle=1
+}
+function pausePage(settings){
+  $('driveTab').setAttribute('aria-pressed',!settings)
+  $('settingsTab').setAttribute('aria-pressed',settings)
+  $('settingsPanel').hidden=!settings
+  $('drivePanel').hidden=settings
+  const page=$(settings?'settingsPanel':'drivePanel')
+  page.scrollTop=0
+  page.querySelector('button:not([hidden])').focus({preventScroll:true})
+}
+$('driveTab').onclick=()=>pausePage(false)
+$('settingsTab').onclick=()=>pausePage(true)
+function menu(open,cut=false){
   $('menu').hidden=!open
+  if(!open){
+    input.clear()
+    if(cut||!shot||reduced.matches)endPause()
+    else returning=true
+    return
+  }
+  setPaused(true)
   $('resume').hidden=$('reset').hidden=car.finished
   $('menu').querySelector('h1').textContent=car.finished?'Trail complete':'Paused'
   $('summary').textContent=car.gate+' / '+checkpoints.length+' checkpoints   ·   '+car.time.toFixed(1)+' s'
-  if(open)$(car.finished?'restart':'resume').focus({preventScroll:true})
+  pausePage(false)
+  returning=false
+  if(!shot)startPause()
 }
-// Drive inputs still own arrows when playing. While paused, move between
-// the two columns without leaving the controls or scrolling the scene.
 $('menu').addEventListener('keydown',event=>{
   if(!event.key.startsWith('Arrow')||picker.open||inspecting)return
-  const list=selector=>[...$('menu').querySelectorAll(selector)].filter(el=>el.offsetHeight&&!el.disabled)
-  const columns=[list('.pauseList button,.pauseList a'),list('.tuning button')]
-  const side=columns[1].includes(event.target)?1:0,group=columns[side],i=group.indexOf(event.target)
-  const step={ArrowUp:-1,ArrowDown:1}[event.key]
-  const next=step?group[(i+step+group.length)%group.length]:columns[1-side][Math.min(i,columns[1-side].length-1)]
   event.preventDefault()
   event.stopPropagation()
-  next?.focus()
+  const step={ArrowUp:-1,ArrowDown:1}[event.key]
+  if(!step)return pausePage($('settingsPanel').hidden)
+  const group=[...$('menu').querySelectorAll('.pauseList button,.pauseList a,.tuning button')]
+    .filter(el=>el.offsetHeight&&!el.disabled)
+  const i=group.indexOf(event.target)
+  group[i<0?0:(i+step+group.length)%group.length]?.focus()
 })
 function reset(full){
   gpu?.cut()
@@ -255,7 +354,7 @@ function reset(full){
   else car.recover()
   effects.reset(full)
   view.reset()
-  menu(false)
+  menu(false,true)
   notice(full?'Trail restarted':'Vehicle recovered')
 }
 const focusButtons=[...document.querySelectorAll('#focus button')]
@@ -266,7 +365,9 @@ function focusPart(index){
 }
 focusButtons.forEach((b,i)=>b.onclick=()=>focusPart(i))
 function inspect(){
+  if(returning||picker.open)return
   gpu?.cut()
+  if(shot){shot.restore();gfx.reframe();still.hidden=true}
   inspecting=!inspecting
   setPaused(paused)
   document.body.classList.toggle('inspecting',inspecting)
@@ -275,6 +376,7 @@ function inspect(){
   setCabin()
   lighting.inspect(inspecting)
   if(inspecting){refreshMirrors(false,0);focusPart(0)}
+  else if(shot){outside();fitPause(true);$('inspect').focus({preventScroll:true})}
   else view.reset()
 }
 function zoom(amount){
@@ -369,10 +471,10 @@ $('quality').onclick=()=>{
   idle=0
   $('quality').textContent='Graphics · '+presets[quality]
 }
-addEventListener('resize',()=>{gfx.resize();idle=0})
+addEventListener('resize',()=>{gfx.resize();fitPause(true);idle=0})
 addEventListener('blur',()=>{
   input.clear()
-  if(car.running&&!profile?.run&&!inspecting&&!picker.open)menu(true)
+  if(car.running&&!profile?.run&&!inspecting&&!picker.open&&(!paused||returning))menu(true)
 })
 canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
@@ -393,7 +495,8 @@ function frame(now){
   if(view.mode===5&&cmd.gas&&!paused&&!inspecting)changeView(0)
   sound.update(car,cmd,dt,view.mode)
   if(inspecting||paused){
-    if(!idle){
+    if(shot&&!inspecting&&!picker.open)movePause(dt)
+    else if(!idle&&!picker.open){
       if(inspecting)inspection.update()
       else view.update(car,rig.body,0)
       gfx.render()
@@ -414,8 +517,7 @@ function frame(now){
     accumulator-=tick
   }
   const stepMs=performance.now()-simStart
-  if(car.finished)menu(true)
-  else if(rolled!==car.rolled&&car.rolled)notice('Rolled over  ·  R to recover')
+  if(rolled!==car.rolled&&car.rolled)notice('Rolled over  ·  R to recover')
   else if(previous!==car.gate&&(!trail.km||car.gate%5===0))notice('Checkpoint '+car.gate+' cleared')
   if(car.blockedRock&&blocked!==car.blockedRock&&!car.mount){
     notice(scrambler||car.blockedRock.step>stepLimit(vehicle)?'Step too high for this vehicle':car.lowRange?'Approach below 12 km/h':'Select 4L for rock crawling')
@@ -444,6 +546,7 @@ function frame(now){
   profile?.frame(now,start,renderStart,stepMs,car)
   gfx.balance(dt,moving)
   $('load').hidden=true
+  if(car.finished)menu(true)
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
